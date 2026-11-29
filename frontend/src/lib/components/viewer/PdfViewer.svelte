@@ -19,6 +19,7 @@
   import type { PDFDocumentProxy } from 'pdfjs-dist';
   import { onDestroy, untrack, type Snippet } from 'svelte';
   import { loadPdfjs } from '$lib/pdf/pdfjs';
+  import { keepAwake, type WakeState } from '$lib/viewer/wake-lock';
 
   let {
     url,
@@ -54,6 +55,19 @@
   let status = $state<'loading' | 'ready' | 'failed'>('loading');
   let menuOpen = $state(false);
   let immersive = $state(false);
+  let fullscreen = $state(false);
+  let wake = $state<WakeState>('off');
+  // Performing: fullscreen, or the overlay that stands in for it. The
+  // screen stays on for as long as it lasts.
+  const performing = $derived(fullscreen || immersive);
+  $effect(() => {
+    if (!performing) return;
+    const release = keepAwake((state) => (wake = state));
+    return () => {
+      release();
+      wake = 'off';
+    };
+  });
   let jumpTo = $state('');
 
   const cache = new Map<number, HTMLCanvasElement>();
@@ -210,7 +224,9 @@
     event.preventDefault();
   }
 
-  async function toggleFullscreen() {
+  /** Enter or leave fullscreen. Call it from a tap or a key: browsers
+   * allow fullscreen only in answer to one. */
+  export async function toggleFullscreen() {
     menuOpen = false;
     if (document.fullscreenElement) {
       await document.exitFullscreen();
@@ -246,7 +262,12 @@
 </script>
 
 <svelte:window onkeydown={onKeydown} />
-<svelte:document onfullscreenchange={() => status === 'ready' && void show(page)} />
+<svelte:document
+  onfullscreenchange={() => {
+    fullscreen = document.fullscreenElement !== null && document.fullscreenElement === container.parentElement;
+    if (status === 'ready') void show(page);
+  }}
+/>
 
 <div
   class="viewer relative bg-clef-charcoal select-none {immersive ? 'fixed inset-0 z-50' : 'h-full w-full'}"
@@ -293,9 +314,14 @@
         <span class="text-clef-stone-300/70">of {pageCount}</span>
       </form>
       {#if menu}{@render menu({ close: () => (menuOpen = false) })}{/if}
-      <button type="button" onclick={toggleFullscreen} class="rounded px-2 py-1 hover:bg-clef-graphite-700">Fullscreen</button>
+      <button type="button" onclick={toggleFullscreen} class="rounded px-2 py-1 hover:bg-clef-graphite-700">{performing ? 'Exit fullscreen' : 'Fullscreen'}</button>
       <a href={downloadUrl} class="rounded px-2 py-1 hover:bg-clef-graphite-700">Download</a>
       <button type="button" onclick={() => (menuOpen = false)} class="rounded px-2 py-1 text-clef-stone-300 hover:bg-clef-graphite-700" aria-label="Close menu">✕</button>
+      {#if performing}
+        <p class="w-full text-xs text-clef-stone-300/70" data-testid="wake-state">
+          {wake === 'on' ? 'The screen stays on.' : wake === 'unsupported' ? "This browser can't keep the screen on; it may sleep." : 'The screen may sleep.'}
+        </p>
+      {/if}
     </div>
   {/if}
 </div>

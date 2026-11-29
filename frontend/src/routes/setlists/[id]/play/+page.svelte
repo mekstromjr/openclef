@@ -8,11 +8,18 @@
    * The viewer stays mounted for the whole setlist (fullscreen survives);
    * only its `url` changes. `?at=N` (1-based) records the position, so a
    * reload or a shared link resumes at the same piece.
+   *
+   * Performance mode (openclef#57): a setlist saved on this device opens
+   * from the saved copy when the server can't be reached, and its PDFs
+   * always come from the device. Perform goes fullscreen with no chrome,
+   * and the screen stays on; the menu (tap the top strip) has the rest.
    */
   import { replaceState } from '$app/navigation';
   import { page } from '$app/state';
   import { ApiError, api, playable, type SetlistDetail, type SetlistEntry } from '$lib/api';
   import PdfViewer from '$lib/components/viewer/PdfViewer.svelte';
+  import { isUnreachable } from '$lib/offline/prepared';
+  import { hasSavedPdf, savedPdf, savedSetlist } from '$lib/offline/store.svelte';
   import { startIndex } from '$lib/setlists/order';
 
   let setlist = $state<SetlistDetail | null>(null);
@@ -20,6 +27,9 @@
   let index = $state(0);
   let startAt = $state<'first' | 'last'>('first');
   let preloaded = $state<Promise<ArrayBuffer> | null>(null);
+  // Opened from the copy saved on this device: the server can't be reached.
+  let fromDevice = $state(false);
+  let viewer = $state<ReturnType<typeof PdfViewer> | null>(null);
 
   // Prefetched PDFs by part id. Only the upcoming piece is kept.
   const prefetched = new Map<string, Promise<ArrayBuffer>>();
@@ -28,15 +38,38 @@
   const upcoming = $derived<SetlistEntry | null>(setlist?.items[index + 1] ?? null);
   const fileUrl = (partId: string) => `/api/v1/parts/${partId}/file`;
 
+  /** A saved PDF, or null to fetch it. */
+  function savedBytes(partId: string | null | undefined): Promise<ArrayBuffer> | null {
+    return partId && hasSavedPdf(partId) ? savedPdf(partId) : null;
+  }
+
+  async function fetchSetlist(setlistId: string): Promise<SetlistDetail> {
+    try {
+      return await api.get<SetlistDetail>(`/api/v1/setlists/${setlistId}`);
+    } catch (e) {
+      const saved = isUnreachable(e) ? await savedSetlist(setlistId) : null;
+      if (!saved) throw e;
+      fromDevice = true;
+      return saved;
+    }
+  }
+
   async function load(setlistId: string) {
     try {
       // Entries this viewer can't open (deleted, not shared) are skipped.
-      const loaded = playable(await api.get<SetlistDetail>(`/api/v1/setlists/${setlistId}`));
-      setlist = loaded;
+      const loaded = playable(await fetchSetlist(setlistId));
       index = startIndex(page.url.searchParams.get('at'), loaded.items.length);
+      // Set before the viewer mounts: it reads the bytes when it opens.
+      preloaded = savedBytes(loaded.items[index]?.effective_part_id);
+      setlist = loaded;
       prefetchUpcoming();
     } catch (e) {
-      error = e instanceof ApiError && e.status === 404 ? "This setlist doesn't exist or isn't shared with you." : 'Could not load this setlist.';
+      error =
+        e instanceof ApiError && e.status === 404
+          ? "This setlist doesn't exist or isn't shared with you."
+          : isUnreachable(e)
+            ? "The server can't be reached, and this setlist isn't saved on this device."
+            : 'Could not load this setlist.';
     }
   }
 
@@ -51,6 +84,12 @@
     const partId = setlist?.items[index + 1]?.effective_part_id;
     for (const key of prefetched.keys()) if (key !== partId) prefetched.delete(key);
     if (partId && !prefetched.has(partId)) {
+      const saved = savedBytes(partId);
+      if (saved) {
+        saved.catch(() => prefetched.delete(partId));
+        prefetched.set(partId, saved);
+        return;
+      }
       const request = fetch(fileUrl(partId), { credentials: 'include' }).then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.arrayBuffer();
@@ -64,7 +103,7 @@
     if (!setlist || target < 0 || target >= setlist.items.length) return;
     const partId = setlist.items[target].effective_part_id;
     // A preloaded buffer is consumed by pdf.js, so it opens exactly once.
-    preloaded = partId ? (prefetched.get(partId) ?? null) : null;
+    preloaded = partId ? (prefetched.get(partId) ?? savedBytes(partId)) : null;
     if (partId) prefetched.delete(partId);
     startAt = at;
     index = target;
@@ -97,10 +136,13 @@
       <div class="min-w-0 flex-1 text-center">
         <p class="truncate font-medium">{entry.title}</p>
         <p class="truncate text-xs text-clef-stone-300/70">
-          {index + 1} of {setlist.items.length} · {setlist.name}{entry.part_label ? ` · ${entry.part_label}` : ''}
+          {index + 1} of {setlist.items.length} · {setlist.name}{entry.part_label ? ` · ${entry.part_label}` : ''}{fromDevice ? ' · saved copy' : ''}
         </p>
       </div>
       <button type="button" onclick={() => goTo(index + 1, 'first')} disabled={!upcoming} class="shrink-0 rounded px-2 py-1 text-clef-stone-300 hover:text-clef-ivory disabled:opacity-30" aria-label="Next piece">⏭</button>
+      {#if entry.effective_part_id}
+        <button type="button" onclick={() => viewer?.toggleFullscreen()} class="shrink-0 rounded px-3 py-1 bg-clef-claret text-clef-ivory font-medium hover:bg-clef-claret/90" title="Fullscreen with the screen kept on. Tap the top of the page for the menu.">Perform</button>
+      {/if}
     </header>
 
     <section class="flex-1 min-h-[60vh]">
@@ -108,6 +150,7 @@
         <!-- The fragment makes consecutive repeats of one part distinct URLs,
              so the viewer reopens it at page 1 instead of staying put. -->
         <PdfViewer
+          bind:this={viewer}
           url={`${fileUrl(entry.effective_part_id)}#${index}`}
           downloadUrl={`${fileUrl(entry.effective_part_id)}?download=1`}
           {startAt}
@@ -117,6 +160,7 @@
           onStart={() => goTo(index - 1, 'last')}
         >
           {#snippet menu({ close })}
+            <button type="button" onclick={() => { goTo(index - 1, 'first'); close(); }} disabled={index === 0} class="rounded px-2 py-1 hover:bg-clef-graphite-700 disabled:opacity-30" aria-label="Previous piece">⏮</button>
             <label class="flex items-center gap-1">
               <span class="text-clef-stone-300">Piece</span>
               <select
@@ -132,6 +176,8 @@
                 {/each}
               </select>
             </label>
+            <button type="button" onclick={() => { goTo(index + 1, 'first'); close(); }} disabled={!upcoming} class="rounded px-2 py-1 hover:bg-clef-graphite-700 disabled:opacity-30" aria-label="Next piece">⏭</button>
+            <a href="/setlists/{setlist?.id}" class="rounded px-2 py-1 hover:bg-clef-graphite-700">Leave</a>
           {/snippet}
         </PdfViewer>
       {:else}

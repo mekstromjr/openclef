@@ -12,7 +12,10 @@
     type SetlistDetail
   } from '$lib/api';
   import AddPiecesDialog from '$lib/components/setlists/AddPiecesDialog.svelte';
+  import OfflineCopy from '$lib/components/setlists/OfflineCopy.svelte';
   import SetlistSharing from '$lib/components/setlists/SetlistSharing.svelte';
+  import { isUnreachable } from '$lib/offline/prepared';
+  import { offline } from '$lib/offline/store.svelte';
   import { authState } from '$lib/stores/auth.svelte';
   import { moveItem, orderChanged, playPosition, removeItem, toWrite, type EditableEntry } from '$lib/setlists/order';
 
@@ -21,6 +24,7 @@
   let setlist = $state<SetlistDetail | null>(null);
   let entries = $state<EditableEntry[]>([]);
   let loadError = $state<string | null>(null);
+  let unreachable = $state(false);
   let saveError = $state<string | null>(null);
   let saving = $state(false);
   let renaming = $state(false);
@@ -56,7 +60,8 @@
       loadError = null;
       if (loaded.can_edit) void loadParts(openable(loaded.items));
     } catch (e) {
-      loadError = e instanceof ApiError && e.status === 404 ? "This setlist doesn't exist or isn't shared with you." : 'Could not load this setlist.';
+      unreachable = isUnreachable(e);
+      loadError = e instanceof ApiError && e.status === 404 ? "This setlist doesn't exist or isn't shared with you." : unreachable ? "The server can't be reached." : 'Could not load this setlist.';
     }
   }
 
@@ -193,6 +198,9 @@
 {#if loadError}
   <div class="max-w-3xl mx-auto px-6 py-16 text-center space-y-4">
     <p class="text-clef-stone-300">{loadError}</p>
+    {#if unreachable && id in offline.manifest.setlists}
+      <a href="/setlists/{id}/play" class="block text-clef-claret hover:underline">Play the copy saved on this device</a>
+    {/if}
     <a href="/setlists" class="text-clef-claret hover:underline">All setlists</a>
   </div>
 {:else if setlist}
@@ -238,6 +246,8 @@
       </div>
     {/if}
     {#if saveError}<p class="text-sm text-clef-claret">{saveError}</p>{/if}
+
+    <OfflineCopy {setlist} {dirty} />
 
     {#if entries.length === 0}
       <div class="rounded-lg border border-dashed border-clef-graphite-500 px-6 py-10 text-center text-sm text-clef-stone-300/80 space-y-2">

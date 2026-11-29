@@ -68,6 +68,9 @@
           <a href="/" class={section === 'library' ? 'text-clef-ivory' : 'text-clef-stone-300 hover:text-clef-ivory'} aria-current={section === 'library' ? 'page' : undefined}>Library</a>
           <a href="/setlists" class={section === 'setlists' ? 'text-clef-ivory' : 'text-clef-stone-300 hover:text-clef-ivory'} aria-current={section === 'setlists' ? 'page' : undefined}>Setlists</a>
         </nav>
+        {#if authState.offline}
+          <span class="rounded-full border border-clef-gold/50 px-2 py-0.5 text-xs text-clef-gold" title="The server can't be reached. Setlists saved on this device still play.">Offline</span>
+        {/if}
       {/if}
     </div>
     <AccountDropdown />

@@ -1,0 +1,58 @@
+/// <reference types="@sveltejs/kit" />
+/// <reference no-default-lib="true"/>
+/// <reference lib="esnext" />
+/// <reference lib="webworker" />
+/**
+ * Keeps the app shell on the device, so OpenClef opens without a network
+ * (openclef#57). Each release gets its own cache; the previous one is
+ * deleted once this worker takes over. Saved setlists live in a separate
+ * cache that the page manages, and are never touched here.
+ */
+import { build, files, version } from '$service-worker';
+import { shellRoute } from '$lib/offline/shell';
+
+const sw = self as unknown as ServiceWorkerGlobalScope;
+const SHELL = `openclef-shell-${version}`;
+const PAGE = '/';
+const ASSETS = new Set([...build, ...files]);
+
+sw.addEventListener('install', (event) => {
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(SHELL);
+      await cache.addAll([...ASSETS, PAGE]);
+      await sw.skipWaiting();
+    })()
+  );
+});
+
+sw.addEventListener('activate', (event) => {
+  event.waitUntil(
+    (async () => {
+      for (const key of await caches.keys()) {
+        if (key.startsWith('openclef-shell-') && key !== SHELL) await caches.delete(key);
+      }
+      await sw.clients.claim();
+    })()
+  );
+});
+
+sw.addEventListener('fetch', (event) => {
+  const { request } = event;
+  const url = new URL(request.url);
+  const route = shellRoute(url, sw.location.origin, request.mode, request.method, ASSETS);
+  if (route === 'network') return;
+  event.respondWith(
+    (async () => {
+      const cache = await caches.open(SHELL);
+      if (route === 'asset') return (await cache.match(url.pathname)) ?? fetch(request);
+      // A page: the server first, so a new release shows at once; the
+      // shell saved with this release when the server can't be reached.
+      try {
+        return await fetch(request);
+      } catch {
+        return (await cache.match(PAGE)) ?? Response.error();
+      }
+    })()
+  );
+});
