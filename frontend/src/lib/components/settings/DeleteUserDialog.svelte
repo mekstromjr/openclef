@@ -4,11 +4,12 @@
    * with a new-owner picker, and how much nobody else can see and so goes
    * with the account. The rules live in $lib/users/deletion.
    */
-  import { api, type DeletionPlan, type Person, type User } from '$lib/api';
+  import { ApiError, api, type DeletionPlan, type Person, type User } from '$lib/api';
   import {
     deletionBody,
     deletionErrorMessage,
     groupOwner,
+    keepPicks,
     lostSetlists,
     noPicks,
     partnerOutcomes,
@@ -21,13 +22,16 @@
   let {
     user = $bindable(null),
     accounts,
-    onDeleted
+    onDeleted,
+    onAccountsChanged
   }: {
     /** The account to delete; null keeps the dialog closed. */
     user?: User | null;
     /** Every account, to pick new owners from. */
     accounts: User[];
     onDeleted: () => void;
+    /** Reload `accounts`, after a picked owner turned out to be gone. */
+    onAccountsChanged: () => Promise<void>;
   } = $props();
 
   let dialog: HTMLDialogElement;
@@ -55,12 +59,18 @@
     if (!user && dialog.open) dialog.close();
   });
 
-  async function load() {
+  /** Fetch the plan. On a reload after a failed delete, keep the admin's
+   * picks that still apply rather than falling back to the defaults. */
+  async function load(reload = false) {
     if (!user) return;
-    plan = null;
-    picks = noPicks();
+    if (!reload) {
+      plan = null;
+      picks = noPicks();
+    }
     try {
-      plan = await api.get<DeletionPlan>(`/api/v1/users/${user.id}/deletion-plan`);
+      const fresh = await api.get<DeletionPlan>(`/api/v1/users/${user.id}/deletion-plan`);
+      if (reload) picks = keepPicks(fresh, picks, candidates.map((p) => p.id));
+      plan = fresh;
     } catch (e) {
       error = deletionErrorMessage(e);
       refused = true;
@@ -78,7 +88,10 @@
       user = null;
     } catch (e) {
       const message = deletionErrorMessage(e);
-      if (reloadsPlan(e)) await load();
+      if (reloadsPlan(e)) {
+        if (e instanceof ApiError && e.detail === 'user_not_found') await onAccountsChanged();
+        await load(true);
+      }
       error = message;
     } finally {
       busy = false;
@@ -177,7 +190,9 @@
               {#if lost.length}
                 <p class="text-xs text-clef-gold" role="status">
                   {nameOf.get(pieceOwner(plan, picks, piece))} doesn't own or hold
-                  {lost.map((s) => s.name).join(', ')}, so the piece stops showing there for anyone else.
+                  {lost.map((s) => s.name).join(', ')}, so {lost.length === 1 ? 'it' : 'they'} no longer
+                  {lost.length === 1 ? 'passes' : 'pass'} this piece on. People see it there only if they
+                  can see the piece another way.
                 </p>
               {/if}
             </div>

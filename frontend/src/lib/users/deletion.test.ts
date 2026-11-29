@@ -4,6 +4,7 @@ import {
   deletionBody,
   deletionErrorMessage,
   groupOwner,
+  keepPicks,
   lostSetlists,
   noPicks,
   partnerOutcomes,
@@ -138,6 +139,29 @@ describe('partnerOutcomes', () => {
     expect(partnerOutcomes(p, { ...noPicks(), arrangements: { lullaby: 'carol' } })).toEqual([
       { partner: bob, given: 0, elsewhere: 1 }
     ]);
+  });
+});
+
+describe('keepPicks', () => {
+  const picks = {
+    arrangements: { anthem: 'carol', gone: 'carol', lullaby: 'dave' },
+    setlists: { recital: 'carol' },
+    groups: { choir: 'carol' }
+  };
+  it('keeps picks for items still in the plan, to accounts that still exist', () => {
+    expect(keepPicks(plan(), picks, ['admin', 'bob', 'carol'])).toEqual({
+      arrangements: { anthem: 'carol' },
+      setlists: { recital: 'carol' },
+      groups: { choir: 'carol' }
+    });
+  });
+  it('drops a pick whose owner was deleted', () => {
+    expect(keepPicks(plan(), picks, ['admin', 'bob'])).toEqual({ arrangements: {}, setlists: {}, groups: {} });
+  });
+  it('drops a group pick who left the group', () => {
+    const p = plan();
+    p.groups[0].members = [bob];
+    expect(keepPicks(p, picks, ['admin', 'bob', 'carol']).groups).toEqual({});
   });
 });
 

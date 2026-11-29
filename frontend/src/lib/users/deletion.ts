@@ -20,6 +20,25 @@ export function noPicks(): Picks {
   return { arrangements: {}, setlists: {}, groups: {} };
 }
 
+/** The picks that still make sense after the plan is reloaded: the item is
+ * still in the plan and its new owner can still have it (an account that
+ * exists; for a group, one of its members). A failed delete must not quietly
+ * fall back to the defaults. */
+export function keepPicks(plan: DeletionPlan, picks: Picks, accountIds: Iterable<string>): Picks {
+  const accounts = new Set(accountIds);
+  const keep = (items: { id: string }[], chosen: Record<string, string>, allowed: (id: string, owner: string) => boolean) =>
+    Object.fromEntries(
+      Object.entries(chosen).filter(([id, owner]) => items.some((item) => item.id === id) && allowed(id, owner))
+    );
+  return {
+    arrangements: keep(plan.arrangements, picks.arrangements, (_, owner) => accounts.has(owner)),
+    setlists: keep(plan.setlists, picks.setlists, (_, owner) => accounts.has(owner)),
+    groups: keep(plan.groups, picks.groups, (id, owner) =>
+      accounts.has(owner) && !!plan.groups.find((g) => g.id === id)?.members.some((m) => m.id === owner)
+    )
+  };
+}
+
 /** Who gets one of the account's setlists. */
 export function setlistOwner(plan: DeletionPlan, picks: Picks, setlistId: string): string | null {
   if (picks.setlists[setlistId]) return picks.setlists[setlistId];
@@ -95,9 +114,9 @@ const MESSAGES: Record<string, string> = {
   cannot_delete_break_glass:
     "This is the built-in admin account, used to get back in if sign-in breaks. It can't be deleted.",
   user_not_found: 'That account no longer exists, or a new owner you picked was deleted.',
-  item_not_found: 'Something in the list was deleted or moved. The plan has been reloaded.',
-  group_not_found: 'A group in the list was deleted. The plan has been reloaded.',
-  not_a_member: 'A group can only go to one of its members. The plan has been reloaded.',
+  item_not_found: 'Something in the list was deleted or moved. The plan has been reloaded; check the picks.',
+  group_not_found: 'A group in the list was deleted. The plan has been reloaded; check the picks.',
+  not_a_member: 'A group can only go to one of its members. The plan has been reloaded; check the picks.',
   deletion_conflict: 'Something of theirs changed while deleting. Nothing was deleted; try again.'
 };
 
