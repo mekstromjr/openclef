@@ -66,7 +66,9 @@ If the setlist changes after you save it (pieces added, reordered, or a differen
 
 Saved setlists belong to whoever saved them. **Log out** removes them from the device, even offline, and so does signing in as someone else. **Remove from this device** removes one. A piece used by two saved setlists is kept until neither needs it.
 
-Saving needs a secure connection (https), which a normal OpenClef install has. Keeping the screen on needs a browser that supports it; the menu says if yours doesn't.
+Saving needs a secure connection (https), which a normal OpenClef install has, and a browser that lets OpenClef keep itself on the device. A private window may not: the setlist then says its pieces are saved but OpenClef can't open without a network. Keeping the screen on needs a browser that supports it; the menu says if yours doesn't.
+
+On weak Wi-Fi that connects but never answers, OpenClef waits a few seconds for the server, then plays the saved copy.
 
 ## Deleting
 

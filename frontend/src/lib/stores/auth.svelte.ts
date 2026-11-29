@@ -10,7 +10,7 @@
  */
 import { ApiError, api, type SetupStatus, type User } from '$lib/api';
 import { isUnreachable } from '$lib/offline/prepared';
-import { claimOffline, clearOffline, offlineUser } from '$lib/offline/store.svelte';
+import { claimOffline, clearOffline, fallbackTimeout, offlineUser } from '$lib/offline/store.svelte';
 
 export type AuthState = {
   user: User | null;
@@ -85,7 +85,7 @@ export async function bootstrap(): Promise<void> {
       return;
     }
     try {
-      const status = await api.get<SetupStatus>('/api/v1/setup/status');
+      const status = await api.get<SetupStatus>('/api/v1/setup/status', fallbackTimeout());
       authState.setupComplete = status.users_exist;
     } catch (e) {
       if (isUnreachable(e) && startOffline()) return;
@@ -94,7 +94,7 @@ export async function bootstrap(): Promise<void> {
 
     if (authState.setupComplete) {
       try {
-        authState.user = await api.get<User>('/api/v1/auth/me');
+        authState.user = await api.get<User>('/api/v1/auth/me', fallbackTimeout());
         await claimOffline(authState.user);
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) {

@@ -50,16 +50,22 @@ export interface OfflineStatus {
   needed: number;
   /** Of those, how many are saved on this device. */
   saved: number;
-  /** Ready to play offline: prepared, every part saved, nothing changed. */
+  /** Ready to play offline: prepared, every part saved, nothing changed,
+   * and the app itself saved, so it opens without a network. */
   ready: boolean;
+  /** The app itself is saved (its service worker runs). Some browsers
+   * refuse one (private windows, embedded browsers): the pieces can be
+   * saved, but the app won't open offline. */
+  shell: boolean;
   /** Changed since it was prepared (pieces, order, parts or names). */
   changed: boolean;
   /** Bytes of this setlist's saved parts. */
   bytes: number;
 }
 
-/** How the live setlist compares with what this device saved of it. */
-export function offlineStatus(manifest: Manifest, live: SetlistDetail): OfflineStatus {
+/** How the live setlist compares with what this device saved of it.
+ * `shell`: whether the app itself is saved on this device. */
+export function offlineStatus(manifest: Manifest, live: SetlistDetail, shell: boolean): OfflineStatus {
   const prepared = manifest.setlists[live.id];
   const needed = partsOf(live);
   const saved = needed.filter((part) => part in manifest.sizes);
@@ -68,7 +74,8 @@ export function offlineStatus(manifest: Manifest, live: SetlistDetail): OfflineS
     prepared: Boolean(prepared),
     needed: needed.length,
     saved: saved.length,
-    ready: Boolean(prepared) && !changed && saved.length === needed.length,
+    ready: Boolean(prepared) && !changed && saved.length === needed.length && shell,
+    shell,
     changed,
     bytes: saved.reduce((total, part) => total + manifest.sizes[part], 0)
   };
@@ -115,18 +122,33 @@ export function withoutSetlist(manifest: Manifest, setlistId: string): { manifes
   return pruned({ ...manifest, setlists }, manifest.sizes);
 }
 
+/** The manifest without the parts the browser no longer holds (it can
+ * clear Cache Storage and keep localStorage), so nothing shows as saved
+ * that isn't. */
+export function reconciled(manifest: Manifest, cachedParts: Iterable<string>): Manifest {
+  const cached = new Set(cachedParts);
+  const sizes = Object.fromEntries(Object.entries(manifest.sizes).filter(([part]) => cached.has(part)));
+  return Object.keys(sizes).length === Object.keys(manifest.sizes).length ? manifest : { ...manifest, sizes };
+}
+
 /** Bytes saved on this device, every setlist together. */
 export function totalBytes(manifest: Manifest): number {
   return Object.values(manifest.sizes).reduce((total, size) => total + size, 0);
 }
 
 /** The server can't be reached at all, as opposed to answering "no".
- * A fetch that never got a response throws a TypeError; a proxy in front
- * of a stopped server answers 502, 503 or 504. */
+ * A fetch that never got a response throws a TypeError; one that gave up
+ * waiting (a network that accepts but never answers) a TimeoutError or
+ * AbortError; a proxy in front of a stopped server answers 502, 503 or 504. */
 export function isUnreachable(error: unknown): boolean {
   if (error instanceof ApiError) return [502, 503, 504].includes(error.status);
+  if (error instanceof DOMException) return error.name === 'TimeoutError' || error.name === 'AbortError';
   return error instanceof TypeError;
 }
+
+/** How long to wait for the server before using the copy saved on this
+ * device. Long enough for a slow but working connection. */
+export const OFFLINE_TIMEOUT_MS = 4000;
 
 /** "48 MB", "650 KB". */
 export function formatBytes(bytes: number): string {

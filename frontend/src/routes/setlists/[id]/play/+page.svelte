@@ -18,8 +18,9 @@
   import { page } from '$app/state';
   import { ApiError, api, playable, type SetlistDetail, type SetlistEntry } from '$lib/api';
   import PdfViewer from '$lib/components/viewer/PdfViewer.svelte';
-  import { isUnreachable } from '$lib/offline/prepared';
-  import { hasSavedPdf, savedPdf, savedSetlist } from '$lib/offline/store.svelte';
+  import { authState } from '$lib/stores/auth.svelte';
+  import { OFFLINE_TIMEOUT_MS, isUnreachable } from '$lib/offline/prepared';
+  import { hasSavedPdf, offline, savedPdf, savedSetlist } from '$lib/offline/store.svelte';
   import { startIndex } from '$lib/setlists/order';
 
   let setlist = $state<SetlistDetail | null>(null);
@@ -44,8 +45,17 @@
   }
 
   async function fetchSetlist(setlistId: string): Promise<SetlistDetail> {
+    // Start-up already found the server unreachable: don't wait for it again.
+    if (authState.offline) {
+      const saved = await savedSetlist(setlistId);
+      if (saved) {
+        fromDevice = true;
+        return saved;
+      }
+    }
     try {
-      return await api.get<SetlistDetail>(`/api/v1/setlists/${setlistId}`);
+      const saved = setlistId in offline.manifest.setlists;
+      return await api.get<SetlistDetail>(`/api/v1/setlists/${setlistId}`, saved ? { timeoutMs: OFFLINE_TIMEOUT_MS } : {});
     } catch (e) {
       const saved = isUnreachable(e) ? await savedSetlist(setlistId) : null;
       if (!saved) throw e;
@@ -141,7 +151,7 @@
       </div>
       <button type="button" onclick={() => goTo(index + 1, 'first')} disabled={!upcoming} class="shrink-0 rounded px-2 py-1 text-clef-stone-300 hover:text-clef-ivory disabled:opacity-30" aria-label="Next piece">⏭</button>
       {#if entry.effective_part_id}
-        <button type="button" onclick={() => viewer?.toggleFullscreen()} class="shrink-0 rounded px-3 py-1 bg-clef-claret text-clef-ivory font-medium hover:bg-clef-claret/90" title="Fullscreen with the screen kept on. Tap the top of the page for the menu.">Perform</button>
+        <button type="button" onclick={() => viewer?.toggleFullscreen()} class="shrink-0 rounded px-3 py-1 bg-clef-claret text-clef-ivory font-medium hover:bg-clef-claret/90">Perform</button>
       {/if}
     </header>
 

@@ -5,7 +5,15 @@
  * rules are in ./prepared.
  */
 import { api, playable, type SetlistDetail, type User } from '$lib/api';
-import { emptyManifest, partsOf, withPrepared, withoutSetlist, type Manifest } from './prepared';
+import {
+  OFFLINE_TIMEOUT_MS,
+  emptyManifest,
+  partsOf,
+  reconciled,
+  withPrepared,
+  withoutSetlist,
+  type Manifest
+} from './prepared';
 
 const CACHE = 'openclef-offline-v1';
 const MANIFEST_KEY = 'openclef.offline';
@@ -25,7 +33,31 @@ function readManifest(): Manifest {
   }
 }
 
-export const offline = $state<{ manifest: Manifest }>({ manifest: readManifest() });
+export const offline = $state<{
+  manifest: Manifest;
+  /** The app itself is saved and its service worker runs, so it opens
+   * offline. Known after `checkDevice`. */
+  shell: boolean;
+}>({ manifest: readManifest(), shell: false });
+
+/** Bring the manifest in line with what the browser really holds, and
+ * find out whether the app itself would open offline. */
+export async function checkDevice(): Promise<void> {
+  if (!offlineSupported) return;
+  try {
+    const cache = await caches.open(CACHE);
+    const parts = (await cache.keys()).flatMap((request) => {
+      const match = new URL(request.url).pathname.match(/^\/api\/v1\/parts\/([^/]+)\/file$/);
+      return match ? [match[1]] : [];
+    });
+    const fresh = reconciled(offline.manifest, parts);
+    if (fresh !== offline.manifest) save(fresh);
+    const keys = await caches.keys();
+    offline.shell = Boolean(navigator.serviceWorker?.controller) && keys.some((key) => key.startsWith('openclef-shell-'));
+  } catch {
+    offline.shell = false;
+  }
+}
 
 function save(manifest: Manifest) {
   offline.manifest = manifest;
@@ -34,6 +66,13 @@ function save(manifest: Manifest) {
   } catch {
     // Storage full or blocked: the copy still works until the page closes.
   }
+}
+
+/** A timeout for a server call, but only when something saved on this
+ * device can stand in for the answer. Without a fallback, waiting is better
+ * than failing. */
+export function fallbackTimeout(): { timeoutMs?: number } {
+  return Object.keys(offline.manifest.setlists).length ? { timeoutMs: OFFLINE_TIMEOUT_MS } : {};
 }
 
 /** The account that prepared what is saved here, for starting up offline. */

@@ -232,13 +232,26 @@
       await document.exitFullscreen();
       return;
     }
-    // Real fullscreen where allowed; otherwise a viewport-filling overlay
-    // (older iPad Safari has no element fullscreen).
-    try {
-      await container.parentElement?.requestFullscreen();
-    } catch {
-      immersive = !immersive;
+    if (immersive) {
+      immersive = false;
+      return;
     }
+    // Real fullscreen where allowed; otherwise a viewport-filling overlay.
+    // Older iPad Safari has no element fullscreen, some browsers refuse it,
+    // and some embedded ones never answer: give it a second, then overlay.
+    const target = container.parentElement;
+    if (!target || typeof target.requestFullscreen !== 'function') {
+      immersive = true;
+      return;
+    }
+    const entered = await Promise.race([
+      target.requestFullscreen().then(
+        () => true,
+        () => false
+      ),
+      new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 1000))
+    ]);
+    if (!entered && !document.fullscreenElement) immersive = true;
   }
 
   function jump(event: SubmitEvent) {
@@ -265,6 +278,8 @@
 <svelte:document
   onfullscreenchange={() => {
     fullscreen = document.fullscreenElement !== null && document.fullscreenElement === container.parentElement;
+    // Fullscreen arrived after the overlay took over: one is enough.
+    if (fullscreen) immersive = false;
     if (status === 'ready') void show(page);
   }}
 />

@@ -3,6 +3,7 @@ import { ApiError, type SetlistDetail, type SetlistEntry, type User } from '$lib
 import {
   emptyManifest,
   formatBytes,
+  reconciled,
   isUnreachable,
   offlineStatus,
   partsOf,
@@ -71,22 +72,27 @@ describe('partsOf', () => {
 
 describe('offlineStatus', () => {
   it('is not prepared on a fresh device', () => {
-    expect(offlineStatus(emptyManifest(), recital())).toEqual({
+    expect(offlineStatus(emptyManifest(), recital(), true)).toEqual({
       prepared: false,
       needed: 2,
       saved: 0,
       ready: false,
+      shell: true,
       changed: false,
       bytes: 0
     });
   });
   it('is ready once every part is saved', () => {
     const { manifest } = withPrepared(emptyManifest(), recital(), alice, { 'p-anthem': 100, 'p-hymn': 50 }, now);
-    expect(offlineStatus(manifest, recital())).toMatchObject({ prepared: true, saved: 2, ready: true, bytes: 150 });
+    expect(offlineStatus(manifest, recital(), true)).toMatchObject({ prepared: true, saved: 2, ready: true, bytes: 150 });
+  });
+  it("is not ready when the app itself can't open offline", () => {
+    const { manifest } = withPrepared(emptyManifest(), recital(), alice, { 'p-anthem': 100, 'p-hymn': 50 }, now);
+    expect(offlineStatus(manifest, recital(), false)).toMatchObject({ saved: 2, shell: false, ready: false });
   });
   it('is not ready when a part failed to save', () => {
     const { manifest } = withPrepared(emptyManifest(), recital(), alice, { 'p-anthem': 100 }, now);
-    expect(offlineStatus(manifest, recital())).toMatchObject({ prepared: true, saved: 1, ready: false, changed: false });
+    expect(offlineStatus(manifest, recital(), true)).toMatchObject({ prepared: true, saved: 1, ready: false, changed: false });
   });
   it('notices a change to the pieces, their order, parts or names', () => {
     const { manifest } = withPrepared(emptyManifest(), recital(), alice, { 'p-anthem': 100, 'p-hymn': 50 }, now);
@@ -98,17 +104,17 @@ describe('offlineStatus', () => {
     const retitled = recital();
     retitled.items[1] = entry('hymn', 'p-hymn', { title: 'Hymn (new edition)' });
     for (const live of [reordered, renamed, otherPart, retitled]) {
-      expect(offlineStatus(manifest, live)).toMatchObject({ changed: true, ready: false });
+      expect(offlineStatus(manifest, live, true)).toMatchObject({ changed: true, ready: false });
     }
     // A piece the player skips anyway changes nothing.
     const skipped = recital();
     skipped.items[3] = entry('gone', 'p-other', { available: false, removed: 'deleted' });
-    expect(offlineStatus(manifest, skipped)).toMatchObject({ changed: false, ready: true });
+    expect(offlineStatus(manifest, skipped, true)).toMatchObject({ changed: false, ready: true });
   });
   it('counts a part saved for another setlist', () => {
     const { manifest } = withPrepared(emptyManifest(), concert(), alice, { 'p-hymn': 50, 'p-lullaby': 30 }, now);
     // Recital isn't prepared, but its Hymn is already on the device.
-    expect(offlineStatus(manifest, recital())).toMatchObject({ prepared: false, saved: 1, bytes: 50 });
+    expect(offlineStatus(manifest, recital(), true)).toMatchObject({ prepared: false, saved: 1, bytes: 50 });
   });
 });
 
@@ -147,6 +153,16 @@ describe('withoutSetlist', () => {
   });
 });
 
+describe('reconciled', () => {
+  it('forgets parts the browser cleared, and changes nothing otherwise', () => {
+    const { manifest } = withPrepared(emptyManifest(), recital(), alice, { 'p-anthem': 100, 'p-hymn': 50 }, now);
+    expect(reconciled(manifest, ['p-anthem', 'p-hymn'])).toBe(manifest);
+    const cleared = reconciled(manifest, ['p-hymn']);
+    expect(cleared.sizes).toEqual({ 'p-hymn': 50 });
+    expect(offlineStatus(cleared, recital(), true)).toMatchObject({ prepared: true, saved: 1, ready: false });
+  });
+});
+
 describe('isUnreachable', () => {
   it('is a network failure or a gateway error, never a refusal', () => {
     expect(isUnreachable(new TypeError('Failed to fetch'))).toBe(true);
@@ -155,6 +171,10 @@ describe('isUnreachable', () => {
     expect(isUnreachable(new ApiError(401, 'not_authenticated'))).toBe(false);
     expect(isUnreachable(new ApiError(500, 'boom'))).toBe(false);
     expect(isUnreachable(new Error('x'))).toBe(false);
+    // A network that accepts the connection but never answers.
+    expect(isUnreachable(new DOMException('signal timed out', 'TimeoutError'))).toBe(true);
+    expect(isUnreachable(new DOMException('aborted', 'AbortError'))).toBe(true);
+    expect(isUnreachable(new DOMException('no', 'NotAllowedError'))).toBe(false);
   });
 });
 

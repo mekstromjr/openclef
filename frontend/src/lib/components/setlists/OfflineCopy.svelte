@@ -6,7 +6,8 @@
    */
   import type { SetlistDetail } from '$lib/api';
   import { formatBytes, offlineStatus, totalBytes } from '$lib/offline/prepared';
-  import { offline, offlineSupported, prepareSetlist, removeSetlist } from '$lib/offline/store.svelte';
+  import { onMount } from 'svelte';
+  import { checkDevice, offline, offlineSupported, prepareSetlist, removeSetlist } from '$lib/offline/store.svelte';
   import { authState } from '$lib/stores/auth.svelte';
 
   let { setlist, dirty }: { setlist: SetlistDetail; /** Unsaved order changes. */ dirty: boolean } = $props();
@@ -15,7 +16,18 @@
   let failed = $state<string[]>([]);
   let error = $state<string | null>(null);
 
-  const status = $derived(offlineStatus(offline.manifest, setlist));
+  const status = $derived(offlineStatus(offline.manifest, setlist, offline.shell));
+  // Saved and up to date, but the app itself can't open offline here.
+  const noShell = $derived(status.prepared && !status.changed && status.saved === status.needed && !status.shell);
+
+  onMount(() => {
+    void checkDevice();
+    // On a first visit the service worker takes over a moment after load.
+    const worker = navigator.serviceWorker;
+    const recheck = () => void checkDevice();
+    worker?.addEventListener('controllerchange', recheck);
+    return () => worker?.removeEventListener('controllerchange', recheck);
+  });
   const deviceBytes = $derived(totalBytes(offline.manifest));
   const deviceSetlists = $derived(Object.keys(offline.manifest.setlists).length);
   const pieces = (count: number) => `${count} ${count === 1 ? 'piece' : 'pieces'}`;
@@ -28,6 +40,7 @@
     try {
       const result = await prepareSetlist(setlist.id, authState.user, (done, total) => (progress = { done, total }));
       failed = result.failed;
+      await checkDevice();
     } catch {
       error = "Couldn't save the setlist. Check the connection and try again.";
     } finally {
@@ -51,6 +64,11 @@
         {:else if status.ready}
           <span class="text-clef-ivory">Ready offline</span>
           <span class="text-clef-stone-300/70">· {pieces(status.needed)} · {formatBytes(status.bytes)} on this device</span>
+        {:else if noShell}
+          <span class="text-clef-gold">
+            The pieces are saved, but this browser can't open OpenClef without a network. Use a normal
+            browser window rather than a private one, then reload this page.
+          </span>
         {:else if status.changed}
           <span class="text-clef-gold">Changed since it was saved on this device.</span>
         {:else if status.prepared}
@@ -60,7 +78,7 @@
         {/if}
       </p>
       {#if !progress}
-        {#if !status.ready}
+        {#if !status.ready && !noShell}
           <button
             type="button"
             onclick={prepare}

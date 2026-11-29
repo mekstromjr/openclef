@@ -14,7 +14,7 @@
   import AddPiecesDialog from '$lib/components/setlists/AddPiecesDialog.svelte';
   import OfflineCopy from '$lib/components/setlists/OfflineCopy.svelte';
   import SetlistSharing from '$lib/components/setlists/SetlistSharing.svelte';
-  import { isUnreachable } from '$lib/offline/prepared';
+  import { OFFLINE_TIMEOUT_MS, isUnreachable } from '$lib/offline/prepared';
   import { offline } from '$lib/offline/store.svelte';
   import { authState } from '$lib/stores/auth.svelte';
   import { moveItem, orderChanged, playPosition, removeItem, toWrite, type EditableEntry } from '$lib/setlists/order';
@@ -54,7 +54,8 @@
 
   async function load(setlistId: string) {
     try {
-      const loaded = await api.get<SetlistDetail>(`/api/v1/setlists/${setlistId}`);
+      const saved = setlistId in offline.manifest.setlists;
+      const loaded = await api.get<SetlistDetail>(`/api/v1/setlists/${setlistId}`, saved ? { timeoutMs: OFFLINE_TIMEOUT_MS } : {});
       setlist = loaded;
       entries = loaded.items.map((item) => ({ ...item }));
       loadError = null;

@@ -2,7 +2,7 @@
   import { goto } from '$app/navigation';
   import { api, setlistErrorMessage, type SetlistDetail, type SetlistSummary } from '$lib/api';
   import { isUnreachable } from '$lib/offline/prepared';
-  import { offline } from '$lib/offline/store.svelte';
+  import { fallbackTimeout, offline } from '$lib/offline/store.svelte';
 
   let setlists = $state<SetlistSummary[] | null>(null);
   let loadError = $state<string | null>(null);
@@ -18,7 +18,7 @@
 
   async function load() {
     try {
-      setlists = await api.get<SetlistSummary[]>('/api/v1/setlists');
+      setlists = await api.get<SetlistSummary[]>('/api/v1/setlists', fallbackTimeout());
       loadError = null;
       unreachable = false;
     } catch (e) {
