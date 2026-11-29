@@ -619,6 +619,10 @@ class DeletionPiece(BaseModel):
     seen_by: list[Literal["partner", "group", "setlist"]]
     suggested_owner: Person
     setlists: list[DeletionSetlistRef]
+    # Set when the suggestion is the new owner of one of the account's own
+    # setlists: the piece then goes to whoever is picked for that setlist,
+    # unless it has a pick of its own.
+    follows_setlist: uuid.UUID | None = None
 
 
 class DeletionSetlist(BaseModel):
