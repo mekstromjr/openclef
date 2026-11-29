@@ -176,6 +176,7 @@ async def get_deletion_plan(
                     )
                     for s in p.setlists
                 ],
+                follows_setlist=p.follows_setlist,
             )
             for p in plan.pieces
         ],

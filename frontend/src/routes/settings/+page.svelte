@@ -3,6 +3,7 @@
   import { ApiError, api, startSso, type OidcConfig, type UserSettings } from '$lib/api';
   import GroupSettings from '$lib/components/settings/GroupSettings.svelte';
   import SharingSettings from '$lib/components/settings/SharingSettings.svelte';
+  import AccountSettings from '$lib/components/settings/AccountSettings.svelte';
   import { authState, bootstrap } from '$lib/stores/auth.svelte';
 
   let sso = $state<OidcConfig | null>(null);
@@ -122,6 +123,9 @@
 
   <SharingSettings />
   <GroupSettings />
+  {#if authState.user?.role === 'admin'}
+    <AccountSettings />
+  {/if}
 
   {#if sso?.enabled && authState.user}
     <section class="space-y-3 border-t border-clef-graphite-500 pt-6">

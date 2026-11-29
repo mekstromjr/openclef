@@ -134,6 +134,7 @@ async def test_a_setlist_only_piece_goes_to_the_setlist_owner(app_kit):
     plan = await _plan(app_kit, alice)
     [kept] = plan["arrangements"]
     assert (kept["seen_by"], kept["suggested_owner"]["username"]) == (["setlist"], "carol")
+    assert kept["follows_setlist"] is None  # Carol's setlist isn't Alice's to hand on
     [via] = kept["setlists"]
     assert (via["name"], via["owner"]["username"], via["holders"]) == ("Concert", "carol", [str(bob.id)])
     assert plan["setlists"] == []
@@ -353,6 +354,7 @@ async def test_a_piece_follows_the_pick_for_its_setlist(app_kit):
     assert (kept["seen_by"], kept["suggested_owner"]["username"]) == (["setlist"], "admin")
     [via] = kept["setlists"]
     assert (via["owner"], via["holders"]) == (None, [str(bob.id)])
+    assert kept["follows_setlist"] == str(setlist)  # so the dialog can show Carol
     assert (await _delete(app_kit, alice, setlists={setlist: carol.id})).status_code == 204
     assert await _owner_of(app_kit, Arrangement, piece) == carol.id
     await _login(app_kit, "bob")
