@@ -128,13 +128,15 @@ describe('deletionBody', () => {
 });
 
 describe('partnerOutcomes', () => {
-  it('counts the pieces each partner is given', () => {
+  it('counts the pieces each partner is given, and those that go elsewhere', () => {
     const p = plan();
-    expect(partnerOutcomes(p, noPicks())).toEqual([{ partner: bob, given: 1 }]);
+    expect(partnerOutcomes(p, noPicks())).toEqual([{ partner: bob, given: 1, elsewhere: 0 }]);
+    // Hymn wasn't seen as a partner: giving it to Bob adds one, and Lullaby
+    // going to Carol is one Bob saw as a partner.
     const picks = { ...noPicks(), arrangements: { lullaby: 'carol', hymn: 'bob' } };
-    expect(partnerOutcomes(p, picks)).toEqual([{ partner: bob, given: 1 }]);
+    expect(partnerOutcomes(p, picks)).toEqual([{ partner: bob, given: 1, elsewhere: 1 }]);
     expect(partnerOutcomes(p, { ...noPicks(), arrangements: { lullaby: 'carol' } })).toEqual([
-      { partner: bob, given: 0 }
+      { partner: bob, given: 0, elsewhere: 1 }
     ]);
   });
 });

@@ -176,8 +176,8 @@
               </label>
               {#if lost.length}
                 <p class="text-xs text-clef-gold" role="status">
-                  {nameOf.get(pieceOwner(plan, picks, piece))} doesn't hold
-                  {lost.map((s) => s.name).join(', ')}, so its other holders stop seeing this piece there.
+                  {nameOf.get(pieceOwner(plan, picks, piece))} doesn't own or hold
+                  {lost.map((s) => s.name).join(', ')}, so the piece stops showing there for anyone else.
                 </p>
               {/if}
             </div>
@@ -213,12 +213,18 @@
         <div class="space-y-1">
           <p class="font-medium text-clef-ivory">Partners</p>
           <ul class="list-disc pl-5 text-clef-stone-300">
-            {#each outcomes as { partner, given } (partner.id)}
+            {#each outcomes as { partner, given, elsewhere } (partner.id)}
               <li>
                 {partner.username}
-                {given
-                  ? `is given ${plural(given, 'piece', 'pieces')} and loses the rest of ${plan.user.username}'s library.`
-                  : `loses access to ${plan.user.username}'s library.`}
+                {#if !given && !elsewhere}
+                  loses access to {plan.user.username}'s library.
+                {:else}
+                  {#if given}is given {plural(given, 'piece', 'pieces')}.{/if}
+                  {#if elsewhere}
+                    {given ? 'Loses' : 'loses'} access to {plural(elsewhere, 'piece', 'pieces')} given to
+                    others, unless a group or setlist shares {elsewhere === 1 ? 'it' : 'them'}.
+                  {/if}
+                {/if}
               </li>
             {/each}
           </ul>

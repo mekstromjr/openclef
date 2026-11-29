@@ -73,13 +73,21 @@ export function deletionBody(plan: DeletionPlan, picks: Picks): UserDeletion {
   return body;
 }
 
-/** For each partner, how many of the account's pieces they're given. The
- * rest of the account's library stops reaching them through the partnership. */
-export function partnerOutcomes(plan: DeletionPlan, picks: Picks): { partner: Person; given: number }[] {
-  return plan.partners.map((partner) => ({
-    partner,
-    given: plan.arrangements.filter((piece) => pieceOwner(plan, picks, piece) === partner.id).length
-  }));
+/** For each partner: how many of the account's pieces they're given, and
+ * how many they saw as a partner that go to someone else. Those reach the
+ * partner afterwards only through a group or a setlist. */
+export function partnerOutcomes(
+  plan: DeletionPlan,
+  picks: Picks
+): { partner: Person; given: number; elsewhere: number }[] {
+  return plan.partners.map((partner) => {
+    const owners = plan.arrangements.map((piece) => [piece, pieceOwner(plan, picks, piece)] as const);
+    return {
+      partner,
+      given: owners.filter(([, owner]) => owner === partner.id).length,
+      elsewhere: owners.filter(([piece, owner]) => owner !== partner.id && piece.seen_by.includes('partner')).length
+    };
+  });
 }
 
 const MESSAGES: Record<string, string> = {
