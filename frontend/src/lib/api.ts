@@ -41,7 +41,7 @@ export const api = {
   post: <T>(path: string, body?: unknown) => request<T>('POST', path, body),
   patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, body),
   put: <T>(path: string, body?: unknown) => request<T>('PUT', path, body),
-  delete: <T>(path: string) => request<T>('DELETE', path)
+  delete: <T>(path: string, body?: unknown) => request<T>('DELETE', path, body)
 };
 
 // --- Domain types (subset for Phase 1 auth surface) ---
@@ -432,4 +432,57 @@ export function setlistErrorMessage(error: unknown): string {
     if (error.status === 404) return "This setlist doesn't exist or isn't shared with you.";
   }
   return 'Saving failed. Try again.';
+}
+
+// --- Deleting an account (openclef#65) ---
+
+/** A setlist a kept piece reaches people through. `owner` is null when the
+ * account being deleted owns it; it then goes to whoever is picked for it. */
+export interface DeletionSetlistRef {
+  id: string;
+  name: string;
+  owner: Person | null;
+  /** User ids holding it through a share, directly or in a group. */
+  holders: string[];
+}
+
+export interface DeletionPiece {
+  id: string;
+  title: string;
+  seen_by: ('partner' | 'group' | 'setlist')[];
+  suggested_owner: Person;
+  setlists: DeletionSetlistRef[];
+  /** Set when the piece goes to whoever is picked for this setlist. */
+  follows_setlist: string | null;
+}
+
+export interface DeletionSetlist {
+  id: string;
+  name: string;
+  seen_by: ('partner' | 'share')[];
+  suggested_owner: Person;
+}
+
+export interface DeletionGroup {
+  id: string;
+  name: string;
+  members: Person[];
+  suggested_owner: Person;
+}
+
+export interface DeletionPlan {
+  user: Person;
+  partners: Person[];
+  arrangements: DeletionPiece[];
+  setlists: DeletionSetlist[];
+  groups: DeletionGroup[];
+  /** What nobody else can see, so goes with the account. */
+  deleted: { arrangements: number; setlists: number; groups: number };
+}
+
+/** New owners by item id; anything left out goes to its default. */
+export interface UserDeletion {
+  arrangements: Record<string, string>;
+  setlists: Record<string, string>;
+  groups: Record<string, string>;
 }
