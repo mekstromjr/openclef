@@ -38,10 +38,52 @@ function startOffline(): boolean {
   return true;
 }
 
+// Set when signing out offline: the server never heard it, so its session
+// is still alive. The next start-up with a network finishes the sign-out.
+const PENDING_SIGN_OUT = 'openclef.pending-sign-out';
+
+function pendingSignOut(): boolean {
+  try {
+    return localStorage.getItem(PENDING_SIGN_OUT) !== null;
+  } catch {
+    return false;
+  }
+}
+
+function setPendingSignOut(pending: boolean) {
+  try {
+    if (pending) localStorage.setItem(PENDING_SIGN_OUT, '1');
+    else localStorage.removeItem(PENDING_SIGN_OUT);
+  } catch {
+    // Blocked storage: nothing to remember it in.
+  }
+}
+
+/** Finish an offline sign-out, if one is pending. False while the server
+ * is still unreachable. Run before any sign-in, so it can't end the new
+ * session instead of the old one. */
+export async function finishSignOut(): Promise<boolean> {
+  if (!pendingSignOut()) return true;
+  try {
+    await api.post<void>('/api/v1/auth/logout');
+  } catch (e) {
+    if (isUnreachable(e)) return false;
+    // Any answer (even 401, already signed out) means the server heard it.
+  }
+  setPendingSignOut(false);
+  return true;
+}
+
 export async function bootstrap(): Promise<void> {
   authState.loading = true;
   authState.offline = false;
   try {
+    if (!(await finishSignOut())) {
+      // Still offline, and signed out on this device: nobody is signed in.
+      authState.user = null;
+      authState.setupComplete = true;
+      return;
+    }
     try {
       const status = await api.get<SetupStatus>('/api/v1/setup/status');
       authState.setupComplete = status.users_exist;
@@ -72,6 +114,7 @@ export async function bootstrap(): Promise<void> {
 }
 
 export async function login(username: string, password: string): Promise<void> {
+  await finishSignOut();
   authState.user = await api.post<User>('/api/v1/auth/login', { username, password });
   await claimOffline(authState.user);
   authState.setupComplete = true;
@@ -81,8 +124,10 @@ export async function logout(): Promise<void> {
   try {
     await api.post<void>('/api/v1/auth/logout');
   } catch (e) {
-    // Offline, signing out still forgets everything on this device.
     if (!isUnreachable(e)) throw e;
+    // Offline: forget everything on this device now, and tell the server
+    // as soon as it can be reached.
+    setPendingSignOut(true);
   }
   // A shared device must not keep one person's saved music for the next.
   await clearOffline();

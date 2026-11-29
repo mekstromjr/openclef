@@ -270,7 +270,7 @@
 />
 
 <div
-  class="viewer relative bg-clef-charcoal select-none {immersive ? 'fixed inset-0 z-50' : 'h-full w-full'}"
+  class="viewer bg-clef-charcoal select-none {immersive ? 'fixed inset-0 z-50' : 'relative h-full w-full'}"
   aria-label="Score viewer"
 >
   <!-- svelte-ignore a11y_no_static_element_interactions -->
