@@ -1,9 +1,14 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { api, setlistErrorMessage, type SetlistDetail, type SetlistSummary } from '$lib/api';
+  import { isUnreachable } from '$lib/offline/prepared';
+  import { fallbackTimeout, offline } from '$lib/offline/store.svelte';
 
   let setlists = $state<SetlistSummary[] | null>(null);
   let loadError = $state<string | null>(null);
+  let unreachable = $state(false);
+  // Setlists saved on this device, the only ones that open offline.
+  const saved = $derived(Object.values(offline.manifest.setlists).sort((a, b) => a.name.localeCompare(b.name)));
   let name = $state('');
   let creating = $state(false);
   let createError = $state<string | null>(null);
@@ -13,10 +18,12 @@
 
   async function load() {
     try {
-      setlists = await api.get<SetlistSummary[]>('/api/v1/setlists');
+      setlists = await api.get<SetlistSummary[]>('/api/v1/setlists', fallbackTimeout());
       loadError = null;
-    } catch {
-      loadError = 'Could not load setlists.';
+      unreachable = false;
+    } catch (e) {
+      unreachable = isUnreachable(e);
+      loadError = unreachable ? "The server can't be reached." : 'Could not load setlists.';
     }
   }
 
@@ -71,6 +78,19 @@
 
   {#if loadError}
     <p class="text-sm text-clef-claret">{loadError}</p>
+    {#if unreachable && saved.length}
+      <div class="space-y-2">
+        <p class="text-sm text-clef-stone-300">Saved on this device:</p>
+        <ul class="divide-y divide-clef-graphite-500 border-y border-clef-graphite-500" data-testid="saved-setlists">
+          {#each saved as setlist (setlist.id)}
+            <li class="flex items-center gap-3 py-3">
+              <span class="min-w-0 flex-1 truncate font-medium">{setlist.name}</span>
+              <a href="/setlists/{setlist.id}/play" class="shrink-0 px-3 py-1.5 rounded border border-clef-graphite-500 text-sm hover:border-clef-claret">Play</a>
+            </li>
+          {/each}
+        </ul>
+      </div>
+    {/if}
   {:else if setlists === null}
     <p class="text-sm text-clef-stone-300/70">Loading…</p>
   {:else if setlists.length === 0}
@@ -82,7 +102,7 @@
           <a href="/setlists/{setlist.id}" class="min-w-0 flex-1 group">
             <span class="block truncate font-medium group-hover:text-clef-claret">{setlist.name}</span>
             <span class="block text-xs text-clef-stone-300/70">
-              {setlist.item_count} {setlist.item_count === 1 ? 'piece' : 'pieces'} · {setlist.owner_username}{setlist.shared ? ' · shared' : ''} · {updated(setlist.updated_at)}
+              {setlist.item_count} {setlist.item_count === 1 ? 'piece' : 'pieces'} · {setlist.owner_username}{setlist.shared ? ' · shared' : ''}{setlist.id in offline.manifest.setlists ? ' · saved on this device' : ''} · {updated(setlist.updated_at)}
             </span>
           </a>
           {#if setlist.item_count > 0}

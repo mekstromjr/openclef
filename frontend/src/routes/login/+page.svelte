@@ -3,7 +3,7 @@
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import { ApiError, api, ssoErrorMessage, startSso, type OidcConfig } from '$lib/api';
-  import { login } from '$lib/stores/auth.svelte';
+  import { finishSignOut, login } from '$lib/stores/auth.svelte';
 
   let sso = $state<OidcConfig | null>(null);
   const next = $derived(page.url.searchParams.get('next') || '/');
@@ -12,6 +12,9 @@
     const code = page.url.searchParams.get('sso_error');
     if (code) error = ssoErrorMessage(code);
     try {
+      // An offline sign-out still owed to the server goes first, so it
+      // can't end the session a single sign-on is about to start.
+      await finishSignOut();
       sso = await api.get<OidcConfig>('/api/v1/auth/oidc/config');
     } catch {
       sso = null; // SSO is optional; the password form still works.

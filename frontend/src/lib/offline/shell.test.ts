@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest';
+import { shellRoute } from './shell';
+
+const origin = 'https://openclef.example';
+const assets = new Set(['/_app/immutable/entry/start.js', '/favicon.png']);
+const route = (path: string, mode: RequestMode = 'cors', method = 'GET', at = origin) =>
+  shellRoute(new URL(path, at), origin, mode, method, assets);
+
+describe('shellRoute', () => {
+  it('answers built assets from the cache', () => {
+    expect(route('/_app/immutable/entry/start.js', 'cors')).toBe('asset');
+    expect(route('/favicon.png', 'no-cors')).toBe('asset');
+  });
+  it('answers page loads with the SPA shell', () => {
+    expect(route('/setlists/abc/play?at=2', 'navigate')).toBe('page');
+    expect(route('/', 'navigate')).toBe('page');
+  });
+  it('never touches the API, even a navigation to it', () => {
+    expect(route('/api/v1/parts/p/file', 'cors')).toBe('network');
+    expect(route('/api/v1/auth/oidc/callback?code=x', 'navigate')).toBe('network');
+    expect(route('/api/v1/auth/logout', 'navigate', 'POST')).toBe('network');
+    expect(route('/health', 'navigate')).toBe('network');
+  });
+  it('leaves other origins, other methods and unknown files alone', () => {
+    expect(route('/_app/immutable/entry/start.js', 'cors', 'GET', 'https://elsewhere.example')).toBe('network');
+    expect(route('/setlists', 'navigate', 'POST')).toBe('network');
+    expect(route('/robots.txt', 'cors')).toBe('network');
+  });
+});

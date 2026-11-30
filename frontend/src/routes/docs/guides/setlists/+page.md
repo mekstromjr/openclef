@@ -53,6 +53,23 @@ Choose **Play** on a setlist, or the play arrow on a row to start from that piec
 
 The address bar records where you are, so reloading the page, or opening the same link on another device, resumes at the same piece.
 
+## Performing without a network
+
+A setlist can be saved on your device ahead of time, so it plays where there is no Wi-Fi.
+
+1. Open the setlist while you're online and choose **Prepare for performance**. Every piece it opens is downloaded and kept on this device. When it says **Ready offline**, it shows how much space it takes.
+2. At the stand, choose **Play**, then **Perform**. The score fills the screen with nothing else on it, and the screen stays on while you play. Tap the top strip for the menu: the previous and next piece, the **Piece** list, **Exit fullscreen** and **Leave**.
+
+Without a network, OpenClef still opens, and **Setlists** lists the setlists saved on this device. Nothing else works until you're back online.
+
+If the setlist changes after you save it (pieces added, reordered, or a different part chosen), it says **Changed since it was saved on this device**; choose **Update** before you go. If a piece couldn't be downloaded, it is named, and the setlist doesn't show as ready until you try again and it succeeds.
+
+Saved setlists belong to whoever saved them. **Log out** removes them from the device, even offline, and so does signing in as someone else. **Remove from this device** removes one. A piece used by two saved setlists is kept until neither needs it.
+
+Saving needs a secure connection (https), which a normal OpenClef install has, and a browser that lets OpenClef keep itself on the device. A private window may not: the setlist then says its pieces are saved but OpenClef can't open without a network. Keeping the screen on needs a browser that supports it; the menu says if yours doesn't.
+
+On weak Wi-Fi that connects but never answers, OpenClef waits a few seconds for the server, then plays the saved copy.
+
 ## Deleting
 
 Deleting a setlist never deletes the pieces in it.
