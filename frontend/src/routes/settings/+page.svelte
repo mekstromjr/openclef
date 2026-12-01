@@ -4,6 +4,7 @@
   import GroupSettings from '$lib/components/settings/GroupSettings.svelte';
   import SharingSettings from '$lib/components/settings/SharingSettings.svelte';
   import AccountSettings from '$lib/components/settings/AccountSettings.svelte';
+  import PedalSettings from '$lib/components/settings/PedalSettings.svelte';
   import { authState, bootstrap } from '$lib/stores/auth.svelte';
 
   let sso = $state<OidcConfig | null>(null);
@@ -121,6 +122,7 @@
     <div class="text-sm text-clef-stone-300/70">Loading…</div>
   {/if}
 
+  <PedalSettings />
   <SharingSettings />
   <GroupSettings />
   {#if authState.user?.role === 'admin'}

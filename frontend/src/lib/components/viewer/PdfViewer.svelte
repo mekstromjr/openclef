@@ -4,8 +4,10 @@
    *
    * No persistent toolbar. Tap the right side (or swipe left) for the next
    * page, the left side for the previous one, the top strip for the menu.
-   * Keys: Space / → / PageDown next, Shift+Space / ← / PageUp previous,
-   * Home / End, F fullscreen.
+   * Keys: Space / Enter / → / ↓ / PageDown next, Shift+Space / Shift+Enter
+   * / ← / ↑ / PageUp previous, Home / End, F fullscreen. Bluetooth page-turn
+   * pedals send these; one that sends something else is learned in
+   * Settings ($lib/viewer/page-keys).
    *
    * Each page renders once into an off-screen canvas; turning copies it to
    * the visible canvas. After every turn the neighbouring pages render
@@ -20,6 +22,8 @@
   import { onDestroy, untrack, type Snippet } from 'svelte';
   import { loadPdfjs } from '$lib/pdf/pdfjs';
   import { keepAwake, type WakeState } from '$lib/viewer/wake-lock';
+  import { pageTurn } from '$lib/viewer/page-keys';
+  import { pedal } from '$lib/viewer/pedal.svelte';
 
   let {
     url,
@@ -209,14 +213,17 @@
   }
 
   function onKeydown(event: KeyboardEvent) {
-    const target = event.target as HTMLElement | null;
+    const target = event.target instanceof Element ? event.target : null;
     if (target?.closest('input, textarea, select, [contenteditable]') || status !== 'ready') return;
     if (event.metaKey || event.ctrlKey || event.altKey) return;
-    const forward = ['ArrowRight', 'ArrowDown', 'PageDown'].includes(event.key) || (event.key === ' ' && !event.shiftKey);
-    const back = ['ArrowLeft', 'ArrowUp', 'PageUp'].includes(event.key) || (event.key === ' ' && event.shiftKey);
-    if (forward) void next();
-    else if (back) void previous();
-    else if (event.key === 'Home') void show(1);
+    // A focused control inside the open menu keeps its own keys.
+    if (menuOpen && target?.closest('[data-viewer-menu]')) return;
+    const turn = pageTurn(event, pedal.keys);
+    if (turn === 'next') void next();
+    else if (turn === 'previous') void previous();
+    else if (turn === 'held') {
+      // A held pedal turns once; swallow the repeats.
+    } else if (event.key === 'Home') void show(1);
     else if (event.key === 'End') void show(pageCount);
     else if (event.key === 'f' || event.key === 'F') void toggleFullscreen();
     else if (event.key === 'Escape' && immersive && !document.fullscreenElement) immersive = false;
@@ -316,7 +323,7 @@
   {/if}
 
   {#if menuOpen}
-    <div class="absolute top-3 left-1/2 -translate-x-1/2 flex flex-wrap items-center gap-2 rounded-lg border border-clef-graphite-500 bg-clef-charcoal/95 px-3 py-2 text-sm shadow-xl">
+    <div data-viewer-menu class="absolute top-3 left-1/2 -translate-x-1/2 flex flex-wrap items-center gap-2 rounded-lg border border-clef-graphite-500 bg-clef-charcoal/95 px-3 py-2 text-sm shadow-xl">
       <form onsubmit={jump} class="flex items-center gap-1">
         <label for="page-jump" class="text-clef-stone-300">Page</label>
         <input
