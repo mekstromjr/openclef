@@ -174,9 +174,15 @@ const same = (a: Stroke, b: Stroke) => JSON.stringify(a) === JSON.stringify(b);
  * the server's strokes, minus the ones erased here, plus the ones drawn
  * here. `base` is what this device last saved or loaded, `local` what it
  * has now, `server` what the server has now.
+ *
+ * A save can reach the server and its answer be lost (a dropped
+ * connection, a timeout): then the server already has what was drawn
+ * here, and it isn't added twice.
  */
 export function rebased(base: Stroke[], local: Stroke[], server: Stroke[]): Stroke[] {
-  const added = local.filter((stroke) => !base.some((old) => same(old, stroke)));
+  const added = local.filter(
+    (stroke) => !base.some((old) => same(old, stroke)) && !server.some((there) => same(there, stroke))
+  );
   const erased = base.filter((stroke) => !local.some((now) => same(now, stroke)));
   return [...server.filter((stroke) => !erased.some((gone) => same(gone, stroke))), ...added];
 }

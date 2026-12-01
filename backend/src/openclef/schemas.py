@@ -310,12 +310,14 @@ ANNOTATION_MAX_COORDINATE = 14_400.0
 # fingering or a slur; the client also thins points out before saving.
 ANNOTATION_MAX_POINTS_PER_STROKE = 4_800
 # A bound so one page can't hold an unbounded amount of data. Measured
-# against a densely marked test page (a fingering over all 192 notes of a
-# twelve-system page, 48 slurs, 6 highlights): 246 strokes, at most 16
-# points each after the client thins them, 37 KB. This is about 8x that.
+# against a generated, densely marked page (scripted strokes, not drawn by
+# hand): a fingering over all 192 notes of a twelve-system page, 48 slurs
+# and 6 highlights came to 246 strokes, at most 16 points each after the
+# client thins them, 37 KB. This is about 8x that.
 ANNOTATION_MAX_STROKES_PER_LAYER = 2_000
 ANNOTATION_MAX_WIDTH = 100.0
-# Undo across sessions reads back through recent revisions; older ones are
+# Revisions are history, kept so earlier versions of a page can be
+# recovered (undo in the app is in memory, per session). Older ones are
 # deleted on save so history can't grow without bound.
 ANNOTATION_REVISIONS_KEPT = 50
 

@@ -127,6 +127,11 @@ describe('rebased', () => {
     // There: drew four.
     expect(rebased([one, two], [two, three], [one, two, four])).toEqual([two, four, three]);
   });
+  it("doesn't add twice what an earlier save already stored", () => {
+    // This device saved [two, three], the answer was lost, so it still
+    // thinks the server has [one, two].
+    expect(rebased([one, two], [two, three], [two, three])).toEqual([two, three]);
+  });
   it('drops what the other device erased, unless drawn again here', () => {
     expect(rebased([one, two], [one, two], [one])).toEqual([one]);
   });

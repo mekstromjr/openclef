@@ -11,7 +11,7 @@
  * two are combined (`rebased`) and saved again.
  */
 import { ApiError, api } from '$lib/api';
-import { isUnreachable } from '$lib/offline/prepared';
+import { OFFLINE_TIMEOUT_MS, isUnreachable } from '$lib/offline/prepared';
 import { annotationsUrl, fallbackTimeout, hasSavedPdf, keepAnnotations, savedAnnotations } from '$lib/offline/store.svelte';
 import { authState } from '$lib/stores/auth.svelte';
 import { changed, history, rebased, redo, undo, type Color, type History, type Stroke, type Tool, type Visibility } from './strokes';
@@ -75,6 +75,10 @@ export class Annotator {
   #timer: ReturnType<typeof setTimeout> | undefined;
   #saving: Promise<void> = Promise.resolve();
   #loadToken = 0;
+  /** Changes that couldn't be saved, by part, so they come back when the
+   * part opens again (a setlist moves on while the network is down). Kept
+   * for as long as the tab is open. */
+  #unsaved = new Map<string, Map<string, { strokes: Stroke[]; base: { revision: string | null; strokes: Stroke[] } }>>();
 
   /** Drawing is possible: online, and the notes came from the server. */
   get editable(): boolean {
@@ -104,12 +108,16 @@ export class Annotator {
     this.drawing = this.drawing && Boolean(partId);
     await this.flush();
     if (token !== this.#loadToken) return;
+    const kept = Boolean(this.partId && this.#dirty.size);
+    if (kept) this.#unsaved.set(this.partId!, this.#pending());
     this.partId = partId;
     this.layers = [];
     this.edits = {};
     this.#base.clear();
     this.#dirty.clear();
-    this.notice = null;
+    this.notice = kept
+      ? "Couldn't save your notes on the last piece. OpenClef keeps them while this tab stays open, and saves them when you go back to it."
+      : null;
     this.saveState = 'saved';
     if (!partId) return;
     try {
@@ -122,9 +130,37 @@ export class Annotator {
       }
       this.status = 'ready';
       if (fromDevice) this.drawing = false;
+      this.#restore(partId);
     } catch {
       if (token === this.#loadToken) this.status = 'failed';
     }
+  }
+
+  #pending() {
+    const pending = new Map<string, { strokes: Stroke[]; base: { revision: string | null; strokes: Stroke[] } }>();
+    for (const at of this.#dirty) {
+      const strokes = this.edits[at]?.present;
+      if (strokes) pending.set(at, { strokes, base: this.#base.get(at) ?? { revision: null, strokes: [] } });
+    }
+    return pending;
+  }
+
+  /** Bring back changes to this part that couldn't be saved earlier, and
+   * try again. If the server moved on meanwhile, the save merges. */
+  #restore(partId: string) {
+    const pending = this.#unsaved.get(partId);
+    if (!pending) return;
+    this.#unsaved.delete(partId);
+    const edits = { ...this.edits };
+    for (const [at, { strokes, base }] of pending) {
+      this.#base.set(at, base);
+      edits[at] = history(strokes);
+      this.#dirty.add(at);
+    }
+    this.edits = edits;
+    this.saveState = 'unsaved';
+    clearTimeout(this.#timer);
+    this.#timer = setTimeout(() => void this.flush(), SAVE_DELAY_MS);
   }
 
   async #fetch(partId: string): Promise<{ layers: Layer[]; fromDevice: boolean }> {
@@ -219,7 +255,7 @@ export class Annotator {
       for (const at of pending) this.#dirty.add(at);
       if (partId === this.partId) {
         this.saveState = 'failed';
-        this.notice = "Couldn't save your notes. They're kept here; OpenClef tries again with your next change.";
+        this.notice = "Couldn't save your notes. OpenClef keeps them while this tab stays open, and tries again with your next change.";
       }
     }
   }
@@ -230,16 +266,19 @@ export class Annotator {
     if (!strokes) return;
     const base = this.#base.get(at) ?? { revision: null, strokes: [] };
     try {
-      const saved = await api.put<Layer>(`${annotationsUrl(partId)}/${page}/${visibility}`, {
-        parent_revision_id: base.revision,
-        strokes
-      });
+      // A network that accepts but never answers must not hold up every
+      // later save, or the next piece's notes, which wait for this one.
+      const saved = await api.put<Layer>(
+        `${annotationsUrl(partId)}/${page}/${visibility}`,
+        { parent_revision_id: base.revision, strokes },
+        { timeoutMs: OFFLINE_TIMEOUT_MS }
+      );
       this.#base.set(at, { revision: saved.revision_id, strokes });
       this.#replaceLayer(saved);
     } catch (error) {
       if (retried || !(error instanceof ApiError) || error.status !== 409) throw error;
       // Saved meanwhile on another device: keep both sets of changes.
-      const server = (await api.get<Layer[]>(annotationsUrl(partId))).find(
+      const server = (await api.get<Layer[]>(annotationsUrl(partId), { timeoutMs: OFFLINE_TIMEOUT_MS })).find(
         (layer) => layer.mine && layer.page_number === page && layer.visibility === visibility
       );
       const theirs = server?.strokes ?? [];
