@@ -19,6 +19,9 @@ const CACHE = 'openclef-offline-v1';
 const MANIFEST_KEY = 'openclef.offline';
 
 export const partUrl = (partId: string) => `/api/v1/parts/${partId}/file`;
+/** A part's annotation layers (openclef#59), saved with the part so the
+ * markings show offline. */
+export const annotationsUrl = (partId: string) => `/api/v1/parts/${partId}/annotations`;
 const setlistUrl = (setlistId: string) => `/api/v1/setlists/${setlistId}`;
 
 /** Cache Storage exists only in a secure context (https, or localhost). */
@@ -129,17 +132,17 @@ export async function prepareSetlist(
       } else {
         saved[part] = await savePart(cache, part);
       }
+      await saveAnnotationsFor(cache, part);
     } catch {
       const titles = setlist.items.filter((item) => item.effective_part_id === part).map((item) => item.title ?? 'Untitled');
       failed.push(...new Set(titles));
     }
     onProgress?.(++done, parts.length);
   }
-  // new Response rather than Response.json, which older iPads lack.
-  await cache.put(setlistUrl(setlist.id), new Response(JSON.stringify(setlist), { headers: { 'Content-Type': 'application/json' } }));
+  await cache.put(setlistUrl(setlist.id), jsonResponse(setlist));
   const { manifest, unused } = withPrepared(offline.manifest, setlist, user, saved, new Date());
   save(manifest);
-  await Promise.all(unused.map((part) => cache.delete(partUrl(part))));
+  await Promise.all(unused.map((part) => forgetPart(cache, part)));
   return { failed };
 }
 
@@ -156,13 +159,56 @@ async function savePart(cache: Cache, partId: string): Promise<number> {
   return bytes.byteLength;
 }
 
+function forgetPart(cache: Cache, partId: string) {
+  return Promise.all([cache.delete(partUrl(partId)), cache.delete(annotationsUrl(partId))]);
+}
+
+/** Save a part's annotations with it. The score plays without them, so a
+ * failure here doesn't fail the part. */
+async function saveAnnotationsFor(cache: Cache, partId: string): Promise<void> {
+  try {
+    const layers = await api.get<unknown[]>(annotationsUrl(partId));
+    await cache.put(annotationsUrl(partId), jsonResponse(layers));
+  } catch {
+    // Kept from an earlier save, if there was one.
+  }
+}
+
+function jsonResponse(value: unknown): Response {
+  // new Response rather than Response.json, which older iPads lack.
+  return new Response(JSON.stringify(value), { headers: { 'Content-Type': 'application/json' } });
+}
+
+/** Keep the copy on this device in step after loading or saving notes
+ * online. Only for parts saved here: nothing new is stored otherwise. */
+export async function keepAnnotations(partId: string, layers: unknown[]): Promise<void> {
+  if (!hasSavedPdf(partId)) return;
+  try {
+    const cache = await caches.open(CACHE);
+    await cache.put(annotationsUrl(partId), jsonResponse(layers));
+  } catch {
+    // The saved copy stays as it was.
+  }
+}
+
+/** A part's annotations as saved on this device, or null. */
+export async function savedAnnotations<T>(partId: string): Promise<T[] | null> {
+  if (!hasSavedPdf(partId)) return null;
+  try {
+    const response = await caches.match(annotationsUrl(partId), { cacheName: CACHE });
+    return response ? ((await response.json()) as T[]) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Remove one setlist, and the parts no other saved setlist needs. */
 export async function removeSetlist(setlistId: string): Promise<void> {
   const { manifest, unused } = withoutSetlist(offline.manifest, setlistId);
   save(manifest);
   if (!offlineSupported) return;
   const cache = await caches.open(CACHE);
-  await Promise.all([cache.delete(setlistUrl(setlistId)), ...unused.map((part) => cache.delete(partUrl(part)))]);
+  await Promise.all([cache.delete(setlistUrl(setlistId)), ...unused.map((part) => forgetPart(cache, part))]);
 }
 
 /** A saved part's PDF. Rejects when it isn't saved, so the viewer falls

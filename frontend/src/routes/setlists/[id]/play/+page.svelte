@@ -165,6 +165,7 @@
           downloadUrl={`${fileUrl(entry.effective_part_id)}?download=1`}
           {startAt}
           {preloaded}
+          partId={entry.effective_part_id}
           {endLabel}
           onEnd={() => goTo(index + 1, 'first')}
           onStart={() => goTo(index - 1, 'last')}

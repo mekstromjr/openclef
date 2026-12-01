@@ -28,6 +28,7 @@ export const docsNav: DocNavSection[] = [
     links: [
       { label: 'Overview', href: '/docs/guides' },
       { label: 'Setlists', href: '/docs/guides/setlists' },
+      { label: 'Notes on scores', href: '/docs/guides/annotations' },
       { label: 'Sharing', href: '/docs/guides/sharing' }
     ]
   },
