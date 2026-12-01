@@ -122,3 +122,12 @@ class SharePermission(str, Enum):
 
     VIEW = "view"
     CONTRIBUTE = "contribute"
+
+
+class AnnotationVisibility(str, Enum):
+    """Who sees an annotation layer (openclef#59, #60). Private: only its
+    author, admins included. General: everyone who can open the part,
+    for as long as the author can too."""
+
+    PRIVATE = "private"
+    GENERAL = "general"
