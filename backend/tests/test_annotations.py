@@ -205,13 +205,18 @@ async def test_general_notes_stop_when_their_author_loses_the_piece(app_kit, ali
 
 
 async def test_deleting_an_account_deletes_its_notes(app_kit, alice_part):
+    """Through the admin's account deletion, the path the app uses."""
     alice = (await app_kit.client.get("/api/v1/auth/me")).json()
     bob = await _user(app_kit, "bob")
+    await _user(app_kit, "dana", UserRole.ADMIN)
     await share_library(app_kit, alice["id"], bob.id)
     await _login(app_kit, "bob")
     await _save(app_kit, alice_part, visibility="general")
+    await _save(app_kit, alice_part, visibility="private")
+    await _login(app_kit, "dana")
+    r = await app_kit.client.request("DELETE", f"/api/v1/users/{bob.id}")
+    assert r.status_code == 204, r.text
     async with app_kit.sessionmaker() as s:
-        await s.delete(await s.get(User, bob.id))
-        await s.commit()
+        assert await s.scalar(select(func.count()).select_from(AnnotationRevision)) == 0
     await _login(app_kit, "alice")
     assert await _layers(app_kit, alice_part) == {}

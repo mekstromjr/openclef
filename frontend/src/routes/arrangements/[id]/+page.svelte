@@ -279,6 +279,7 @@
           <PdfViewer
             url={`/api/v1/parts/${activePart.id}/file`}
             downloadUrl={`/api/v1/parts/${activePart.id}/file?download=1`}
+            partId={activePart.id}
           />
         {/key}
       {:else}

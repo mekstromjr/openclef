@@ -13,6 +13,9 @@
    * the visible canvas. After every turn the neighbouring pages render
    * ahead, so turns feel instant.
    *
+   * With a `partId`, the part's pencil markings are drawn over the page,
+   * and Annotate in the menu draws them (openclef#59; $lib/annotations).
+   *
    * Inside a setlist the player passes `onEnd` / `onStart`: turning past
    * the last page (or before the first) moves to the next (or previous)
    * piece instead of stopping. The component stays mounted across pieces,
@@ -24,6 +27,10 @@
   import { keepAwake, type WakeState } from '$lib/viewer/wake-lock';
   import { pageTurn } from '$lib/viewer/page-keys';
   import { pedal } from '$lib/viewer/pedal.svelte';
+  import { Annotator } from '$lib/annotations/annotator.svelte';
+  import type { PageSize } from '$lib/annotations/strokes';
+  import AnnotationOverlay from './AnnotationOverlay.svelte';
+  import AnnotationToolbar from './AnnotationToolbar.svelte';
 
   let {
     url,
@@ -33,6 +40,7 @@
     endLabel,
     startAt = 'first',
     preloaded = null,
+    partId = null,
     menu
   }: {
     url: string;
@@ -47,6 +55,8 @@
     startAt?: 'first' | 'last';
     /** The PDF's bytes, already fetched; falls back to `url` if it fails. */
     preloaded?: Promise<ArrayBuffer> | null;
+    /** The part shown, for its annotations (openclef#59). None: no notes. */
+    partId?: string | null;
     /** Extra controls for the top menu. */
     menu?: Snippet<[{ close: () => void }]>;
   } = $props();
@@ -74,6 +84,26 @@
   });
   let jumpTo = $state('');
 
+  // Pencil markings (openclef#59). One annotator for the viewer's life, so
+  // a setlist moving between pieces saves the last one's notes first.
+  const annotator = new Annotator();
+  let pageSize = $state<PageSize | null>(null);
+  $effect(() => {
+    const id = partId;
+    untrack(() => void annotator.open(id));
+  });
+
+  function startDrawing() {
+    menuOpen = false;
+    annotator.setPreference('visible', true);
+    annotator.drawing = true;
+  }
+
+  function stopDrawing() {
+    annotator.drawing = false;
+    void annotator.flush();
+  }
+
   const cache = new Map<number, HTMLCanvasElement>();
   let cacheKey = '';
   let renderQueue: Promise<void> = Promise.resolve();
@@ -84,6 +114,7 @@
   });
 
   onDestroy(() => {
+    void annotator.flush();
     loadToken++;
     void doc?.loadingTask.destroy();
   });
@@ -153,6 +184,8 @@
     if (!doc) return;
     const shown = doc;
     const target = Math.min(Math.max(1, number), pageCount);
+    // Save this page's notes before showing another.
+    if (target !== page) void annotator.flush();
     page = target;
     const key = `${container.clientWidth}x${container.clientHeight}`;
     if (key !== cacheKey) {
@@ -166,6 +199,7 @@
     if (page !== target || doc !== shown) return;
     const base = pdfPage.getViewport({ scale: 1 });
     const { cssWidth, cssHeight } = targetSize(base.width, base.height);
+    pageSize = { width: base.width, height: base.height };
     canvas.width = rendered.width;
     canvas.height = rendered.height;
     canvas.style.width = `${cssWidth}px`;
@@ -191,6 +225,11 @@
   let pointerStart: { x: number; y: number } | null = null;
 
   function onPointerDown(event: PointerEvent) {
+    // Drawing: the pointer belongs to the pen, not to page turns.
+    if (annotator.drawing) {
+      pointerStart = null;
+      return;
+    }
     pointerStart = { x: event.clientX, y: event.clientY };
   }
 
@@ -215,6 +254,12 @@
   function onKeydown(event: KeyboardEvent) {
     const target = event.target instanceof Element ? event.target : null;
     if (target?.closest('input, textarea, select, [contenteditable]') || status !== 'ready') return;
+    if (annotator.drawing && (event.metaKey || event.ctrlKey) && (event.key === 'z' || event.key === 'Z')) {
+      event.preventDefault();
+      if (event.shiftKey) annotator.redo(page);
+      else annotator.undo(page);
+      return;
+    }
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     // A focused control inside the open menu keeps its own keys.
     if (menuOpen && target?.closest('[data-viewer-menu]')) return;
@@ -226,6 +271,7 @@
     } else if (event.key === 'Home') void show(1);
     else if (event.key === 'End') void show(pageCount);
     else if (event.key === 'f' || event.key === 'F') void toggleFullscreen();
+    else if (event.key === 'Escape' && annotator.drawing) stopDrawing();
     else if (event.key === 'Escape' && immersive && !document.fullscreenElement) immersive = false;
     else return;
     event.preventDefault();
@@ -283,6 +329,7 @@
 
 <svelte:window onkeydown={onKeydown} />
 <svelte:document
+  onvisibilitychange={() => document.visibilityState === 'hidden' && void annotator.flush()}
   onfullscreenchange={() => {
     fullscreen = document.fullscreenElement !== null && document.fullscreenElement === container.parentElement;
     // Fullscreen arrived after the overlay took over: one is enough.
@@ -301,9 +348,14 @@
     onpointerdown={onPointerDown}
     onpointerup={onPointerUp}
     class="absolute inset-0 flex items-center justify-center overflow-hidden cursor-pointer"
-    style="touch-action: manipulation"
+    style="touch-action: {annotator.drawing ? 'none' : 'manipulation'}"
   >
-    <canvas bind:this={canvas} class="block bg-white shadow-lg {status === 'ready' ? '' : 'invisible'}"></canvas>
+    <div class="relative shadow-lg {status === 'ready' ? '' : 'invisible'}">
+      <canvas bind:this={canvas} class="block bg-white"></canvas>
+      {#if partId && pageSize && status === 'ready'}
+        <AnnotationOverlay {annotator} {page} size={pageSize} />
+      {/if}
+    </div>
     {#if status === 'loading'}
       <p class="absolute text-clef-stone-300/70 text-sm">Loading score…</p>
     {:else if status === 'failed'}
@@ -322,6 +374,16 @@
     {/if}
   {/if}
 
+  {#if annotator.drawing && status === 'ready'}
+    <AnnotationToolbar {annotator} {page} onDone={stopDrawing} />
+  {/if}
+  {#if annotator.notice}
+    <p class="absolute top-3 left-1/2 z-10 max-w-[90%] -translate-x-1/2 rounded bg-clef-charcoal/95 px-3 py-1.5 text-xs text-clef-gold shadow" role="status">
+      {annotator.notice}
+      <button type="button" class="ml-2 text-clef-stone-300 hover:text-clef-ivory" onclick={() => (annotator.notice = null)} aria-label="Dismiss">✕</button>
+    </p>
+  {/if}
+
   {#if menuOpen}
     <div data-viewer-menu class="absolute top-3 left-1/2 -translate-x-1/2 flex flex-wrap items-center gap-2 rounded-lg border border-clef-graphite-500 bg-clef-charcoal/95 px-3 py-2 text-sm shadow-xl">
       <form onsubmit={jump} class="flex items-center gap-1">
@@ -336,9 +398,20 @@
         <span class="text-clef-stone-300/70">of {pageCount}</span>
       </form>
       {#if menu}{@render menu({ close: () => (menuOpen = false) })}{/if}
+      {#if partId && annotator.editable}
+        <button type="button" onclick={startDrawing} class="rounded px-2 py-1 hover:bg-clef-graphite-700">Annotate</button>
+      {/if}
+      {#if partId && annotator.status === 'ready'}
+        <button type="button" onclick={() => annotator.setPreference('visible', !annotator.prefs.visible)} class="rounded px-2 py-1 hover:bg-clef-graphite-700">
+          {annotator.prefs.visible ? 'Hide notes' : 'Show notes'}
+        </button>
+      {/if}
       <button type="button" onclick={toggleFullscreen} class="rounded px-2 py-1 hover:bg-clef-graphite-700">{performing ? 'Exit fullscreen' : 'Fullscreen'}</button>
       <a href={downloadUrl} class="rounded px-2 py-1 hover:bg-clef-graphite-700">Download</a>
       <button type="button" onclick={() => (menuOpen = false)} class="rounded px-2 py-1 text-clef-stone-300 hover:bg-clef-graphite-700" aria-label="Close menu">✕</button>
+      {#if partId && annotator.fromDevice}
+        <p class="w-full text-xs text-clef-stone-300/70">Notes saved on this device are shown; they can be changed once you're back online.</p>
+      {/if}
       {#if performing}
         <p class="w-full text-xs text-clef-stone-300/70" data-testid="wake-state">
           {wake === 'on' ? 'The screen stays on.' : wake === 'unsupported' ? "This browser can't keep the screen on; it may sleep." : 'The screen may sleep.'}
