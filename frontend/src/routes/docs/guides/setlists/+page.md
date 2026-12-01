@@ -45,7 +45,7 @@ When a piece has several parts, each row has an **Opens** menu. The setlist open
 
 Choose **Play** on a setlist, or the play arrow on a row to start from that piece. Entries you can't open are skipped.
 
-- Turn pages as usual: tap the right side, swipe, or press Space, an arrow key or Page Down.
+- Turn pages as usual: tap the right side, swipe, press Space, Enter, an arrow key or Page Down, or use a [page-turn pedal](#page-turn-pedals).
 - On the last page a banner shows what comes next. Turning once more opens the next piece at page 1.
 - Turning back from page 1 opens the previous piece at its last page.
 - The top menu (tap the top strip) has a **Piece** list to jump anywhere in the setlist.
@@ -69,6 +69,15 @@ Saved setlists belong to whoever saved them. **Log out** removes them from the d
 Saving needs a secure connection (https), which a normal OpenClef install has, and a browser that lets OpenClef keep itself on the device. A private window may not: the setlist then says its pieces are saved but OpenClef can't open without a network. Keeping the screen on needs a browser that supports it; the menu says if yours doesn't.
 
 On weak Wi-Fi that connects but never answers, OpenClef waits a few seconds for the server, then plays the saved copy.
+
+## Page-turn pedals
+
+Bluetooth page-turn pedals connect as a keyboard, and most work with no setup. Pair the pedal with the device in its Bluetooth settings, then open **Settings** in OpenClef and press the pedal: the **Page-turn pedal** section says which key it sent and whether that turns the page.
+
+- These turn to the next page: the right or down arrow, Page Down, Space and Enter. These turn back: the left or up arrow, Page Up, and Space or Enter with Shift.
+- Holding a key down turns one page, however long you hold it.
+- If the pedal sends something else, choose **Learn next** or **Learn previous** and press the pedal. Learned keys are kept on that device only, so learn them again on each device you use. **Forget learned keys** removes them.
+- Many pedals have several modes; the pedal's manual says how to switch. If yours shows nothing when pressed, it may be in a media or volume mode, which a web page often never receives. Switch it to an arrow-key or Page Up / Page Down mode.
 
 ## Deleting
 

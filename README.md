@@ -142,10 +142,10 @@ scripts/    demo-library seeding
 - **Sharing:** personal libraries shared with partners (one-way, like Immich's partner
   sharing), groups, shared setlists that pass on what each contributor owns, and account
   deletion from Settings that hands on what other people use, with a new owner picked for each.
-- **Phase 2, Performance** (in progress): setlists and an offline performance mode are done
-  (prepare a setlist on the device, then play it fullscreen with no network and the screen kept
-  on); next are page turns from Bluetooth pedals and per-user annotations (the schema already
-  has the table).
+- **Phase 2, Performance** (in progress): setlists, an offline performance mode (prepare a
+  setlist on the device, then play it fullscreen with no network and the screen kept on) and
+  Bluetooth page-turn pedals are done; next are per-user annotations (the schema already has
+  the table) and half-page turns.
 - **Ideas being explored:** reading titles and key signatures from scanned pages with a vision
   model; optional metadata lookups from MusicBrainz.
 
