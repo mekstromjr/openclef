@@ -144,8 +144,8 @@ scripts/    demo-library seeding
   deletion from Settings that hands on what other people use, with a new owner picked for each.
 - **Phase 2, Performance** (in progress): setlists, an offline performance mode (prepare a
   setlist on the device, then play it fullscreen with no network and the screen kept on),
-  Bluetooth page-turn pedals and pencil notes over scores (private, or for everyone who plays
-  the piece) are done; next are half-page turns and exporting a score with its notes.
+  Bluetooth page-turn pedals, pencil notes over scores (private, or for everyone who plays
+  the piece) and half-page turns are done; next is exporting a score with its notes.
 - **Ideas being explored:** reading titles and key signatures from scanned pages with a vision
   model; optional metadata lookups from MusicBrainz.
 
