@@ -13,6 +13,12 @@
    * the visible canvas. After every turn the neighbouring pages render
    * ahead, so turns feel instant.
    *
+   * Half-page turns, when this device has them on (openclef#66): a turn
+   * forward first shows the top half of the next page over the bottom half
+   * of this one, drawn from the two cached pages; the next turn shows the
+   * next page whole ($lib/viewer/half-turn). Pages of different shapes,
+   * and the ends of a piece, turn whole.
+   *
    * With a `partId`, the part's pencil markings are drawn over the page,
    * and Annotate in the menu draws them (openclef#59; $lib/annotations).
    *
@@ -27,6 +33,8 @@
   import { keepAwake, type WakeState } from '$lib/viewer/wake-lock';
   import { pageTurn } from '$lib/viewer/page-keys';
   import { pedal } from '$lib/viewer/pedal.svelte';
+  import { back, forward, sameShape, type PageShape } from '$lib/viewer/half-turn';
+  import { halfTurns } from '$lib/viewer/half-turns.svelte';
   import { Annotator } from '$lib/annotations/annotator.svelte';
   import type { PageSize } from '$lib/annotations/strokes';
   import AnnotationOverlay from './AnnotationOverlay.svelte';
@@ -66,6 +74,8 @@
   let doc = $state<PDFDocumentProxy | null>(null);
   let pageCount = $state(0);
   let page = $state(1);
+  /** Showing the top half of `page + 1` over the bottom half of `page`. */
+  let split = $state(false);
   let status = $state<'loading' | 'ready' | 'failed'>('loading');
   let menuOpen = $state(false);
   let immersive = $state(false);
@@ -95,6 +105,8 @@
 
   function startDrawing() {
     menuOpen = false;
+    // Strokes belong to one page: finish a half turn first.
+    if (split) void show(page + 1);
     annotator.setPreference('visible', true);
     annotator.drawing = true;
   }
@@ -108,6 +120,9 @@
   let cacheKey = '';
   let renderQueue: Promise<void> = Promise.resolve();
   let loadToken = 0;
+  /** Page sizes in PDF units, for deciding whether two pages can split. */
+  const shapes = new Map<number, PageShape>();
+  let showToken = 0;
 
   $effect(() => {
     void open(url);
@@ -123,7 +138,9 @@
     const token = ++loadToken;
     status = 'loading';
     cache.clear();
+    shapes.clear();
     page = 1;
+    split = false;
     // Read once per document, without making them dependencies of the effect.
     const [bytes, openAt] = untrack(() => [preloaded, startAt] as const);
     try {
@@ -171,6 +188,7 @@
       offscreen.height = Math.floor(viewport.height);
       await pdfPage.render({ canvas: offscreen, viewport }).promise;
       if (doc !== source) return offscreen;
+      shapes.set(number, { width: base.width, height: base.height });
       cache.set(number, offscreen);
       // Keep only pages near the current one.
       for (const key of cache.keys()) if (Math.abs(key - page) > 3) cache.delete(key);
@@ -180,44 +198,79 @@
     return job;
   }
 
-  async function show(number: number) {
+  /** Learn a page's size without rendering it (cheap: no drawing). */
+  async function measure(number: number) {
+    const source = doc;
+    if (!source || shapes.has(number) || number < 1 || number > pageCount) return;
+    const base = (await source.getPage(number)).getViewport({ scale: 1 });
+    if (doc === source) shapes.set(number, { width: base.width, height: base.height });
+  }
+
+  /** `number` and the page after it can share the screen. A page not yet
+   * measured can't: the turn is whole rather than late. */
+  const canSplit = (number: number) => sameShape(shapes.get(number), shapes.get(number + 1));
+
+  async function show(number: number, asSplit = false) {
     if (!doc) return;
     const shown = doc;
+    // Each call supersedes the last: a slow render must not paint over a
+    // later turn, and a half step leaves `page` the same.
+    const token = ++showToken;
     const target = Math.min(Math.max(1, number), pageCount);
+    const splitting = asSplit && target < pageCount;
     // Save this page's notes before showing another.
     if (target !== page) void annotator.flush();
     page = target;
+    split = splitting;
     const key = `${container.clientWidth}x${container.clientHeight}`;
     if (key !== cacheKey) {
       cache.clear();
       cacheKey = key;
     }
-    const rendered = await renderPage(target);
-    // The user turned again, or a different piece opened, meanwhile.
-    if (page !== target || doc !== shown) return;
+    // Know the neighbours' sizes before the next press asks.
+    void measure(target + 1).catch(() => {});
+    void measure(target - 1).catch(() => {});
+    if (splitting) void measure(target + 2).catch(() => {});
+    const [rendered, above] = await Promise.all([renderPage(target), splitting ? renderPage(target + 1) : null]);
+    if (token !== showToken || doc !== shown) return;
     const pdfPage = await shown.getPage(target);
-    if (page !== target || doc !== shown) return;
+    if (token !== showToken || doc !== shown) return;
     const base = pdfPage.getViewport({ scale: 1 });
     const { cssWidth, cssHeight } = targetSize(base.width, base.height);
     pageSize = { width: base.width, height: base.height };
+    shapes.set(target, pageSize);
     canvas.width = rendered.width;
     canvas.height = rendered.height;
     canvas.style.width = `${cssWidth}px`;
     canvas.style.height = `${cssHeight}px`;
-    canvas.getContext('2d')?.drawImage(rendered, 0, 0);
+    const context = canvas.getContext('2d');
+    context?.drawImage(rendered, 0, 0);
+    if (above) {
+      // The next page's top half over this one's: same shape, so the same
+      // rows (to within a pixel; it is scaled to fit exactly).
+      const half = Math.floor(rendered.height / 2);
+      const from = Math.floor(above.height / 2);
+      context?.drawImage(above, 0, 0, above.width, from, 0, 0, rendered.width, half);
+    }
     // Render ahead: next first (the common direction), then previous.
     if (target < pageCount) void renderPage(target + 1).catch(() => {});
+    if (splitting && target + 1 < pageCount) void renderPage(target + 2).catch(() => {});
     if (target > 1) void renderPage(target - 1).catch(() => {});
   }
 
+  /** Half turns, unless drawing: strokes go on whole pages. */
+  const halving = () => halfTurns.on && !annotator.drawing;
+
   function next() {
-    if (page < pageCount) return show(page + 1);
-    onEnd?.();
+    const to = forward({ page, split }, pageCount, halving(), canSplit);
+    if (to === 'end') return onEnd?.();
+    return show(to.page, to.split);
   }
 
   function previous() {
-    if (page > 1) return show(page - 1);
-    onStart?.();
+    const to = back({ page, split }, halving(), canSplit);
+    if (to === 'start') return onStart?.();
+    return show(to.page, to.split);
   }
 
   // --- Input --------------------------------------------------------------
@@ -320,7 +373,7 @@
   $effect(() => {
     const observer = new ResizeObserver(() => {
       clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(() => status === 'ready' && void show(page), 120);
+      resizeTimer = setTimeout(() => status === 'ready' && void show(page, split), 120);
     });
     observer.observe(container);
     return () => observer.disconnect();
@@ -334,7 +387,7 @@
     fullscreen = document.fullscreenElement !== null && document.fullscreenElement === container.parentElement;
     // Fullscreen arrived after the overlay took over: one is enough.
     if (fullscreen) immersive = false;
-    if (status === 'ready') void show(page);
+    if (status === 'ready') void show(page, split);
   }}
 />
 
@@ -353,7 +406,20 @@
     <div class="relative shadow-lg {status === 'ready' ? '' : 'invisible'}">
       <canvas bind:this={canvas} class="block bg-white"></canvas>
       {#if partId && pageSize && status === 'ready'}
-        <AnnotationOverlay {annotator} {page} size={pageSize} />
+        {#if split}
+          <!-- Each half carries its own page's notes. -->
+          <div class="pointer-events-none absolute inset-0" style="clip-path: inset(0 0 50% 0)">
+            <AnnotationOverlay {annotator} page={page + 1} size={pageSize} />
+          </div>
+          <div class="pointer-events-none absolute inset-0" style="clip-path: inset(50% 0 0 0)">
+            <AnnotationOverlay {annotator} {page} size={pageSize} />
+          </div>
+        {:else}
+          <AnnotationOverlay {annotator} {page} size={pageSize} />
+        {/if}
+      {/if}
+      {#if split && status === 'ready'}
+        <div class="pointer-events-none absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-clef-claret/70" data-testid="half-turn-divider"></div>
       {/if}
     </div>
     {#if status === 'loading'}
@@ -365,9 +431,9 @@
 
   {#if status === 'ready'}
     <div class="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-xs tabular-nums text-clef-stone-100">
-      {page} / {pageCount}
+      {split ? `${page}–${page + 1}` : page} / {pageCount}
     </div>
-    {#if endLabel && page === pageCount}
+    {#if endLabel && page === pageCount && !split}
       <div class="pointer-events-none absolute bottom-3 right-3 max-w-[45%] truncate rounded-full bg-clef-claret/90 px-3 py-1 text-xs text-clef-ivory">
         {endLabel} →
       </div>
