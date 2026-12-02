@@ -16,7 +16,9 @@ Open a piece, or play a setlist, and tap the top strip for the menu. Choose **An
 - **Undo** and **Redo** step back and forward through your changes on the page (Ctrl+Z and Ctrl+Shift+Z, or Command, on a keyboard).
 - **Done** goes back to turning pages.
 
-While you write, a tap or swipe draws instead of turning the page. A page-turn pedal or the arrow keys still turn it.
+While you write, a tap or swipe draws instead of turning the page. A page-turn pedal or the arrow keys still turn it, a whole page at a time. If the screen was showing two half pages, **Annotate** turns to the new page first, so your notes go on the page you see.
+
+With half-page turns on, each half of the screen shows its own page's notes.
 
 Notes save on their own a moment after you stop, and straight away when you turn the page, move to another piece or press **Done**. The toolbar says **Saved** once they have.
 
