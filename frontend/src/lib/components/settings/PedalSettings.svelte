@@ -3,9 +3,11 @@
    * Page-turn pedal (openclef#58). Shows what a pressed key does, so a pedal
    * can be checked before a performance, and learns one that sends keys the
    * viewer doesn't use out of the box. Stored on this device only.
+   * Also the half-page turn switch (openclef#66), per device the same way.
    */
   import { keyName, learnable, pageTurn, type KeyPress, type Turn } from '$lib/viewer/page-keys';
   import { forgetPedal, learnPedal, pedal } from '$lib/viewer/pedal.svelte';
+  import { halfTurns, setHalfTurns } from '$lib/viewer/half-turns.svelte';
 
   let learning = $state<Turn | null>(null);
   let refusal = $state<string | null>(null);
@@ -90,5 +92,21 @@
       <button type="button" onclick={forgetPedal} class="px-3 py-1.5 rounded text-clef-stone-300 hover:text-clef-ivory">Forget learned keys</button>
     {/if}
   </div>
-  <p class="text-xs text-clef-stone-300/70">Learned keys are kept on this device only, and stay after signing out.</p>
+  <label class="flex items-start gap-2 pt-2 text-sm">
+    <input
+      type="checkbox"
+      checked={halfTurns.on}
+      onchange={(event) => setHalfTurns((event.currentTarget as HTMLInputElement).checked)}
+      class="mt-0.5"
+      data-testid="half-turns"
+    />
+    <span>
+      <span class="text-clef-ivory">Half-page turns</span>
+      <span class="block text-clef-stone-300">
+        Turning forward first shows the top of the next page above the bottom of this one, so you can read ahead; the next
+        turn shows the new page whole. Turning back retraces the steps.
+      </span>
+    </span>
+  </label>
+  <p class="text-xs text-clef-stone-300/70">Learned keys and half-page turns are kept on this device only, and stay after signing out.</p>
 </section>

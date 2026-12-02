@@ -79,6 +79,15 @@ Bluetooth page-turn pedals connect as a keyboard, and most work with no setup. P
 - If the pedal sends something else, choose **Learn next** or **Learn previous** and press the pedal. Learned keys are kept on that device only, so learn them again on each device you use. **Forget learned keys** removes them.
 - Many pedals have several modes; the pedal's manual says how to switch. If yours shows nothing when pressed, it may be in a media or volume mode, which a web page often never receives. Switch it to an arrow-key or Page Up / Page Down mode.
 
+### Half-page turns
+
+Turn on **Half-page turns** in the same section of **Settings** to read ahead across a turn. Turning forward then shows the top half of the next page above the bottom half of the one you're playing, with a line between them, and the page counter shows both pages, such as 4–5. Turn again and the next page shows whole. Turning back retraces the same steps.
+
+- Every way of turning does this: the pedal, keys, taps and swipes. Home, End and **Page** in the menu go straight to a whole page.
+- Two pages of different sizes, or one upright and one sideways, turn whole.
+- The last page of a piece turns whole to the next piece in a setlist: a split screen shows one piece at a time.
+- Like learned keys, the setting is kept on each device.
+
 ## Deleting
 
 Deleting a setlist never deletes the pieces in it.
