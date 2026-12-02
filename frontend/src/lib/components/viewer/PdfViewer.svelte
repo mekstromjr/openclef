@@ -157,6 +157,11 @@
       pageCount = loaded.numPages;
       status = 'ready';
       await show(openAt === 'last' ? loaded.numPages : 1);
+      // Every page's size, in the background: a fast run of presses must
+      // not reach a page that hasn't been measured, or it turns whole.
+      for (let number = 1; number <= loaded.numPages && token === loadToken; number++) {
+        await measure(number).catch(() => {});
+      }
     } catch {
       if (token === loadToken) status = 'failed';
     }
