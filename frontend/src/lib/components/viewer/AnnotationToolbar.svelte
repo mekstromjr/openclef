@@ -17,7 +17,7 @@
   }
 
   const saveText = $derived(
-    { saved: 'Saved', saving: 'Saving…', unsaved: 'Not saved yet', failed: 'Not saved' }[annotator.saveState]
+    { saved: 'Saved', saving: 'Saving…', unsaved: 'Not saved yet', device: 'Saved on this device', failed: 'Not saved' }[annotator.saveState]
   );
 </script>
 

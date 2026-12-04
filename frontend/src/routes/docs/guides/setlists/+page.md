@@ -64,7 +64,7 @@ Without a network, OpenClef still opens, and **Setlists** lists the setlists sav
 
 If the setlist changes after you save it (pieces added, reordered, or a different part chosen), it says **Changed since it was saved on this device**; choose **Update** before you go. If a piece couldn't be downloaded, it is named, and the setlist doesn't show as ready until you try again and it succeeds.
 
-Saved setlists belong to whoever saved them. **Log out** removes them from the device, even offline, and so does signing in as someone else. **Remove from this device** removes one. A piece used by two saved setlists is kept until neither needs it.
+Saved setlists belong to whoever saved them. **Log out** removes them from the device, even offline, along with any notes still [waiting to be saved](/docs/guides/annotations#on-stage-and-offline), and so does signing in as someone else. **Remove from this device** removes one. A piece used by two saved setlists is kept until neither needs it.
 
 Saving needs a secure connection (https), which a normal OpenClef install has, and a browser that lets OpenClef keep itself on the device. A private window may not: the setlist then says its pieces are saved but OpenClef can't open without a network. Keeping the screen on needs a browser that supports it; the menu says if yours doesn't.
 

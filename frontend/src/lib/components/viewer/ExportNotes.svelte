@@ -31,7 +31,7 @@
     error = null;
     try {
       await annotator.flush();
-      if (annotator.saveState === 'failed') {
+      if (annotator.saveState === 'failed' || annotator.saveState === 'device') {
         error = "Your latest notes couldn't be saved, so the download would leave them out. Try again in a moment.";
         return;
       }

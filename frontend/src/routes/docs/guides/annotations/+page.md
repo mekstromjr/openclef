@@ -20,7 +20,7 @@ While you write, a tap or swipe draws instead of turning the page. A page-turn p
 
 With half-page turns on, each part of the screen shows its own page's notes. A note that crosses the line between them is cut off at the line.
 
-Notes save on their own a moment after you stop, and straight away when you turn the page, move to another piece or press **Done**. The toolbar says **Saved** once they have.
+Notes save on their own a moment after you stop, and straight away when you turn the page, move to another piece or press **Done**. The toolbar says **Saved** once they have. Each change is also kept on the device straight away, so closing the tab, or the browser closing it, doesn't lose it.
 
 With an Apple Pencil or another stylus, once you've written with it, touches from your hand stop drawing, so you can rest your palm on the screen. Your finger draws again after **Done**.
 
@@ -39,7 +39,7 @@ A hand resting on the screen while you write doesn't turn the page: a touch is i
 
 With half-page turns on, the Pencil writes on whichever page it lands on, the top or the bottom half, and **Undo** steps back on the one you wrote on last.
 
-Pencil mode belongs to the device and stays after signing out. Turn it on or off under **Apple Pencil** in [Settings](/settings); with it off, Annotate works as above and your finger draws too. Once you've chosen in Settings, writing in Annotate no longer switches it on. With notes that can't be changed (offline), the Pencil turns pages like a finger.
+Pencil mode belongs to the device and stays after signing out. Turn it on or off under **Apple Pencil** in [Settings](/settings); with it off, Annotate works as above and your finger draws too. Once you've chosen in Settings, writing in Annotate no longer switches it on. With notes that can't be changed (still loading, or none for this piece), the Pencil turns pages like a finger.
 
 ## Who sees your notes
 
@@ -56,7 +56,13 @@ Everyone else's notes show for you the same way. Notes for everyone show only wh
 
 Notes show in Perform, fullscreen, the same as anywhere else.
 
-When you [prepare a setlist](/docs/guides/setlists#performing-without-a-network), its notes are saved on the device with the music, and they show without a network. Notes can't be changed offline: the menu says so, and you can write again once you're back online.
+When you [prepare a setlist](/docs/guides/setlists#performing-without-a-network), its notes are saved on the device with the music, and they show without a network.
+
+You can write on them offline too, or when the server stops answering. The toolbar then says **Saved on this device**: your notes wait on the device, even if you close OpenClef, and are saved by themselves once the server answers again (when the network comes back, or when you come back to OpenClef). If someone changed the same page on another device meanwhile, both sets of notes are kept, as below.
+
+While any are waiting, the [Setlists](/setlists) page lists the pieces, with **Save now** to try at once. Notes the server won't take, because the piece was deleted or is no longer shared with you, stay listed with **Delete**.
+
+**Log out** deletes notes that are still waiting, with everything else saved on the device, so it asks first. If you've been signed out on the server, reload OpenClef and sign in again: the notes are kept and saved then.
 
 ## Downloading with your notes
 

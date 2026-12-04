@@ -6,6 +6,7 @@
   import AccountDropdown from '$lib/components/AccountDropdown.svelte';
   import OpenClefWordmark from '$lib/components/OpenClefWordmark.svelte';
   import { authState, bootstrap } from '$lib/stores/auth.svelte';
+  import { reconnected, refreshWaiting, saveAllWaiting } from '$lib/annotations/waiting.svelte';
 
   let { children } = $props();
 
@@ -29,6 +30,9 @@
   onMount(async () => {
     await bootstrap();
     enforceGuard();
+    // Notes drawn offline (openclef#69): saved once the server answers.
+    refreshWaiting();
+    if (authState.user && !authState.offline) void saveAllWaiting();
   });
 
   // Re-evaluate the guard whenever the route changes (after navigation
@@ -54,6 +58,9 @@
     }
   }
 </script>
+
+<svelte:window ononline={reconnected} />
+<svelte:document onvisibilitychange={() => document.visibilityState === 'visible' && reconnected()} />
 
 <div class="min-h-screen flex flex-col">
   <header

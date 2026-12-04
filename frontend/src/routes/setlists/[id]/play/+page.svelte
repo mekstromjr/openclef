@@ -166,6 +166,7 @@
           {startAt}
           {preloaded}
           partId={entry.effective_part_id}
+          title={[entry.title ?? 'Untitled', entry.part_label].filter(Boolean).join(' · ')}
           {endLabel}
           onEnd={() => goTo(index + 1, 'first')}
           onStart={() => goTo(index - 1, 'last')}

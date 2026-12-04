@@ -1,11 +1,23 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { authState, logout } from '$lib/stores/auth.svelte';
+  import { refreshWaiting, waiting } from '$lib/annotations/waiting.svelte';
 
   let open = $state(false);
 
   async function doLogout() {
     open = false;
+    // Notes not yet on the server are deleted with everything else saved
+    // here (openclef#69): ask first.
+    refreshWaiting();
+    const count = Object.keys(waiting.parts).length;
+    if (
+      count &&
+      !confirm(
+        `Notes on ${count === 1 ? 'one piece' : `${count} pieces`} haven't been saved to the server yet. Logging out deletes them from this device. Log out anyway?`
+      )
+    )
+      return;
     await logout();
     await goto('/login');
   }

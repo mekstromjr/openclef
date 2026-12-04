@@ -5,6 +5,7 @@
  * rules are in ./prepared.
  */
 import { api, playable, type SetlistDetail, type User } from '$lib/api';
+import { claim, clearAll } from '$lib/annotations/pending';
 import {
   OFFLINE_TIMEOUT_MS,
   emptyManifest,
@@ -83,9 +84,11 @@ export function offlineUser(): User | null {
   return Object.keys(offline.manifest.setlists).length ? offline.manifest.user : null;
 }
 
-/** Delete everything saved on this device. */
+/** Delete everything saved on this device, notes waiting to be saved
+ * included (openclef#69). */
 export async function clearOffline(): Promise<void> {
   save(emptyManifest());
+  clearAll();
   try {
     localStorage.removeItem(MANIFEST_KEY);
     if (offlineSupported) await caches.delete(CACHE);
@@ -99,6 +102,8 @@ export async function claimOffline(user: User): Promise<void> {
   const owner = offline.manifest.user;
   if (owner && owner.id !== user.id) await clearOffline();
   else if (owner) save({ ...offline.manifest, user });
+  // Notes waiting can be kept with no setlist saved: checked on their own.
+  claim(user.id);
 }
 
 export interface PrepareResult {

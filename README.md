@@ -146,7 +146,8 @@ scripts/    demo-library seeding
   setlist on the device, then play it fullscreen with no network and the screen kept on),
   Bluetooth page-turn pedals, pencil notes over scores (private, or for everyone who plays
   the piece), half-page turns, downloading a part with its notes drawn in, and an Apple Pencil
-  mode (the Pencil writes, fingers turn pages) are done; next is editing notes offline.
+  mode (the Pencil writes, fingers turn pages) are done, and notes can be written offline and
+  saved once the server answers again.
 - **Ideas being explored:** reading titles and key signatures from scanned pages with a vision
   model; optional metadata lookups from MusicBrainz.
 
