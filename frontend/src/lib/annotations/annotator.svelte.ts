@@ -65,6 +65,8 @@ export class Annotator {
   /** Your own strokes as you've changed them, by page and layer. */
   edits = $state<Record<string, History>>({});
   drawing = $state(false);
+  /** The page last drawn on, for undo during a half turn (openclef#68). */
+  lastPage = $state<number | null>(null);
   saveState = $state<SaveState>('saved');
   notice = $state<string | null>(null);
   prefs = $state<Preferences>(readPreferences());
@@ -113,6 +115,7 @@ export class Annotator {
     this.partId = partId;
     this.layers = [];
     this.edits = {};
+    this.lastPage = null;
     this.#base.clear();
     this.#dirty.clear();
     this.notice = kept
@@ -197,6 +200,7 @@ export class Annotator {
     const updated = changed(current, next);
     if (updated === current) return;
     this.edits = { ...this.edits, [at]: updated };
+    this.lastPage = page;
     this.#touched(at);
   }
 

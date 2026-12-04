@@ -7,14 +7,22 @@
    *
    * Palm rejection: once a stylus has drawn, finger touches stop drawing
    * (a hand resting on the screen), until drawing is turned off.
+   *
+   * In Pencil mode (openclef#68) only a stylus draws, tools open or not;
+   * other pointers pass through to the viewer, which turns pages
+   * ($lib/viewer/pencil).
    */
   import type { Annotator } from '$lib/annotations/annotator.svelte';
   import { COLORS, WIDTHS, erase, finished, pathData, toPage, type PageSize, type Stroke } from '$lib/annotations/strokes';
+  import { draws, fingersDraw, overlayListens } from '$lib/viewer/pencil';
+  import { pencil, stylusDrew } from '$lib/viewer/pencil.svelte';
 
   let { annotator, page, size }: { annotator: Annotator; page: number; size: PageSize } = $props();
 
   let svg: SVGSVGElement;
   let active = $state<{ pointer: number; stroke: Stroke | null } | null>(null);
+  const ink = $derived({ pencil: pencil.on, tools: annotator.drawing, editable: annotator.editable });
+  const listens = $derived(overlayListens(ink));
   let stylusSeen = false;
   $effect(() => {
     if (!annotator.drawing) stylusSeen = false;
@@ -30,10 +38,20 @@
   }
 
   function onPointerDown(event: PointerEvent) {
-    if (!annotator.drawing || !annotator.editable || active) return;
+    // Not ours: it reaches the viewer, which turns pages.
+    if (active || !draws(event.pointerType, ink)) return;
     event.stopPropagation();
-    if (event.pointerType === 'pen') stylusSeen = true;
-    else if (event.pointerType === 'touch' && stylusSeen) return;
+    if (fingersDraw(ink)) {
+      if (event.pointerType === 'pen') {
+        stylusSeen = true;
+        if (stylusDrew()) {
+          annotator.notice =
+            'From now on the Pencil draws without Annotate, and fingers turn pages. You can change this in Settings.';
+        }
+      } else if (event.pointerType === 'touch' && stylusSeen) return;
+    }
+    // Drawing on notes that are hidden shows them.
+    if (!annotator.prefs.visible) annotator.setPreference('visible', true);
     try {
       // Keep the stroke when it runs past the page's edge.
       svg.setPointerCapture(event.pointerId);
@@ -90,8 +108,8 @@
   bind:this={svg}
   viewBox="0 0 {size.width} {size.height}"
   preserveAspectRatio="none"
-  class="absolute inset-0 h-full w-full {annotator.drawing && annotator.editable ? 'cursor-crosshair' : 'pointer-events-none'}"
-  style="touch-action: {annotator.drawing ? 'none' : 'manipulation'}"
+  class="absolute inset-0 h-full w-full {listens ? 'pointer-events-auto' : 'pointer-events-none'} {fingersDraw(ink) ? 'cursor-crosshair' : ''}"
+  style="touch-action: {listens ? 'none' : 'manipulation'};{listens ? ' -webkit-touch-callout: none;' : ''}"
   onpointerdown={onPointerDown}
   onpointermove={onPointerMove}
   onpointerup={onPointerUp}

@@ -23,6 +23,8 @@
    *
    * With a `partId`, the part's pencil markings are drawn over the page,
    * and Annotate in the menu draws them (openclef#59; $lib/annotations).
+   * In Pencil mode (openclef#68) a stylus draws at any time and fingers
+   * keep turning pages; Annotate only opens the tools ($lib/viewer/pencil).
    *
    * Inside a setlist the player passes `onEnd` / `onStart`: turning past
    * the last page (or before the first) moves to the next (or previous)
@@ -37,6 +39,8 @@
   import { pedal } from '$lib/viewer/pedal.svelte';
   import { back, forward, sameShape, type PageShape } from '$lib/viewer/half-turn';
   import { halfTurns } from '$lib/viewer/half-turns.svelte';
+  import { PageGestures, gestureKind, penDraws, undoPage } from '$lib/viewer/pencil';
+  import { pencil } from '$lib/viewer/pencil.svelte';
   import { HALF, SCAN, MIN_GAP_POINTS, gapsFromRows, inkByRow, chooseSplit, type Gap, type Split } from '$lib/viewer/split-line';
   import { Annotator } from '$lib/annotations/annotator.svelte';
   import type { PageSize } from '$lib/annotations/strokes';
@@ -115,10 +119,16 @@
     });
   });
 
+  /** Every pointer draws, so none turns pages (Annotate without Pencil mode). */
+  const fingersOwnPage = $derived(annotator.drawing && !pencil.on);
+  /** The page undo and redo act on (the half last drawn on, mid half turn). */
+  const toolsPage = $derived(undoPage(page, split, annotator.lastPage));
+
   function startDrawing() {
     menuOpen = false;
-    // Strokes belong to one page: finish a half turn first.
-    if (split) void show(page + 1);
+    // Fingers will draw, and their strokes belong to one page: finish a
+    // half turn first. In Pencil mode the stylus draws on either half.
+    if (split && !pencil.on) void show(page + 1);
     annotator.setPreference('visible', true);
     annotator.drawing = true;
   }
@@ -304,8 +314,8 @@
     if (target > 1) void renderPage(target - 1).catch(() => {});
   }
 
-  /** Half turns, unless drawing: strokes go on whole pages. */
-  const halving = () => halfTurns.on && !annotator.drawing;
+  /** Half turns, unless fingers draw: their strokes go on whole pages. */
+  const halving = () => halfTurns.on && !fingersOwnPage;
 
   function next() {
     const to = forward({ page, split }, pageCount, halving(), canSplit);
@@ -321,33 +331,37 @@
 
   // --- Input --------------------------------------------------------------
 
-  let pointerStart: { x: number; y: number } | null = null;
+  // Taps and swipes, kept apart from a stylus that draws and a hand
+  // resting beside it. Pointers are seen on the way down (capture), before
+  // the notes overlay keeps a stylus's events to itself, and released
+  // anywhere in the window.
+  const gestures = new PageGestures();
 
   function onPointerDown(event: PointerEvent) {
-    // Drawing: the pointer belongs to the pen, not to page turns.
-    if (annotator.drawing) {
-      pointerStart = null;
+    // Fingers drawing: every pointer belongs to the pen, not to page turns.
+    if (fingersOwnPage) {
+      gestures.reset();
       return;
     }
-    pointerStart = { x: event.clientX, y: event.clientY };
+    gestures.down(event, Boolean(partId) && penDraws({ pencil: pencil.on, tools: annotator.drawing, editable: annotator.editable }));
   }
 
   function onPointerUp(event: PointerEvent) {
-    if (!pointerStart || status !== 'ready') return;
-    const dx = event.clientX - pointerStart.x;
-    const dy = event.clientY - pointerStart.y;
-    pointerStart = null;
-    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
-      void (dx < 0 ? next() : previous());
+    const gesture = gestures.up(event);
+    if (!gesture || fingersOwnPage || status !== 'ready') return;
+    const kind = gestureKind(gesture);
+    if (kind === 'next' || kind === 'previous') {
+      void (kind === 'next' ? next() : previous());
       return;
     }
+    if (kind === 'drag') return;
     const box = container.getBoundingClientRect();
-    if (event.clientY - box.top < box.height * 0.15) {
+    if (gesture.y - box.top < box.height * 0.15) {
       menuOpen = !menuOpen;
       return;
     }
     menuOpen = false;
-    void (event.clientX - box.left < box.width / 2 ? previous() : next());
+    void (gesture.x - box.left < box.width / 2 ? previous() : next());
   }
 
   function onKeydown(event: KeyboardEvent) {
@@ -355,8 +369,8 @@
     if (target?.closest('input, textarea, select, [contenteditable]') || status !== 'ready') return;
     if (annotator.drawing && (event.metaKey || event.ctrlKey) && (event.key === 'z' || event.key === 'Z')) {
       event.preventDefault();
-      if (event.shiftKey) annotator.redo(page);
-      else annotator.undo(page);
+      if (event.shiftKey) annotator.redo(toolsPage);
+      else annotator.undo(toolsPage);
       return;
     }
     if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -431,7 +445,9 @@
   });
 </script>
 
-<svelte:window onkeydown={onKeydown} />
+<!-- Capture: the notes overlay stops a drawing stylus's events from
+     bubbling, and the stylus lifting must still be seen. -->
+<svelte:window onkeydown={onKeydown} onpointerupcapture={onPointerUp} onpointercancelcapture={(event) => gestures.cancel(event)} />
 <svelte:document
   onvisibilitychange={() => document.visibilityState === 'hidden' && void annotator.flush()}
   onfullscreenchange={() => {
@@ -449,10 +465,9 @@
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
     bind:this={container}
-    onpointerdown={onPointerDown}
-    onpointerup={onPointerUp}
+    onpointerdowncapture={onPointerDown}
     class="absolute inset-0 flex items-center justify-center overflow-hidden cursor-pointer"
-    style="touch-action: {annotator.drawing ? 'none' : 'manipulation'}"
+    style="touch-action: {fingersOwnPage ? 'none' : 'manipulation'}"
   >
     <div class="relative shadow-lg {status === 'ready' ? '' : 'invisible'}">
       <canvas bind:this={canvas} class="block bg-white"></canvas>
@@ -496,10 +511,11 @@
   {/if}
 
   {#if annotator.drawing && status === 'ready'}
-    <AnnotationToolbar {annotator} {page} onDone={stopDrawing} />
+    <AnnotationToolbar {annotator} page={toolsPage} onDone={stopDrawing} />
   {/if}
   {#if annotator.notice}
-    <p class="absolute top-3 left-1/2 z-10 max-w-[90%] -translate-x-1/2 rounded bg-clef-charcoal/95 px-3 py-1.5 text-xs text-clef-gold shadow" role="status">
+    <!-- At the bottom: the drawing tools and the menu use the top. -->
+    <p class="absolute bottom-12 left-1/2 z-10 max-w-[90%] -translate-x-1/2 rounded bg-clef-charcoal/95 px-3 py-1.5 text-xs text-clef-gold shadow" role="status">
       {annotator.notice}
       <button type="button" class="ml-2 text-clef-stone-300 hover:text-clef-ivory" onclick={() => (annotator.notice = null)} aria-label="Dismiss">✕</button>
     </p>
@@ -524,7 +540,7 @@
       </form>
       {#if menu}{@render menu({ close: () => (menuOpen = false) })}{/if}
       {#if partId && annotator.editable}
-        <button type="button" onclick={startDrawing} class="rounded px-2 py-1 hover:bg-clef-graphite-700">Annotate</button>
+        <button type="button" onclick={startDrawing} class="rounded px-2 py-1 hover:bg-clef-graphite-700">{pencil.on ? 'Drawing tools' : 'Annotate'}</button>
       {/if}
       {#if partId && annotator.status === 'ready'}
         <button type="button" onclick={() => annotator.setPreference('visible', !annotator.prefs.visible)} class="rounded px-2 py-1 hover:bg-clef-graphite-700">
