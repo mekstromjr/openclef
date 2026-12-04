@@ -81,8 +81,10 @@ Bluetooth page-turn pedals connect as a keyboard, and most work with no setup. P
 
 ### Half-page turns
 
-Turn on **Half-page turns** in the same section of **Settings** to read ahead across a turn. Turning forward then shows the top half of the next page above the bottom half of the one you're playing, with a line between them, and the page counter shows both pages, such as 4–5. Turn again and the next page shows whole. Turning back retraces the same steps.
+Turn on **Half-page turns** in the same section of **Settings** to read ahead across a turn. Turning forward then shows the top of the next page above the bottom of the one you're playing, with a line between them, and the page counter shows both pages, such as 4–5. Turn again and the next page shows whole. Turning back retraces the same steps.
 
+- The line falls in a gap between lines of music near the middle of the next page, so its top lines show whole. The page you're playing shows from its own next gap, with a strip of blank paper in between where the two don't line up. If that gap is more than about one line further down, the page you're playing is cut at the line instead.
+- A page with no clear gap near the middle splits at exactly half: a very dense page, or a scan with grey paper or specks. Clean black-and-white scans usually split between lines like any other page.
 - Every way of turning does this: the pedal, keys, taps and swipes. Home, End and **Page** in the menu go straight to a whole page.
 - Two pages of different sizes, or one upright and one sideways, turn whole.
 - The last page of a piece turns whole to the next piece in a setlist: a split screen shows one piece at a time.
