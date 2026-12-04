@@ -7,8 +7,9 @@
  * Such a row can never cross a staff (its lines are ink), and inside one
  * line of music the barline or brace that joins the staves crosses every
  * row, so these bands are, almost always, the space between lines of music.
- * Scanned pages have no completely empty rows (scanner noise), and very
- * dense pages none near the middle: those split at half, as before.
+ * A scan with grey paper or specks has no completely empty rows, and a
+ * very dense page none near the middle: those split at half, as before.
+ * Clean black-and-white scans have white paper and split like any page.
  *
  * The thresholds come from the eight Mutopia demo scores, rendered at 40,
  * 72 and 144 dpi (the gaps agreed at all three):
