@@ -444,7 +444,9 @@
   });
 </script>
 
-<svelte:window onkeydown={onKeydown} onpointerup={onPointerUp} onpointercancel={(event) => gestures.cancel(event)} />
+<!-- Capture: the notes overlay stops a drawing stylus's events from
+     bubbling, and the stylus lifting must still be seen. -->
+<svelte:window onkeydown={onKeydown} onpointerupcapture={onPointerUp} onpointercancelcapture={(event) => gestures.cancel(event)} />
 <svelte:document
   onvisibilitychange={() => document.visibilityState === 'hidden' && void annotator.flush()}
   onfullscreenchange={() => {
@@ -511,7 +513,8 @@
     <AnnotationToolbar {annotator} page={toolsPage} onDone={stopDrawing} />
   {/if}
   {#if annotator.notice}
-    <p class="absolute top-3 left-1/2 z-10 max-w-[90%] -translate-x-1/2 rounded bg-clef-charcoal/95 px-3 py-1.5 text-xs text-clef-gold shadow" role="status">
+    <!-- At the bottom: the drawing tools and the menu use the top. -->
+    <p class="absolute bottom-12 left-1/2 z-10 max-w-[90%] -translate-x-1/2 rounded bg-clef-charcoal/95 px-3 py-1.5 text-xs text-clef-gold shadow" role="status">
       {annotator.notice}
       <button type="button" class="ml-2 text-clef-stone-300 hover:text-clef-ivory" onclick={() => (annotator.notice = null)} aria-label="Dismiss">✕</button>
     </p>
