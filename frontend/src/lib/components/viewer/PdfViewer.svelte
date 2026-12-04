@@ -463,11 +463,14 @@
   aria-label="Score viewer"
 >
   <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <!-- touch-action pan-y: the browser may scroll the page up and down, but
+       a sideways swipe is ours (a page turn). With pan in every direction
+       it took a swipe for the start of a pan and cancelled it. -->
   <div
     bind:this={container}
     onpointerdowncapture={onPointerDown}
     class="absolute inset-0 flex items-center justify-center overflow-hidden cursor-pointer"
-    style="touch-action: {fingersOwnPage ? 'none' : 'manipulation'}"
+    style="touch-action: {fingersOwnPage ? 'none' : 'pan-y'}"
   >
     <div class="relative shadow-lg {status === 'ready' ? '' : 'invisible'}">
       <canvas bind:this={canvas} class="block bg-white"></canvas>

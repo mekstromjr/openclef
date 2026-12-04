@@ -109,7 +109,7 @@
   viewBox="0 0 {size.width} {size.height}"
   preserveAspectRatio="none"
   class="absolute inset-0 h-full w-full {listens ? 'pointer-events-auto' : 'pointer-events-none'} {fingersDraw(ink) ? 'cursor-crosshair' : ''}"
-  style="touch-action: {listens ? 'none' : 'manipulation'};{listens ? ' -webkit-touch-callout: none;' : ''}"
+  style="touch-action: {listens ? 'none' : 'pan-y'};{listens ? ' -webkit-touch-callout: none;' : ''}"
   onpointerdown={onPointerDown}
   onpointermove={onPointerMove}
   onpointerup={onPointerUp}
