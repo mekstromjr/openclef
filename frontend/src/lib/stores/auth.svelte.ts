@@ -9,7 +9,7 @@
  * Route guards (in +layout.svelte) consume these to decide redirects.
  */
 import { ApiError, api, type SetupStatus, type User } from '$lib/api';
-import { isUnreachable } from '$lib/offline/prepared';
+import { OFFLINE_TIMEOUT_MS, isUnreachable } from '$lib/offline/prepared';
 import { claimOffline, clearOffline, fallbackTimeout, offlineUser } from '$lib/offline/store.svelte';
 
 export type AuthState = {
@@ -65,7 +65,9 @@ function setPendingSignOut(pending: boolean) {
 export async function finishSignOut(): Promise<boolean> {
   if (!pendingSignOut()) return true;
   try {
-    await api.post<void>('/api/v1/auth/logout');
+    // Timed out like any call with a fallback: a network that accepts the
+    // connection but never answers would hold up start-up.
+    await api.post<void>('/api/v1/auth/logout', undefined, { timeoutMs: OFFLINE_TIMEOUT_MS });
   } catch (e) {
     if (isUnreachable(e)) return false;
     // Any answer (even 401, already signed out) means the server heard it.
@@ -122,7 +124,9 @@ export async function login(username: string, password: string): Promise<void> {
 
 export async function logout(): Promise<void> {
   try {
-    await api.post<void>('/api/v1/auth/logout');
+    // A network that accepts the connection but never answers counts as
+    // offline, rather than leaving Log out hanging.
+    await api.post<void>('/api/v1/auth/logout', undefined, { timeoutMs: OFFLINE_TIMEOUT_MS });
   } catch (e) {
     if (!isUnreachable(e)) throw e;
     // Offline: forget everything on this device now, and tell the server

@@ -179,5 +179,15 @@ if STATIC_DIR.exists():
         # Serve real files when they exist; fall back to index.html for client routes.
         candidate = STATIC_DIR / full_path
         if full_path and candidate.is_file():
-            return FileResponse(candidate)
-        return FileResponse(STATIC_DIR / "index.html")
+            return static_file(candidate)
+        return static_file(STATIC_DIR / "index.html")
+
+
+def static_file(path: Path) -> FileResponse:
+    """A file of the frontend build. Pages are revalidated on every load
+    (`no-cache`): they name the release's scripts, and without the header
+    browsers may reuse one for a while from its Last-Modified, so a page from
+    the previous release could ask for scripts that no longer exist. The
+    service worker would also save that page as the offline shell."""
+    headers = {"Cache-Control": "no-cache"} if path.suffix == ".html" else None
+    return FileResponse(path, headers=headers)
