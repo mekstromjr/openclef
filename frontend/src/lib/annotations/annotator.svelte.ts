@@ -22,7 +22,7 @@ import { authState } from '$lib/stores/auth.svelte';
 import { putLayer, readPart, refusePart, savedLayer, type Base } from './pending';
 import { changed, history, rebased, redo, undo, type Color, type History, type Stroke, type Tool, type Visibility } from './strokes';
 import { failure, layerKey as key, saveLayer } from './sync';
-import { hidden, refreshWaiting, saveAllWaiting, server, settled, showing, waiting } from './waiting.svelte';
+import { hidden, refreshWaiting, saveAllWaiting, server, serverAnswered, setServerAnswered, settled, showing, waiting } from './waiting.svelte';
 
 export interface Layer {
   id: string;
@@ -172,7 +172,9 @@ export class Annotator {
       if (token !== this.#loadToken) return;
       this.layers = layers;
       this.fromDevice = fromDevice;
-      this.reachable = !fromDevice && !authState.offline;
+      // Loaded from the server, even in a session that started offline:
+      // changes go to it.
+      this.reachable = !fromDevice;
       for (const layer of layers) {
         if (layer.mine) this.#base.set(key(layer.page_number, layer.visibility), { revision: layer.revision_id, strokes: layer.strokes });
       }
@@ -222,7 +224,9 @@ export class Annotator {
   }
 
   async #fetch(partId: string): Promise<{ layers: Layer[]; fromDevice: boolean }> {
-    if (authState.offline) {
+    // Started offline: the device's copy, unless the server has since
+    // taken a save.
+    if (authState.offline && !serverAnswered()) {
       return { layers: (await savedAnnotations<Layer>(partId)) ?? [], fromDevice: true };
     }
     try {
@@ -230,7 +234,9 @@ export class Annotator {
       void keepAnnotations(partId, layers);
       return { layers, fromDevice: false };
     } catch (error) {
-      const saved = isUnreachable(error) ? await savedAnnotations<Layer>(partId) : null;
+      const unreachable = isUnreachable(error);
+      if (unreachable) setServerAnswered(false);
+      const saved = unreachable ? await savedAnnotations<Layer>(partId) : null;
       if (saved) return { layers: saved, fromDevice: true };
       throw error;
     }
@@ -347,6 +353,7 @@ export class Annotator {
     this.#dirty.clear();
     try {
       for (const at of pending) await this.#save(partId, at);
+      setServerAnswered(true);
       if (partId !== this.partId) return;
       this.saveState = this.#dirty.size ? 'unsaved' : 'saved';
       // Only what the server has goes into the device's copy.
@@ -358,6 +365,7 @@ export class Annotator {
       if (partId !== this.partId) return;
       const why = failure(error);
       if (why === 'unreachable' || why === 'signed-out') {
+        if (why === 'unreachable') setServerAnswered(false);
         this.reachable = false;
         this.saveState = 'device';
         if (why === 'signed-out') this.notice = SIGNED_OUT;

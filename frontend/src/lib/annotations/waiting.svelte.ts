@@ -13,6 +13,19 @@ import type { Layer } from './annotator.svelte';
 import { readAll, type PendingPart } from './pending';
 import { saveWaiting, type Server } from './sync';
 
+/** Whether the server answered the last save, from the viewer or the
+ * list. A session that started offline still finds it once it's back:
+ * the next piece then loads from and saves to the server. */
+let answered = false;
+
+export function serverAnswered(): boolean {
+  return answered;
+}
+
+export function setServerAnswered(value: boolean) {
+  answered = value;
+}
+
 /** The part being sent now, so the viewer can wait before loading it. */
 let busyPart: string | null = null;
 
@@ -81,6 +94,8 @@ export function saveAllWaiting(): Promise<void> {
       again = false;
       const result = await saveWaiting(tracked, (partId) => partId === onScreen?.partId, keepCopy);
       waiting.signIn = result.stopped === 'signed-out';
+      if (result.saved.length) answered = true;
+      if (result.stopped === 'unreachable') answered = false;
     } while (again);
   })().finally(() => {
     running = null;
