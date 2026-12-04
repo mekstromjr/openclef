@@ -24,6 +24,21 @@ Notes save on their own a moment after you stop, and straight away when you turn
 
 With an Apple Pencil or another stylus, once you've written with it, touches from your hand stop drawing, so you can rest your palm on the screen. Your finger draws again after **Done**.
 
+## Writing with an Apple Pencil
+
+The first time you write with an Apple Pencil (or another stylus) in **Annotate**, that device switches to Pencil mode, and a note at the bottom of the screen says so. From then on:
+
+- The Pencil writes on the score at any time, with no need for **Annotate**. Your pen, colour and layer are the ones last picked in the toolbar. It doesn't turn pages, even beside the page.
+- Your finger keeps turning pages and opening the menu, as it does when you aren't writing. So does a mouse.
+- **Annotate** in the menu is called **Drawing tools**. It opens the toolbar to change the pen, colour or layer, or to undo, while your finger still turns pages. **Done** closes it.
+- Writing on notes you've hidden shows them again.
+
+A hand resting on the screen while you write doesn't turn the page: a touch is ignored while the Pencil is on the screen, and so is one the Pencil lands during. A tap with two fingers doesn't turn the page either.
+
+With half-page turns on, the Pencil writes on whichever page it lands on, the top or the bottom half, and **Undo** steps back on the one you wrote on last.
+
+Pencil mode belongs to the device and stays after signing out. Turn it on or off under **Apple Pencil** in [Settings](/settings); with it off, Annotate works as above and your finger draws too. Once you've chosen in Settings, writing in Annotate no longer switches it on. With notes that can't be changed (offline), the Pencil turns pages like a finger.
+
 ## Who sees your notes
 
 Each page has two layers of your notes. Choose which one you're writing on in the toolbar:
