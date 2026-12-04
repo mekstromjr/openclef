@@ -9,7 +9,7 @@ import io
 import pypdfium2 as pdfium
 import pytest
 from pypdf import PdfReader, PdfWriter
-from pypdf.generic import DictionaryObject, NameObject
+from pypdf.generic import ArrayObject, DecodedStreamObject, DictionaryObject, NameObject
 
 from openclef.services.pdf_export import (
     ExportError,
@@ -195,3 +195,20 @@ def test_an_owner_password_alone_does_not_stop_the_export():
     writer.write(pdf)
     x, y = ink_centre(render(draw_notes(pdf.getvalue(), {1: [dot(40, 30)]})))
     assert abs(x - 40) < 0.6 and abs(y - 30) < 0.6
+
+
+def test_a_page_drawn_in_several_streams_keeps_all_of_them():
+    writer = PdfWriter()
+    page = writer.add_blank_page(612, 792)
+    streams = []
+    for text in (b"0 g 10 10 20 20 re f", b"0 g 500 500 20 20 re f"):
+        stream = DecodedStreamObject()
+        stream.set_data(text)
+        streams.append(writer._add_object(stream))
+    page[NameObject("/Contents")] = ArrayObject(streams)
+    pdf = io.BytesIO()
+    writer.write(pdf)
+    image = render(draw_notes(pdf.getvalue(), {1: [dot(300, 300)]}))
+    # The squares, in the rendered page's top-left coordinates, and the dot.
+    for x, y in ((20, 772), (510, 282), (300, 300)):
+        assert sum(image.getpixel((x, y))) < 3 * 128, (x, y)
