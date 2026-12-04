@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PageGestures, draws, fingersDraw, overlayListens, penDraws, undoPage, type InkState } from './pencil';
+import { PageGestures, SWIPE_DISTANCE, draws, gestureKind, fingersDraw, overlayListens, penDraws, undoPage, type InkState } from './pencil';
 
 const state = (overrides: Partial<InkState> = {}): InkState => ({ pencil: false, tools: false, editable: true, ...overrides });
 
@@ -136,5 +136,23 @@ describe('PageGestures', () => {
     gestures.reset();
     gestures.down(at(3, 'touch'), true);
     expect(gestures.up(at(3, 'touch'))).not.toBeNull();
+  });
+});
+
+describe('gestureKind', () => {
+  it('turns on a sideways swipe', () => {
+    expect(gestureKind({ dx: -(SWIPE_DISTANCE + 1), dy: 0 })).toBe('next');
+    expect(gestureKind({ dx: SWIPE_DISTANCE + 1, dy: 10 })).toBe('previous');
+  });
+
+  it('is a tap when it barely moves', () => {
+    expect(gestureKind({ dx: SWIPE_DISTANCE, dy: SWIPE_DISTANCE })).toBe('tap');
+    expect(gestureKind({ dx: -SWIPE_DISTANCE, dy: 0 })).toBe('tap');
+    expect(gestureKind({ dx: 0, dy: 0 })).toBe('tap');
+  });
+
+  it('is a drag when it moves up or down further than sideways', () => {
+    expect(gestureKind({ dx: 0, dy: SWIPE_DISTANCE + 1 })).toBe('drag');
+    expect(gestureKind({ dx: -(SWIPE_DISTANCE + 5), dy: -(SWIPE_DISTANCE + 10) })).toBe('drag');
   });
 });

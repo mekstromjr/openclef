@@ -49,6 +49,18 @@ export function undoPage(page: number, split: boolean, lastDrawn: number | null)
   return split && lastDrawn === page + 1 ? page + 1 : page;
 }
 
+/** Movement (CSS pixels) that makes a touch a swipe or a drag, not a tap. */
+export const SWIPE_DISTANCE = 40;
+
+/** What a finished gesture does: a sideways swipe turns, a short touch is
+ * a tap, anything else is a drag (an attempt to scroll the page, which
+ * Pencil mode's notes layer stops) and does nothing. */
+export function gestureKind({ dx, dy }: Pick<Gesture, 'dx' | 'dy'>): 'next' | 'previous' | 'tap' | 'drag' {
+  if (Math.abs(dx) > SWIPE_DISTANCE && Math.abs(dx) > Math.abs(dy)) return dx < 0 ? 'next' : 'previous';
+  if (Math.abs(dy) > SWIPE_DISTANCE) return 'drag';
+  return 'tap';
+}
+
 export interface Gesture {
   dx: number;
   dy: number;

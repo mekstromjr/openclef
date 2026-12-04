@@ -39,7 +39,7 @@
   import { pedal } from '$lib/viewer/pedal.svelte';
   import { back, forward, sameShape, type PageShape } from '$lib/viewer/half-turn';
   import { halfTurns } from '$lib/viewer/half-turns.svelte';
-  import { PageGestures, penDraws, undoPage } from '$lib/viewer/pencil';
+  import { PageGestures, gestureKind, penDraws, undoPage } from '$lib/viewer/pencil';
   import { pencil } from '$lib/viewer/pencil.svelte';
   import { HALF, SCAN, MIN_GAP_POINTS, gapsFromRows, inkByRow, chooseSplit, type Gap, type Split } from '$lib/viewer/split-line';
   import { Annotator } from '$lib/annotations/annotator.svelte';
@@ -349,11 +349,12 @@
   function onPointerUp(event: PointerEvent) {
     const gesture = gestures.up(event);
     if (!gesture || fingersOwnPage || status !== 'ready') return;
-    const { dx, dy } = gesture;
-    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
-      void (dx < 0 ? next() : previous());
+    const kind = gestureKind(gesture);
+    if (kind === 'next' || kind === 'previous') {
+      void (kind === 'next' ? next() : previous());
       return;
     }
+    if (kind === 'drag') return;
     const box = container.getBoundingClientRect();
     if (gesture.y - box.top < box.height * 0.15) {
       menuOpen = !menuOpen;

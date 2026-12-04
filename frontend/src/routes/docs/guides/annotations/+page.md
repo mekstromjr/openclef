@@ -33,6 +33,8 @@ The first time you write with an Apple Pencil (or another stylus) in **Annotate*
 - **Annotate** in the menu is called **Drawing tools**. It opens the toolbar to change the pen, colour or layer, or to undo, while your finger still turns pages. **Done** closes it.
 - Writing on notes you've hidden shows them again.
 
+Dragging a finger up or down over the score doesn't scroll the page or turn it, so the Pencil's strokes aren't taken for scrolling: scroll from beside the score instead.
+
 A hand resting on the screen while you write doesn't turn the page: a touch is ignored while the Pencil is on the screen, and so is one the Pencil lands during. A tap with two fingers doesn't turn the page either.
 
 With half-page turns on, the Pencil writes on whichever page it lands on, the top or the bottom half, and **Undo** steps back on the one you wrote on last.
