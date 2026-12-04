@@ -17,7 +17,9 @@
    * forward first shows the top half of the next page over the bottom half
    * of this one, drawn from the two cached pages; the next turn shows the
    * next page whole ($lib/viewer/half-turn). Pages of different shapes,
-   * and the ends of a piece, turn whole.
+   * and the ends of a piece, turn whole. The split falls in a gap between
+   * lines of music where there is one (openclef#70, $lib/viewer/split-line):
+   * each page is scanned for empty rows once, when it renders.
    *
    * With a `partId`, the part's pencil markings are drawn over the page,
    * and Annotate in the menu draws them (openclef#59; $lib/annotations).
@@ -35,6 +37,7 @@
   import { pedal } from '$lib/viewer/pedal.svelte';
   import { back, forward, sameShape, type PageShape } from '$lib/viewer/half-turn';
   import { halfTurns } from '$lib/viewer/half-turns.svelte';
+  import { HALF, SCAN, MIN_GAP_POINTS, gapsFromRows, inkByRow, chooseSplit, type Gap, type Split } from '$lib/viewer/split-line';
   import { Annotator } from '$lib/annotations/annotator.svelte';
   import type { PageSize } from '$lib/annotations/strokes';
   import AnnotationOverlay from './AnnotationOverlay.svelte';
@@ -76,6 +79,8 @@
   let page = $state(1);
   /** Showing the top half of `page + 1` over the bottom half of `page`. */
   let split = $state(false);
+  /** Where the screen splits, as fractions of the page height. */
+  let splitAt = $state<Split>(HALF);
   let status = $state<'loading' | 'ready' | 'failed'>('loading');
   let menuOpen = $state(false);
   let immersive = $state(false);
@@ -123,6 +128,24 @@
   /** Page sizes in PDF units, for deciding whether two pages can split. */
   const shapes = new Map<number, PageShape>();
   let showToken = 0;
+  /** Gaps between lines of music on each rendered page, found once. */
+  const gapsOf = new WeakMap<HTMLCanvasElement, Gap[]>();
+
+  /** Scan a rendered page for bands of empty rows. Only the rows a split
+   * can use are read. A page that can't be read gets none: half. */
+  function scanGaps(rendered: HTMLCanvasElement, pagePoints: number) {
+    try {
+      const firstRow = Math.floor(rendered.height * SCAN[0]);
+      const rows = Math.ceil(rendered.height * SCAN[1]) - firstRow;
+      const context = rendered.getContext('2d');
+      if (!context || rows <= 0) return;
+      const { data } = context.getImageData(0, firstRow, rendered.width, rows);
+      const minRows = Math.max(1, Math.round((MIN_GAP_POINTS / pagePoints) * rendered.height));
+      gapsOf.set(rendered, gapsFromRows(inkByRow(data, rendered.width, rows), firstRow, rendered.height, minRows));
+    } catch {
+      // Unreadable canvas: the split stays at half.
+    }
+  }
 
   $effect(() => {
     void open(url);
@@ -193,6 +216,8 @@
       offscreen.height = Math.floor(viewport.height);
       await pdfPage.render({ canvas: offscreen, viewport }).promise;
       if (doc !== source) return offscreen;
+      // Here, off the turn: a turn only reads the result.
+      scanGaps(offscreen, base.height);
       shapes.set(number, { width: base.width, height: base.height });
       cache.set(number, offscreen);
       // Keep only pages near the current one.
@@ -251,11 +276,20 @@
     const context = canvas.getContext('2d');
     context?.drawImage(rendered, 0, 0);
     if (above) {
-      // The next page's top half over this one's: same shape, so the same
-      // rows (to within a pixel; it is scaled to fit exactly).
-      const half = Math.floor(rendered.height / 2);
-      const from = Math.floor(above.height / 2);
-      context?.drawImage(above, 0, 0, above.width, from, 0, 0, rendered.width, half);
+      // The next page's top over this one, down to a gap between lines of
+      // music; this page shows from its own next gap, with blank paper in
+      // between. Same shape, so fractions of the height line up (to within
+      // a pixel; the top is scaled to fit exactly).
+      splitAt = chooseSplit(gapsOf.get(above) ?? null, gapsOf.get(rendered) ?? null, base.height);
+      const topRows = Math.round(rendered.height * splitAt.top);
+      const fromRows = Math.round(rendered.height * splitAt.from);
+      if (context && fromRows > topRows) {
+        context.fillStyle = '#fff';
+        context.fillRect(0, topRows, rendered.width, fromRows - topRows);
+      }
+      context?.drawImage(above, 0, 0, above.width, Math.round(above.height * splitAt.top), 0, 0, rendered.width, topRows);
+    } else {
+      splitAt = HALF;
     }
     // Render ahead: next first (the common direction), then previous.
     if (target < pageCount) void renderPage(target + 1).catch(() => {});
@@ -413,10 +447,10 @@
       {#if partId && pageSize && status === 'ready'}
         {#if split}
           <!-- Each half carries its own page's notes. -->
-          <div class="pointer-events-none absolute inset-0" style="clip-path: inset(0 0 50% 0)">
+          <div class="pointer-events-none absolute inset-0" style="clip-path: inset(0 0 {(1 - splitAt.top) * 100}% 0)">
             <AnnotationOverlay {annotator} page={page + 1} size={pageSize} />
           </div>
-          <div class="pointer-events-none absolute inset-0" style="clip-path: inset(50% 0 0 0)">
+          <div class="pointer-events-none absolute inset-0" style="clip-path: inset({splitAt.from * 100}% 0 0 0)">
             <AnnotationOverlay {annotator} {page} size={pageSize} />
           </div>
         {:else}
@@ -424,7 +458,11 @@
         {/if}
       {/if}
       {#if split && status === 'ready'}
-        <div class="pointer-events-none absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-clef-claret/70" data-testid="half-turn-divider"></div>
+        <div
+          class="pointer-events-none absolute inset-x-0 h-0.5 -translate-y-1/2 bg-clef-claret/70"
+          style="top: {splitAt.top * 100}%"
+          data-testid="half-turn-divider"
+        ></div>
       {/if}
     </div>
     {#if status === 'loading'}
