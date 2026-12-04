@@ -128,9 +128,7 @@ def path_operators(points: Sequence[float]) -> str:
     count = len(points) // 2
     at = [(points[2 * index], points[2 * index + 1]) for index in range(count)]
     ops = [f"{_number(at[0][0])} {_number(at[0][1])} m"]
-    if count <= 2:
-        ops.append(f"{_number(at[-1][0])} {_number(at[-1][1])} l")
-        return " ".join(ops)
+    # One or two points: no curves, just the line (a dot for one point).
     current = at[0]
     for index in range(1, count - 1):
         control = at[index]

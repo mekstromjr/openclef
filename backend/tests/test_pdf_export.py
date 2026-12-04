@@ -18,6 +18,7 @@ from openclef.services.pdf_export import (
     page_rotation,
     page_view,
     path_operators,
+    user_unit,
     viewport_transform,
 )
 from tests.pdf_fixtures import make_pdf, make_raw_pdf
@@ -67,6 +68,14 @@ def test_notes_land_where_the_viewer_drew_them(tree, extra, size):
     assert abs(x - 40) < 0.6 and abs(y - 30) < 0.6
 
 
+def test_a_crop_box_is_clipped_to_the_media_box():
+    pdf = make_raw_pdf([{"extra": "/CropBox [-50 -50 300 400]"}])
+    image = render(draw_notes(pdf, {1: [dot(40, 30)]}))
+    assert image.size == (300, 400)
+    x, y = ink_centre(image)
+    assert abs(x - 40) < 0.6 and abs(y - 30) < 0.6
+
+
 def test_a_crop_box_outside_the_media_box_is_ignored():
     page = PdfReader(io.BytesIO(make_raw_pdf([{"extra": "/CropBox [700 900 800 1000]"}]))).pages[0]
     assert page_view(page) == (0, 0, 612, 792)
@@ -76,6 +85,12 @@ def test_a_crop_box_outside_the_media_box_is_ignored():
 def test_rotation_is_read_as_pdfjs_reads_it(rotate, expected):
     page = PdfReader(io.BytesIO(make_raw_pdf([{"extra": f"/Rotate {rotate}"}]))).pages[0]
     assert page_rotation(page) == expected
+
+
+@pytest.mark.parametrize("entry, expected", [("/UserUnit 2", 2.0), ("/UserUnit 0", 1.0), ("/UserUnit (x)", 1.0), ("", 1.0)])
+def test_user_unit_is_read_as_pdfjs_reads_it(entry, expected):
+    page = PdfReader(io.BytesIO(make_raw_pdf([{"extra": entry}]))).pages[0]
+    assert user_unit(page) == expected
 
 
 def test_user_unit_scales_the_viewer_coordinates():
@@ -91,6 +106,15 @@ def test_curves_have_the_viewers_shape():
     assert path_operators([0, 0, 10, 0, 10, 10]) == "0 0 m 6.6667 0 10 1.6667 10 5 c 10 10 l"
     assert path_operators([1, 2, 3, 4]) == "1 2 m 3 4 l"
     assert path_operators([1, 2]) == "1 2 m 1 2 l"
+
+
+def test_line_ends_are_round():
+    """A 20-wide line from (100, 100) to (200, 100): the end reaches 10
+    past its last point on the line, but not into the corner."""
+    line = {"tool": "pen", "color": "black", "width": 20, "points": [100, 100, 200, 100]}
+    image = render(draw_notes(make_pdf(), {1: [line]}))
+    assert sum(image.getpixel((94, 100))) < 3 * 128
+    assert sum(image.getpixel((92, 92))) > 3 * 250
 
 
 def test_colours_match_the_viewer():
