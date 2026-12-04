@@ -24,7 +24,10 @@ sw.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(SHELL);
-      await cache.addAll([...ASSETS, PAGE]);
+      // The page straight from the server: through the HTTP cache it could
+      // be the previous release's, naming scripts this cache doesn't hold,
+      // and the app wouldn't open offline.
+      await cache.addAll([...ASSETS, new Request(PAGE, { cache: 'reload' })]);
       await sw.skipWaiting();
     })()
   );
