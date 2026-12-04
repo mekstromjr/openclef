@@ -4,9 +4,11 @@ general layers reach everyone who can open the part, while their author
 still can."""
 from __future__ import annotations
 
+import io
 import json
 
 import pytest
+from pypdf import PdfReader
 from sqlalchemy import delete, func, select
 
 from openclef.auth.hashing import hash_password
@@ -220,3 +222,78 @@ async def test_deleting_an_account_deletes_its_notes(app_kit, alice_part):
         assert await s.scalar(select(func.count()).select_from(AnnotationRevision)) == 0
     await _login(app_kit, "alice")
     assert await _layers(app_kit, alice_part) == {}
+
+
+# Export with notes (openclef#67). Each layer is drawn in its own colour, so
+# the colours in the exported page's content say which layers went in.
+RGB = {"red": "0.7529 0.149 0.1765", "blue": "0.1216 0.3725 0.749", "green": "0.1176 0.5412 0.298", "pink": "0.8784 0.3373 0.6078"}
+
+
+async def _export(kit, part, **flags):
+    query = "&".join(f"{name}=true" for name, on in flags.items() if on)
+    return await kit.client.get(f"/api/v1/parts/{part}/export?{query}")
+
+
+def _colours(pdf: bytes, page: int = 0) -> list[str]:
+    """The note colours on a page, in the order they are drawn."""
+    contents = PdfReader(io.BytesIO(pdf)).pages[page].get_contents()
+    data = contents.get_data().decode("latin-1") if contents is not None else ""
+    found = [(data.index(rgb), name) for name, rgb in RGB.items() if rgb in data]
+    return [name for _, name in sorted(found)]
+
+
+async def test_export_draws_the_chosen_layers(app_kit, alice_part):
+    """Alice: private red, general blue. Bob: general green, private pink."""
+    alice = (await app_kit.client.get("/api/v1/auth/me")).json()
+    bob = await _user(app_kit, "bob")
+    await share_library(app_kit, alice["id"], bob.id)
+    await _save(app_kit, alice_part, visibility="private", strokes=[stroke(color="red")])
+    await _save(app_kit, alice_part, visibility="general", strokes=[stroke(color="blue")])
+    await _login(app_kit, "bob")
+    await _save(app_kit, alice_part, visibility="general", strokes=[stroke(color="green")])
+    await _save(app_kit, alice_part, visibility="private", strokes=[stroke(color="pink")])
+
+    await _login(app_kit, "alice")
+    r = await _export(app_kit, alice_part, mine_private=True, mine_general=True, others=True)
+    assert r.status_code == 200, r.text
+    assert r.headers["content-type"] == "application/pdf"
+    assert r.headers["content-disposition"].startswith('attachment; filename="')
+    assert "(notes).pdf" in r.headers["content-disposition"]
+    # Others' notes under one's own, as in the viewer.
+    assert _colours(r.content) == ["green", "blue", "red"]
+    assert _colours((await _export(app_kit, alice_part, mine_private=True)).content) == ["red"]
+    assert _colours((await _export(app_kit, alice_part, mine_general=True)).content) == ["blue"]
+    assert _colours((await _export(app_kit, alice_part, others=True)).content) == ["green"]
+    assert _colours((await _export(app_kit, alice_part)).content) == []
+
+    # Bob never gets Alice's private notes, whatever he asks for.
+    await _login(app_kit, "bob")
+    r = await _export(app_kit, alice_part, mine_private=True, mine_general=True, others=True)
+    assert _colours(r.content) == ["blue", "green", "pink"]
+
+
+async def test_export_follows_who_can_open_the_piece(app_kit, alice_part):
+    """A stranger can't export; the admin gets general notes only; a
+    general layer whose author lost the piece is left out."""
+    r = await app_kit.client.post("/api/v1/setlists", json={"name": "Recital"})
+    setlist = r.json()["id"]
+    arrangement = (await app_kit.client.get("/api/v1/arrangements")).json()["items"][0]["id"]
+    await app_kit.client.post(f"/api/v1/setlists/{setlist}/items", json={"arrangement_id": arrangement})
+    bob = await _user(app_kit, "bob")
+    await _user(app_kit, "carol")
+    await _user(app_kit, "dana", UserRole.ADMIN)
+    await share_setlist(app_kit, setlist, user_id=bob.id)
+    await _save(app_kit, alice_part, visibility="private", strokes=[stroke(color="red")])
+    await _login(app_kit, "bob")
+    await _save(app_kit, alice_part, visibility="general", strokes=[stroke(color="green")])
+
+    await _login(app_kit, "carol")
+    assert (await _export(app_kit, alice_part, others=True)).status_code == 404
+    await _login(app_kit, "dana")
+    assert _colours((await _export(app_kit, alice_part, others=True)).content) == ["green"]
+
+    async with app_kit.sessionmaker() as s:
+        await s.execute(delete(SetlistShare).where(SetlistShare.user_id == bob.id))
+        await s.commit()
+    await _login(app_kit, "alice")
+    assert _colours((await _export(app_kit, alice_part, mine_private=True, others=True)).content) == ["red"]

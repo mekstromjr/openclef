@@ -42,6 +42,7 @@
   import type { PageSize } from '$lib/annotations/strokes';
   import AnnotationOverlay from './AnnotationOverlay.svelte';
   import AnnotationToolbar from './AnnotationToolbar.svelte';
+  import ExportNotes from './ExportNotes.svelte';
 
   let {
     url,
@@ -83,6 +84,8 @@
   let splitAt = $state<Split>(HALF);
   let status = $state<'loading' | 'ready' | 'failed'>('loading');
   let menuOpen = $state(false);
+  // Download with notes (openclef#67).
+  let exportOpen = $state(false);
   let immersive = $state(false);
   let fullscreen = $state(false);
   let wake = $state<WakeState>('off');
@@ -105,7 +108,11 @@
   let pageSize = $state<PageSize | null>(null);
   $effect(() => {
     const id = partId;
-    untrack(() => void annotator.open(id));
+    untrack(() => {
+      // A setlist moving on closes the download panel: it was for that piece.
+      exportOpen = false;
+      void annotator.open(id);
+    });
   });
 
   function startDrawing() {
@@ -354,7 +361,12 @@
     }
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     // A focused control inside the open menu keeps its own keys.
-    if (menuOpen && target?.closest('[data-viewer-menu]')) return;
+    if ((menuOpen || exportOpen) && target?.closest('[data-viewer-menu]')) return;
+    if (exportOpen && event.key === 'Escape') {
+      exportOpen = false;
+      event.preventDefault();
+      return;
+    }
     const turn = pageTurn(event, pedal.keys);
     if (turn === 'next') void next();
     else if (turn === 'previous') void previous();
@@ -493,6 +505,10 @@
     </p>
   {/if}
 
+  {#if exportOpen && partId && annotator.editable}
+    <ExportNotes {annotator} {partId} onClose={() => (exportOpen = false)} />
+  {/if}
+
   {#if menuOpen}
     <div data-viewer-menu class="absolute top-3 left-1/2 -translate-x-1/2 flex flex-wrap items-center gap-2 rounded-lg border border-clef-graphite-500 bg-clef-charcoal/95 px-3 py-2 text-sm shadow-xl">
       <form onsubmit={jump} class="flex items-center gap-1">
@@ -517,6 +533,9 @@
       {/if}
       <button type="button" onclick={toggleFullscreen} class="rounded px-2 py-1 hover:bg-clef-graphite-700">{performing ? 'Exit fullscreen' : 'Fullscreen'}</button>
       <a href={downloadUrl} class="rounded px-2 py-1 hover:bg-clef-graphite-700">Download</a>
+      {#if partId && annotator.editable}
+        <button type="button" onclick={() => ((menuOpen = false), (exportOpen = true))} class="rounded px-2 py-1 hover:bg-clef-graphite-700" data-testid="download-with-notes">Download with notes</button>
+      {/if}
       <button type="button" onclick={() => (menuOpen = false)} class="rounded px-2 py-1 text-clef-stone-300 hover:bg-clef-graphite-700" aria-label="Close menu">✕</button>
       {#if partId && annotator.fromDevice}
         <p class="w-full text-xs text-clef-stone-300/70">Notes saved on this device are shown; they can be changed once you're back online.</p>
