@@ -41,6 +41,20 @@ Notes show in Perform, fullscreen, the same as anywhere else.
 
 When you [prepare a setlist](/docs/guides/setlists#performing-without-a-network), its notes are saved on the device with the music, and they show without a network. Notes can't be changed offline: the menu says so, and you can write again once you're back online.
 
+## Downloading with your notes
+
+To print a part with your notes, or send it to someone, choose **Download with notes** in the menu. Pick which notes go in:
+
+- **My private notes**
+- **My general notes**, the ones you wrote for everyone
+- **Other people's general notes**
+
+A choice with nothing in it says **(none)**. When the notes are shown they all start ticked; after **Hide notes**, none do. Any change you've just made is saved first, so the download has it.
+
+The notes are drawn into the pages of the PDF, the same colours and thickness as on screen and with highlighters still see-through. They print, and they look the same in any PDF reader. The file is named after the part, with "(notes)" added. **Download** on its own still gives the clean PDF.
+
+Downloading with notes needs a network, so it isn't in the menu offline. A PDF that is damaged or locked with a password can't have notes drawn into it; the panel says so.
+
 ## Two devices at once
 
 If you change a page on one device while another has it open, the second keeps both: what you wrote on the first stays, and so does what you write on the second. It says so the next time it saves.
