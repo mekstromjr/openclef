@@ -57,6 +57,7 @@
     startAt = 'first',
     preloaded = null,
     partId = null,
+    title = null,
     menu
   }: {
     url: string;
@@ -73,6 +74,8 @@
     preloaded?: Promise<ArrayBuffer> | null;
     /** The part shown, for its annotations (openclef#59). None: no notes. */
     partId?: string | null;
+    /** The piece's name, for the list of notes waiting to be saved. */
+    title?: string | null;
     /** Extra controls for the top menu. */
     menu?: Snippet<[{ close: () => void }]>;
   } = $props();
@@ -112,10 +115,11 @@
   let pageSize = $state<PageSize | null>(null);
   $effect(() => {
     const id = partId;
+    const name = title;
     untrack(() => {
       // A setlist moving on closes the download panel: it was for that piece.
       exportOpen = false;
-      void annotator.open(id);
+      void annotator.open(id, name);
     });
   });
 
@@ -169,7 +173,7 @@
   });
 
   onDestroy(() => {
-    void annotator.flush();
+    annotator.close();
     loadToken++;
     void doc?.loadingTask.destroy();
   });
@@ -524,7 +528,7 @@
     </p>
   {/if}
 
-  {#if exportOpen && partId && annotator.editable}
+  {#if exportOpen && partId && annotator.online}
     <ExportNotes {annotator} {partId} onClose={() => (exportOpen = false)} />
   {/if}
 
@@ -552,12 +556,12 @@
       {/if}
       <button type="button" onclick={toggleFullscreen} class="rounded px-2 py-1 hover:bg-clef-graphite-700">{performing ? 'Exit fullscreen' : 'Fullscreen'}</button>
       <a href={downloadUrl} class="rounded px-2 py-1 hover:bg-clef-graphite-700">Download</a>
-      {#if partId && annotator.editable}
+      {#if partId && annotator.online}
         <button type="button" onclick={() => ((menuOpen = false), (exportOpen = true))} class="rounded px-2 py-1 hover:bg-clef-graphite-700" data-testid="download-with-notes">Download with notes</button>
       {/if}
       <button type="button" onclick={() => (menuOpen = false)} class="rounded px-2 py-1 text-clef-stone-300 hover:bg-clef-graphite-700" aria-label="Close menu">✕</button>
-      {#if partId && annotator.fromDevice}
-        <p class="w-full text-xs text-clef-stone-300/70">Notes saved on this device are shown; they can be changed once you're back online.</p>
+      {#if partId && annotator.editable && !annotator.reachable}
+        <p class="w-full text-xs text-clef-stone-300/70" data-testid="notes-offline">Offline: new notes are kept on this device and saved once the server can be reached.</p>
       {/if}
       {#if performing}
         <p class="w-full text-xs text-clef-stone-300/70" data-testid="wake-state">

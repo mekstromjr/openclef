@@ -3,6 +3,8 @@
   import { api, setlistErrorMessage, type SetlistDetail, type SetlistSummary } from '$lib/api';
   import { isUnreachable } from '$lib/offline/prepared';
   import { fallbackTimeout, offline } from '$lib/offline/store.svelte';
+  import { forgetPart } from '$lib/annotations/pending';
+  import { refreshWaiting, saveAllWaiting, waiting } from '$lib/annotations/waiting.svelte';
 
   let setlists = $state<SetlistSummary[] | null>(null);
   let loadError = $state<string | null>(null);
@@ -29,7 +31,31 @@
 
   $effect(() => {
     void load();
+    refreshWaiting();
   });
+
+  // Notes drawn offline that the server doesn't have yet (openclef#69).
+  const notesWaiting = $derived(
+    Object.entries(waiting.parts)
+      .map(([partId, part]) => ({ partId, title: part.title ?? 'A piece', refused: Boolean(part.refused) }))
+      .sort((a, b) => a.title.localeCompare(b.title))
+  );
+  let sending = $state(false);
+
+  async function sendNow() {
+    sending = true;
+    try {
+      await saveAllWaiting();
+    } finally {
+      sending = false;
+    }
+  }
+
+  function discard(partId: string, title: string) {
+    if (!confirm(`Delete your unsaved notes on "${title}"? They can't be brought back.`)) return;
+    forgetPart(partId);
+    refreshWaiting();
+  }
 
   async function create(event: SubmitEvent) {
     event.preventDefault();
@@ -75,6 +101,35 @@
     </button>
   </form>
   {#if createError}<p class="text-sm text-clef-claret">{createError}</p>{/if}
+
+  {#if notesWaiting.length}
+    <div class="space-y-2 rounded border border-clef-gold/40 px-4 py-3" data-testid="notes-waiting">
+      <div class="flex items-center gap-3">
+        <p class="flex-1 text-sm text-clef-ivory">
+          Notes on {notesWaiting.length === 1 ? 'one piece are' : `${notesWaiting.length} pieces are`} kept on this device, waiting to be saved
+        </p>
+        <button type="button" onclick={sendNow} disabled={sending} class="shrink-0 px-3 py-1.5 rounded border border-clef-graphite-500 text-sm hover:border-clef-claret disabled:opacity-50">
+          {sending ? 'Saving…' : 'Save now'}
+        </button>
+      </div>
+      <ul class="space-y-1 text-sm text-clef-stone-300">
+        {#each notesWaiting as note (note.partId)}
+          <li class="flex items-center gap-2">
+            <span class="min-w-0 flex-1 truncate">{note.title}</span>
+            {#if note.refused}
+              <span class="text-xs text-clef-claret">The server won't take these: the piece may be gone or no longer shared.</span>
+              <button type="button" onclick={() => discard(note.partId, note.title)} class="text-xs text-clef-stone-300 hover:text-clef-claret">Delete</button>
+            {/if}
+          </li>
+        {/each}
+      </ul>
+      <p class="text-xs text-clef-stone-300/70">
+        {waiting.signIn
+          ? "You've been signed out on the server: reload OpenClef and sign in to save them."
+          : "They're saved by themselves once the server can be reached."}
+      </p>
+    </div>
+  {/if}
 
   {#if loadError}
     <p class="text-sm text-clef-claret">{loadError}</p>
