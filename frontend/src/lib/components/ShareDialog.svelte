@@ -270,7 +270,7 @@
         {#if isOwner && kind === 'setlist'}
           <select bind:value={permission} aria-label="What they can do" class="rounded border border-clef-graphite-500 bg-clef-graphite-700 px-2">
             <option value="view">Can view</option>
-            <option value="contribute">Can add pieces</option>
+            <option value="contribute">Can edit</option>
           </select>
         {/if}
       </div>
@@ -334,7 +334,7 @@
                       class="rounded border border-clef-graphite-500 bg-clef-graphite-700 px-1 py-0.5 text-xs"
                     >
                       <option value="view">Can view</option>
-                      <option value="contribute">Can add pieces</option>
+                      <option value="contribute">Can edit</option>
                     </select>
                   {/if}
                   <button type="button" disabled={busy} onclick={() => approve(request)} class="rounded bg-clef-claret px-2.5 py-1 text-xs font-medium text-clef-ivory">Approve</button>
@@ -379,7 +379,7 @@
                     class="rounded border border-clef-graphite-500 bg-clef-graphite-700 px-1 py-0.5 text-xs"
                   >
                     <option value="view">Can view</option>
-                    <option value="contribute">Can add pieces</option>
+                    <option value="contribute">Can edit</option>
                   </select>
                   <button type="button" disabled={busy} onclick={() => removeSetlistShare(share)} class="text-xs text-clef-stone-300 hover:text-clef-claret">Remove</button>
                 </span>

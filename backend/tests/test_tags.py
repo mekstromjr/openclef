@@ -9,17 +9,17 @@ from sqlalchemy import select
 
 from openclef.auth.hashing import hash_password
 from openclef.models.library import ArrangementTag, Tag
+from openclef.models.enums import UserRole
 from openclef.models.user import User
 from openclef.services.tags import normalize_tags
 from tests.pdf_fixtures import make_pdf
-from tests.sharing import share_library
 
 PASSWORD = "hunter2hunter2"
 
 
-async def _user(kit, username) -> User:
+async def _user(kit, username, role=UserRole.USER) -> User:
     async with kit.sessionmaker() as s:
-        user = User(username=username, password_hash=hash_password(PASSWORD))
+        user = User(username=username, password_hash=hash_password(PASSWORD), role=role)
         s.add(user)
         await s.commit()
         return user
@@ -94,8 +94,8 @@ async def test_a_tag_that_stays_keeps_who_added_it(app_kit):
     owner = await _user(app_kit, "owner")
     await _login(app_kit, "owner")
     piece = await _upload(app_kit, "Shared", tags=["Hymns"])
-    partner = await _user(app_kit, "partner")
-    await share_library(app_kit, owner.id, partner.id)
+    # An admin is the only other person who may edit someone's piece.
+    admin = await _user(app_kit, "partner", role=UserRole.ADMIN)
     await _login(app_kit, "partner")
     assert (await _patch(app_kit, piece, tags=["Hymns", "Choral"])).status_code == 200
 
@@ -109,7 +109,7 @@ async def test_a_tag_that_stays_keeps_who_added_it(app_kit):
                 )
             ).all()
         )
-    assert rows == {"Hymns": owner.id, "Choral": partner.id}
+    assert rows == {"Hymns": owner.id, "Choral": admin.id}
 
 
 async def test_bad_tags_are_refused(app_kit):

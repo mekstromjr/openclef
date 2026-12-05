@@ -33,7 +33,7 @@ group('describe', () => {
   it('describes setlist access', () => {
     const setlist = { setlist: { id: 's1', name: 'Recital' } };
     expect(describe(n({ kind: 'setlist_shared', ...setlist, data: { permission: 'contribute' } })).text).toBe(
-      'alex shared the setlist “Recital” with you (you can add pieces)'
+      'alex shared the setlist “Recital” with you (you can edit it)'
     );
     expect(describe(n({ kind: 'setlist_shared', ...setlist, group: { id: 'g', name: 'Band' }, data: { permission: 'view' } })).text).toBe(
       'alex shared the setlist “Recital” with Band'

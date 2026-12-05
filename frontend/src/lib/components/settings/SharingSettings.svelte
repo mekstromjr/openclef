@@ -66,7 +66,7 @@
   <div>
     <h2 id="sharing-heading" class="text-sm font-medium text-clef-ivory">Sharing</h2>
     <p class="text-xs text-clef-stone-300/70 mt-1">
-      Sharing your library lets someone see and edit all your music. It's one way: you
+      Sharing your library lets someone see and play all your music. It's one way: you
       don't see theirs unless they share with you, and they can't pass yours on.
     </p>
   </div>

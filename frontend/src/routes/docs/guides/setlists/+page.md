@@ -16,7 +16,7 @@ A setlist is yours: you see it, and so does anyone you [share your library](/doc
 Open the setlist and choose **Share** at the top. Pick a person, or a group you're in, and what they can do:
 
 - **Can view**: they see the setlist and play it.
-- **Can add pieces**: they can also add their own pieces and reorder it. They can remove only the pieces they added.
+- **Can edit**: they can also add their own pieces and reorder it. They can remove only the pieces they added.
 
 Anyone who can see the setlist can ask you to share it with someone else; the request shows in your **Share** dialog. See [Sharing](/docs/guides/sharing#the-share-button).
 

@@ -366,8 +366,10 @@ async def add_part(
     instrument: Annotated[str | None, Form()] = None,
 ) -> PartRead:
     """Add another Part (e.g. the cello part) to an existing Arrangement.
-    Anyone who can see the piece may: adding a part is editing, not deleting."""
-    await _load_arrangement(db, arrangement_id, user)
+    The piece's owner (or an admin) only: sharing gives view access."""
+    arrangement = await _load_arrangement(db, arrangement_id, user)
+    if not can_manage(arrangement.owner_id, user):
+        raise HTTPException(status_code=403, detail="not_arrangement_owner")
     checked = await _checked(file)
 
     part_id = uuid.uuid4()
@@ -524,10 +526,12 @@ async def get_arrangement(
 async def update_arrangement(
     arrangement_id: uuid.UUID, payload: ArrangementUpdate, user: CurrentUser, db: DbSession
 ) -> ArrangementDetail:
-    """Edit metadata. Anyone who can see the piece may: fixing a typo
-    shouldn't need the owner. Edited fields are marked as user-set so later
-    enrichment never overwrites them."""
+    """Edit metadata and tags. The piece's owner (or an admin) only: whoever
+    it's shared with can view it, not change it. Edited fields are marked as
+    user-set so later enrichment never overwrites them."""
     arrangement = await _load_arrangement(db, arrangement_id, user)
+    if not can_manage(arrangement.owner_id, user):
+        raise HTTPException(status_code=403, detail="not_arrangement_owner")
     changes = payload.model_dump(exclude_unset=True)
     if "title" in changes and not changes["title"]:
         raise HTTPException(status_code=422, detail="title_required")

@@ -67,14 +67,20 @@ async def test_detail_unknown_is_404(app_kit):
     assert r.status_code == 404
 
 
-async def test_a_partner_can_edit_and_edits_are_marked_user(app_kit):
+async def test_only_the_owner_edits_and_edits_are_marked_user(app_kit):
     owner = await _user(app_kit, "uploader")
     await _login(app_kit, "uploader")
     arrangement_id = (await _upload(app_kit))["arrangement"]["id"]
     relative = await _user(app_kit, "relative")
     await share_library(app_kit, owner.id, relative.id)
-    await _login(app_kit, "relative")
 
+    # Someone it's shared with can view it, not change it.
+    await _login(app_kit, "relative")
+    refused = await app_kit.client.patch(f"/api/v1/arrangements/{arrangement_id}", json={"title": "Mine now"})
+    assert refused.status_code == 403
+    assert refused.json()["detail"] == "not_arrangement_owner"
+
+    await _login(app_kit, "uploader")
     r = await app_kit.client.patch(
         f"/api/v1/arrangements/{arrangement_id}",
         json={"title": "Piano Trio No. 1", "key_signature": "Gb major", "difficulty": 4},
