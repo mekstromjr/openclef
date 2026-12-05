@@ -28,10 +28,8 @@ from openclef.models.user import User, UserSettings
 from openclef.routers._deps import get_storage
 from openclef.schemas import (
     DeletionCounts,
-    DeletionPiece,
     DeletionPlan,
     DeletionSetlist,
-    DeletionSetlistRef,
     DeletionGroup,
     Person,
     UserDeletion,
@@ -160,30 +158,7 @@ async def get_deletion_plan(
 
     return DeletionPlan(
         user=Person(id=user.id, username=user.username),
-        partners=[person(pid) for pid in plan.partners],
-        arrangements=[
-            DeletionPiece(
-                id=p.id,
-                title=p.title,
-                seen_by=p.seen_by,
-                suggested_owner=person(p.default_owner),
-                setlists=[
-                    DeletionSetlistRef(
-                        id=s.id,
-                        name=s.name,
-                        owner=None if s.owner_id == user.id else person(s.owner_id),
-                        holders=sorted(s.holders),
-                    )
-                    for s in p.setlists
-                ],
-                follows_setlist=p.follows_setlist,
-            )
-            for p in plan.pieces
-        ],
-        setlists=[
-            DeletionSetlist(id=s.id, name=s.name, seen_by=s.seen_by, suggested_owner=person(s.default_owner))
-            for s in plan.setlists
-        ],
+        setlists=[DeletionSetlist(id=s.id, name=s.name, suggested_owner=person(s.default_owner)) for s in plan.setlists],
         groups=[
             DeletionGroup(
                 id=g.id,
@@ -193,11 +168,8 @@ async def get_deletion_plan(
             )
             for g in plan.groups
         ],
-        deleted=DeletionCounts(
-            arrangements=len(plan.private_pieces),
-            setlists=len(plan.private_setlists),
-            groups=plan.private_groups,
-        ),
+        deleted=DeletionCounts(setlists=len(plan.private_setlists), groups=plan.private_groups),
+        pieces_kept=plan.pieces_kept,
     )
 
 
@@ -209,9 +181,10 @@ async def delete_user(
     storage: Annotated[Storage, Depends(get_storage)],
     body: Annotated[UserDeletion | None, Body()] = None,
 ):
-    """Delete an account (openclef#65). What someone else can see goes to
-    the owner picked for it in the deletion plan, or its suggested owner;
-    the rest is deleted, files included, after the commit."""
+    """Delete an account (openclef#65, #85). Its pieces stay in the shared
+    library. Setlists and groups someone else holds go to the owner picked
+    in the deletion plan, or the suggested one; the rest are deleted.
+    `arrangements` in the body is ignored."""
     user = await _deletable(db, user_id, admin)
     body = body or UserDeletion()
     try:
@@ -220,7 +193,6 @@ async def delete_user(
             user,
             admin,
             tombstone_name=TOMBSTONE_USERNAME,
-            arrangements=body.arrangements,
             setlists=body.setlists,
             groups=body.groups,
         )

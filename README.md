@@ -9,9 +9,8 @@ OpenClef is the shared shelf that feeds whatever you perform from. Each person k
 library and shares it with the household, so nobody has to email PDFs around before a rehearsal.
 
 **Status:** early and in active development. Accounts (password and optional OIDC), PDF upload,
-search, the library, the page viewer and setlists work end to end. You can share your library
-with another person (one way, like Immich's partner sharing) or share chosen pieces with a
-group, and share setlists that pass on only what each contributor owns. Annotations have a database table but no API or UI yet.
+search, one shared library for everyone on the server, the page viewer, notes on scores and
+setlists work end to end. Setlists are personal and can be shared with people or groups.
 
 Developed on a self-hosted GitLab; this GitHub repository is a read-only mirror. Issues and pull
 requests are not accepted here.
@@ -139,9 +138,9 @@ scripts/    demo-library seeding
 ## Roadmap
 
 - **Phase 1, Library:** upload, parts, search, viewer, accounts and SSO.
-- **Sharing:** personal libraries shared with partners (one-way, like Immich's partner
-  sharing), groups, shared setlists that pass on what each contributor owns, and account
-  deletion from Settings that hands on what other people use, with a new owner picked for each.
+- **Sharing:** one library shared by everyone on the server, setlists shared with people or
+  groups (view or edit), and account deletion from Settings that keeps the library and hands on
+  shared setlists and groups.
 - **Phase 2, Performance** (in progress): setlists, an offline performance mode (prepare a
   setlist on the device, then play it fullscreen with no network and the screen kept on),
   Bluetooth page-turn pedals, pencil notes over scores (private, or for everyone who plays

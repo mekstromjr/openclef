@@ -48,7 +48,7 @@ Pencil mode belongs to the device and stays after signing out. Turn it on or off
 Each page has two layers of your notes. Choose which one you're writing on in the toolbar:
 
 - **Only me**: private notes. Nobody else sees them, an admin included.
-- **Everyone**: notes for everyone who can open the piece, such as the bowings for a section. They show on top of the score for each of them, and they can't change them.
+- **Everyone**: notes for everyone on the server (the library is shared), such as the bowings for a section. They show on top of the score for each of them, and they can't change them.
 
 Everyone else's notes show for you the same way. Notes for everyone show only while their writer can still open the piece: if it stops being shared with them, their notes stop showing too. Deleting an account deletes its notes.
 
@@ -62,7 +62,7 @@ When you [prepare a setlist](/docs/guides/setlists#performing-without-a-network)
 
 You can write on them offline too, or when the server stops answering. The toolbar then says **Saved on this device**: your notes wait on the device, even if you close OpenClef, and are saved by themselves once the server answers again (when the network comes back, or when you come back to OpenClef). If someone changed the same page on another device meanwhile, both sets of notes are kept, as below.
 
-While any are waiting, the [Setlists](/setlists) page lists the pieces, with **Save now** to try at once. Notes the server won't take, because the piece was deleted or is no longer shared with you, stay listed with **Delete**.
+While any are waiting, the [Setlists](/setlists) page lists the pieces, with **Save now** to try at once. Notes the server won't take, because the piece was deleted, stay listed with **Delete**.
 
 **Log out** deletes notes that are still waiting, with everything else saved on the device, so it asks first. If you've been signed out on the server, reload OpenClef and sign in again: the notes are kept and saved then.
 

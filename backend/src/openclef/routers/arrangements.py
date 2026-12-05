@@ -16,7 +16,6 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Respon
 from pydantic import ValidationError
 from sqlalchemy import and_, func, select
 from sqlalchemy import delete as sql_delete
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
@@ -27,33 +26,26 @@ from openclef.models.enrichment import EnrichmentJob
 from openclef.models.enums import EnrichmentJobStatus, KeySignature, PartType, Period
 from openclef.models.library import Arrangement, ArrangementTag, Part, Tag
 from openclef.models.setlist import Setlist, SetlistItem
-from openclef.models.sharing import ArrangementShare, ArrangementUserShare, Group, GroupMember
 from openclef.models.user import User, UserSettings
 from openclef.routers._deps import get_storage
 from openclef.schemas import (
     ArrangementDetail,
     ArrangementList,
     ArrangementRead,
-    ArrangementSharesUpdate,
     ArrangementSummary,
-    AccessInfo,
     ArrangementUpdate,
     ArrangementUploadMetadata,
     FacetCount,
     FacetMatch,
-    GroupRef,
     PartRead,
-    Person,
     SetlistRef,
     UploadResponse,
 )
-from openclef.services.access import can_manage, in_library, visible_arrangements, visible_setlists
+from openclef.services.access import can_delete_piece, visible_arrangements, visible_setlists
 from openclef.services.library_search import FACETS, LibraryFilters, facet_queries, facet_query, order_by
 from openclef.services.pdf_meta import InvalidPdfError
 from openclef.services.setlist_entries import mark_entries_deleted
-from openclef.services.notifications import NotificationKind, group_members, notify
-from openclef.services.access_reasons import piece_access
-from openclef.services.share_ops import real_people, share_piece_with
+from openclef.services.notifications import NotificationKind, notify
 from openclef.services.tags import set_tags, tag_suggestions
 from openclef.services.uploads import (
     CheckedUpload,
@@ -146,19 +138,18 @@ def library_filters(
     difficulty: Annotated[int | None, Query(ge=1, le=5)] = None,
     tag: Annotated[list[str], Query()] = [],  # noqa: B006
     scope: Literal["all", "mine"] = "all",
-    shared_by: uuid.UUID | None = None,
-    group: uuid.UUID | None = None,
 ) -> LibraryFilters:
     """The library's search and filters, shared by the listing and the
     filter search. Repeated `instrument` and `tag` mean "has all of these",
     repeated `composer` "by any of these".
 
-    `scope=mine` lists only the viewer's own pieces; `shared_by` lists what
-    one partner shares with them, even with "Show in my library" off;
-    `group` lists what is shared with one group the viewer is in.
-    Facets follow the same listing rule (services.access.in_library)."""
+    The library is shared (openclef#85): everyone sees every piece.
+    `scope=mine` lists only the pieces the viewer added ("Added by me")."""
+    visible = visible_arrangements(user)
+    if scope == "mine":
+        visible = and_(visible, Arrangement.added_by == user.id)
     return LibraryFilters(
-        visible=in_library(user, scope=scope, shared_by=shared_by, group=group),
+        visible=visible,
         q=q, instrument=instrument, composer=composer, key=key,
         period=period, difficulty=difficulty, tag=tag,
     )
@@ -182,7 +173,7 @@ async def list_arrangements(
     rows = (
         await db.execute(
             select(Arrangement, User.username)
-            .join(User, User.id == Arrangement.owner_id)
+            .outerjoin(User, User.id == Arrangement.added_by)
             .where(where)
             .order_by(*order_by(filters, sort))
             .limit(page_size)
@@ -201,7 +192,7 @@ async def list_arrangements(
             parts_by_arrangement.setdefault(arrangement_id, []).append((part_id, thumb))
 
     items = []
-    for row, owner_username in rows:
+    for row, added_by_username in rows:
         parts = parts_by_arrangement.get(row.id, [])
         cover = parts[0] if parts else None
         items.append(
@@ -213,7 +204,7 @@ async def list_arrangements(
                 part_count=len(parts),
                 cover_part_id=cover[0] if cover else None,
                 cover_thumbnail_ready=bool(cover and cover[1]),
-                owner_id=row.owner_id, owner_username=owner_username,
+                added_by=row.added_by, added_by_username=added_by_username,
             )
         )
 
@@ -306,7 +297,7 @@ async def upload_arrangement(
 
     arrangement = Arrangement(
         id=arrangement_id,
-        owner_id=user.id,
+        added_by=user.id,
         source_metadata_jsonb={"pdf_info": checked.pdf.raw} if checked.pdf.raw else None,
         field_origins_jsonb=origins,
         **fields,
@@ -366,10 +357,8 @@ async def add_part(
     instrument: Annotated[str | None, Form()] = None,
 ) -> PartRead:
     """Add another Part (e.g. the cello part) to an existing Arrangement.
-    The piece's owner only: sharing gives view access."""
-    arrangement = await _load_arrangement(db, arrangement_id, user)
-    if not can_manage(arrangement.owner_id, user):
-        raise HTTPException(status_code=403, detail="not_arrangement_owner")
+    Any member may: the library is shared (openclef#85)."""
+    await _load_arrangement(db, arrangement_id, user)
     checked = await _checked(file)
 
     part_id = uuid.uuid4()
@@ -406,10 +395,10 @@ async def delete_part(
     db: DbSession,
     storage: StorageDep,
 ) -> Response:
-    """Remove a Part and its files. Deleting is for the piece's owner,
-    whoever uploaded the part (openclef#60).
-    The row goes first; a failed blob delete only leaves an orphan."""
-    arrangement = await _load_arrangement(db, arrangement_id, user)
+    """Remove a Part and its files. Any member may, as with adding one
+    (openclef#85). The row goes first; a failed blob delete only leaves an
+    orphan."""
+    await _load_arrangement(db, arrangement_id, user)
     part = (
         await db.execute(
             select(Part).where(Part.id == part_id, Part.arrangement_id == arrangement_id)
@@ -417,8 +406,6 @@ async def delete_part(
     ).scalar_one_or_none()
     if part is None:
         raise HTTPException(status_code=404, detail="part_not_found")
-    if not can_manage(arrangement.owner_id, user):
-        raise HTTPException(status_code=403, detail="not_arrangement_owner")
     keys = (part.storage_key, part.thumbnail_storage_key or thumbnail_key(part_id))
     await db.delete(part)
     await db.commit()
@@ -465,53 +452,26 @@ async def _detail(db: AsyncSession, arrangement: Arrangement, user: User) -> Arr
             .order_by(Setlist.name, Setlist.id)
         )
     ).all()
-    # Only someone who can delete needs the hidden count (to explain a
-    # refused delete). Anyone else would learn about others' private setlists.
+    # Only someone who can delete needs the hidden count (for the delete
+    # confirmation). Anyone else would learn about others' private setlists.
     hidden_setlist_count = 0
-    if can_manage(arrangement.owner_id, user):
+    if can_delete_piece(user):
         holding_total = (
             await db.execute(select(func.count()).select_from(Setlist).where(holding))
         ).scalar_one()
         hidden_setlist_count = holding_total - len(setlists)
-    owner_username = (
-        await db.execute(select(User.username).where(User.id == arrangement.owner_id))
-    ).scalar_one_or_none()
-    # Owner only: anyone else outside a group mustn't learn it exists.
-    groups: list[GroupRef] = []
-    if arrangement.owner_id == user.id:
-        groups = [
-            GroupRef(id=group_id, name=name)
-            for group_id, name in (
-                await db.execute(
-                    select(Group.id, Group.name)
-                    .join(ArrangementShare, ArrangementShare.group_id == Group.id)
-                    .where(ArrangementShare.arrangement_id == arrangement.id)
-                    .order_by(Group.name, Group.id)
-                )
-            ).all()
-        ]
-    people: list[Person] = []
-    if arrangement.owner_id == user.id:
-        people = [
-            Person(id=person_id, username=username)
-            for person_id, username in (
-                await db.execute(
-                    select(User.id, User.username)
-                    .join(ArrangementUserShare, ArrangementUserShare.user_id == User.id)
-                    .where(ArrangementUserShare.arrangement_id == arrangement.id)
-                    .order_by(User.username, User.id)
-                )
-            ).all()
-        ]
+    added_by_username = (
+        (await db.execute(select(User.username).where(User.id == arrangement.added_by))).scalar_one_or_none()
+        if arrangement.added_by
+        else None
+    )
     return ArrangementDetail(
         **ArrangementRead.model_validate(arrangement).model_dump(),
         parts=[PartRead.model_validate(part) for part in parts],
         tags=list(tags),
         setlists=[SetlistRef(id=setlist_id, name=name) for setlist_id, name in setlists],
         hidden_setlist_count=hidden_setlist_count,
-        owner_username=owner_username,
-        groups=groups,
-        people=people,
+        added_by_username=added_by_username,
     )
 
 
@@ -526,12 +486,10 @@ async def get_arrangement(
 async def update_arrangement(
     arrangement_id: uuid.UUID, payload: ArrangementUpdate, user: CurrentUser, db: DbSession
 ) -> ArrangementDetail:
-    """Edit metadata and tags. The piece's owner only: whoever
-    it's shared with can view it, not change it. Edited fields are marked as
-    user-set so later enrichment never overwrites them."""
+    """Edit metadata and tags. Any member may: the library is shared
+    (openclef#85). Edited fields are marked as user-set so later enrichment
+    never overwrites them."""
     arrangement = await _load_arrangement(db, arrangement_id, user)
-    if not can_manage(arrangement.owner_id, user):
-        raise HTTPException(status_code=403, detail="not_arrangement_owner")
     changes = payload.model_dump(exclude_unset=True)
     if "title" in changes and not changes["title"]:
         raise HTTPException(status_code=422, detail="title_required")
@@ -551,130 +509,39 @@ async def update_arrangement(
     return await _detail(db, arrangement, user)
 
 
-@router.put("/{arrangement_id}/shares", response_model=ArrangementDetail)
-async def set_shares(
-    arrangement_id: uuid.UUID, body: ArrangementSharesUpdate, user: CurrentUser, db: DbSession
-) -> ArrangementDetail:
-    """Set which groups the piece is shared with (the whole set; [] unshares).
-
-    Only its owner may, and only into groups they belong to. No admin
-    override: that covers opening pieces, not handing them out (openclef#63).
-    A group the owner isn't in is reported as not found."""
-    arrangement = await _load_arrangement(db, arrangement_id, user)
-    if arrangement.owner_id != user.id:
-        raise HTTPException(status_code=403, detail="not_arrangement_owner")
-    wanted = set(body.group_ids)
-    mine = set(
-        (
-            await db.execute(
-                select(GroupMember.group_id)
-                .where(GroupMember.user_id == user.id, GroupMember.group_id.in_(wanted))
-                # Holds off a concurrent removal from the group until this
-                # save lands, so that removal's share cleanup sees it.
-                .with_for_update()
-            )
-        ).scalars()
-    )
-    if wanted - mine:
-        raise HTTPException(status_code=422, detail="group_not_found")
-    current = set(
-        (
-            await db.execute(
-                select(ArrangementShare.group_id).where(ArrangementShare.arrangement_id == arrangement.id)
-            )
-        ).scalars()
-    )
-    changed = wanted ^ current
-    names = (
-        dict((await db.execute(select(Group.id, Group.name).where(Group.id.in_(changed)))).all()) if changed else {}
-    )
-    for group_id in sorted(changed):
-        notify(
-            db, await group_members(db, group_id),
-            NotificationKind.PIECE_SHARED if group_id in wanted else NotificationKind.PIECE_UNSHARED,
-            actor=user, arrangement=(arrangement.id, arrangement.title), group=(group_id, names.get(group_id, "")),
-        )
-    await db.execute(sql_delete(ArrangementShare).where(ArrangementShare.arrangement_id == arrangement.id))
-    db.add_all([ArrangementShare(arrangement_id=arrangement.id, group_id=group_id) for group_id in wanted])
-    if body.user_ids is not None:
-        await _set_people(db, arrangement, set(body.user_ids), user)
-    try:
-        await db.commit()
-    except IntegrityError:
-        # Another save of this piece's shares, or a group deleted meanwhile.
-        raise HTTPException(status_code=409, detail="shares_changed") from None
-    return await _detail(db, arrangement, user)
-
-
 async def _notify_setlist_owners(
     db: AsyncSession, arrangement: Arrangement, user: User, setlist_ids: set[uuid.UUID]
 ) -> None:
-    """Tell the owners of setlists holding a piece being deleted, if they
-    can see the piece (anyone else only ever saw an unavailable entry)."""
+    """Tell the owners of setlists holding a piece being deleted."""
     if not setlist_ids:
         return
     rows = (
         await db.execute(
-            select(Setlist.id, Setlist.name, User)
-            .join(User, User.id == Setlist.owner_id)
+            select(Setlist.id, Setlist.name, Setlist.owner_id)
             .where(Setlist.id.in_(setlist_ids), Setlist.owner_id != user.id)
             .order_by(Setlist.id)
         )
     ).all()
-    for setlist_id, name, owner in rows:
-        sees = (
-            await db.execute(
-                select(Arrangement.id).where(Arrangement.id == arrangement.id, visible_arrangements(owner))
-            )
-        ).first()
-        if sees:
-            notify(
-                db, [owner.id], NotificationKind.SETLIST_PIECE_DELETED,
-                actor=user, arrangement=(arrangement.id, arrangement.title), setlist=(setlist_id, name),
-            )
-
-
-async def _set_people(db: AsyncSession, arrangement: Arrangement, wanted: set[uuid.UUID], user: User) -> None:
-    """Make the people a piece is shared with exactly `wanted`."""
-    await real_people(db, wanted, arrangement.owner_id)
-    current = set(
-        (
-            await db.execute(
-                select(ArrangementUserShare.user_id).where(ArrangementUserShare.arrangement_id == arrangement.id)
-            )
-        ).scalars()
-    )
-    gone = current - wanted
-    if gone:
-        await db.execute(
-            sql_delete(ArrangementUserShare).where(
-                ArrangementUserShare.arrangement_id == arrangement.id, ArrangementUserShare.user_id.in_(gone)
-            )
+    for setlist_id, name, owner_id in rows:
+        notify(
+            db, [owner_id], NotificationKind.SETLIST_PIECE_DELETED,
+            actor=user, arrangement=(arrangement.id, arrangement.title), setlist=(setlist_id, name),
         )
-        notify(db, sorted(gone), NotificationKind.PIECE_UNSHARED, actor=user, arrangement=(arrangement.id, arrangement.title))
-    for person in sorted(wanted - current):
-        await share_piece_with(db, arrangement, person, user)
-
-
-@router.get("/{arrangement_id}/access", response_model=AccessInfo)
-async def get_access(arrangement_id: uuid.UUID, user: CurrentUser, db: DbSession) -> AccessInfo:
-    """How the viewer has access: who owns it and the viewer's own routes
-    to it (openclef#84). Never who else has access."""
-    return await piece_access(db, await _load_arrangement(db, arrangement_id, user), user)
 
 
 @router.delete("/{arrangement_id}", status_code=204)
 async def delete_arrangement(
     arrangement_id: uuid.UUID, user: CurrentUser, db: DbSession, storage: StorageDep
 ) -> Response:
-    """Delete a piece, all its parts and their files. Allowed for its owner
-    only. Rows go first; a failed blob delete only orphans.
+    """Delete a piece, all its parts and their files. Admins only: it's gone
+    for everyone (openclef#85). Rows go first; a failed blob delete only
+    orphans.
 
     Setlist entries for the piece stay, marked deleted with the title it had
     (openclef#64)."""
     arrangement = await _load_arrangement(db, arrangement_id, user)
-    if not can_manage(arrangement.owner_id, user):
-        raise HTTPException(status_code=403, detail="not_arrangement_owner")
+    if not can_delete_piece(user):
+        raise HTTPException(status_code=403, detail="admins_only")
     # Locks in the order saves and appends take them, setlist then piece, so
     # a delete racing a save waits instead of deadlocking. First the setlists
     # holding the piece (by id, so two deletes agree on the order).

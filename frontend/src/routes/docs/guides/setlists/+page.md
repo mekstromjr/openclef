@@ -9,26 +9,16 @@ A setlist is a running order: the pieces for one rehearsal, service or recital, 
 
 ## Who can see and change a setlist
 
-A setlist is yours: you see it, and so does anyone you [share your library](/docs/guides/sharing) with. Only the person who created a setlist can rename it or delete it. Being an admin doesn't change that: admins manage accounts, not other people's music.
+A setlist is yours: nobody else sees it until you share it. Only the person who created a setlist can rename it, delete it or share it. Being an admin doesn't change that.
 
 ## Sharing a setlist
 
 Open the setlist and choose **Share** at the top. Pick a person, or a group you're in, and what they can do:
 
 - **Can view**: they see the setlist and play it.
-- **Can edit**: they can also add their own pieces and reorder it. They can remove only the pieces they added.
+- **Can edit**: they can also add pieces and reorder it. They can remove only the pieces they added.
 
-Anyone who can see the setlist can ask you to share it with someone else; the request shows in your **Share** dialog. See [Sharing](/docs/guides/sharing#the-share-button).
-
-A shared setlist works like a shared folder: **everyone who sees it gets the pieces on it that whoever added them owns**. A piece someone shared with you doesn't pass on to your setlist's audience by itself. So, on a shared setlist:
-
-- you can add any piece you can open, yours or not. When it isn't yours, the add dialog says that people the setlist is shared with won't have access to it until its owner shares it with them;
-- if the setlist already holds pieces you don't own, sharing it first lists them and asks you to choose **Share anyway**;
-- anyone who sees "a piece that isn't shared with you" on the setlist can choose **Request access**. The piece's owner gets a notification and approves or declines in its **Share** dialog. The request doesn't tell you whose piece it is.
-
-If someone who could add pieces loses the setlist (you stop sharing with them, or they leave the group you shared it through), the pieces they added stop reaching anyone else. You see those entries as "*Title* is no longer shared with you by *name*" and can remove them.
-
-Only the owner shares a setlist (others can ask). Being someone's partner lets you see their setlists, not add to them.
+Everyone it's shared with can play every piece on it: the library is shared. Anyone who can see the setlist can ask you to share it with someone else; the request shows in your **Share** dialog. See [Library and sharing](/docs/guides/sharing#sharing-a-setlist).
 
 ## Making a setlist
 

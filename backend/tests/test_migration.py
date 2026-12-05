@@ -72,7 +72,7 @@ def test_upgrade_then_downgrade_is_clean(fresh_database_url):
 
     eng = create_engine(sync_url)
     with eng.connect() as conn:
-        # 19 tables expected (excluding alembic_version)
+        # 16 tables expected (excluding alembic_version)
         rows = conn.execute(
             text(
                 "SELECT tablename FROM pg_tables "
@@ -83,15 +83,12 @@ def test_upgrade_then_downgrade_is_clean(fresh_database_url):
         assert sorted(rows) == [
             "annotation_revisions",
             "annotations",
-            "arrangement_shares",
             "arrangement_tags",
-            "arrangement_user_shares",
             "arrangements",
             "enrichment_jobs",
             "group_members",
             "groups",
             "notifications",
-            "partnerships",
             "parts",
             "setlist_items",
             "setlist_shares",
@@ -161,7 +158,8 @@ def test_sharing_migration_keeps_existing_rows(fresh_database_url):
 
     command.upgrade(cfg, "head")
     with eng.connect() as conn:
-        assert conn.execute(text("SELECT owner_id FROM arrangements")).scalar_one() == user_id
+        # 0010 renames it again: who added it, for reference (openclef#85).
+        assert conn.execute(text("SELECT added_by FROM arrangements")).scalar_one() == user_id
         assert conn.execute(text("SELECT added_by FROM setlist_items")).scalar_one() == user_id
 
     command.downgrade(cfg, "0003_complete_key_signatures")
@@ -219,5 +217,51 @@ def test_entry_ids_migration_backfills_and_downgrades(fresh_database_url):
     with eng.connect() as conn:
         positions = conn.execute(text("SELECT position FROM setlist_items ORDER BY position")).scalars().all()
         assert positions == [0, 1]
+    command.downgrade(cfg, "base")
+    eng.dispose()
+
+
+def test_one_library_migration_keeps_pieces_when_their_adder_goes(fresh_database_url):
+    """0010: the piece's owner becomes who added it, and deleting that
+    account clears it instead of being refused. Going back gives such rows
+    the oldest account."""
+    cfg = Config(str(_ALEMBIC_INI))
+    cfg.set_main_option("sqlalchemy.url", fresh_database_url)
+    command.upgrade(cfg, "0009_share_people_requests")
+
+    eng = create_engine(fresh_database_url)
+    keeper, leaver, arrangement_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    with eng.begin() as conn:
+        conn.execute(
+            text("INSERT INTO users (id, username, role, created_at) VALUES (:id, 'keeper', 'user', now() - interval '1 day')"),
+            {"id": keeper},
+        )
+        conn.execute(text("INSERT INTO users (id, username, role) VALUES (:id, 'leaver', 'user')"), {"id": leaver})
+        conn.execute(
+            text("INSERT INTO arrangements (id, title, owner_id) VALUES (:id, 'Trio', :owner)"),
+            {"id": arrangement_id, "owner": leaver},
+        )
+        conn.execute(
+            text(
+                "INSERT INTO parts (id, arrangement_id, part_type, label, page_count, file_size_bytes, "
+                "storage_key, uploaded_by) VALUES (:id, :a, 'Full Score', 'Full Score', 1, 1, 'k', :u)"
+            ),
+            {"id": uuid.uuid4(), "a": arrangement_id, "u": leaver},
+        )
+        conn.execute(text("INSERT INTO partnerships (sharer_id, partner_id) VALUES (:a, :b)"), {"a": leaver, "b": keeper})
+
+    command.upgrade(cfg, "head")
+    with eng.begin() as conn:
+        assert conn.execute(text("SELECT added_by FROM arrangements")).scalar_one() == leaver
+        conn.execute(text("DELETE FROM users WHERE id = :id"), {"id": leaver})
+        assert conn.execute(text("SELECT added_by FROM arrangements")).scalar_one() is None
+        assert conn.execute(text("SELECT uploaded_by FROM parts")).scalar_one() is None
+
+    command.downgrade(cfg, "0009_share_people_requests")
+    with eng.connect() as conn:
+        assert conn.execute(text("SELECT owner_id FROM arrangements")).scalar_one() == keeper
+        assert conn.execute(text("SELECT uploaded_by FROM parts")).scalar_one() == keeper
+        # The dropped table comes back empty.
+        assert conn.execute(text("SELECT count(*) FROM partnerships")).scalar_one() == 0
     command.downgrade(cfg, "base")
     eng.dispose()

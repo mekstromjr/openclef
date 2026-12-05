@@ -28,22 +28,22 @@ async def _seed_library(kit, user: User) -> dict:
     async with kit.sessionmaker() as s:
         rows = {
             "moonlight": await make_arrangement(
-                s, owner_id=user.id, title="Moonlight Sonata",
+                s, added_by=user.id, title="Moonlight Sonata",
                 composer=["Beethoven, Ludwig van"], instrumentation=["Piano"],
                 key_signature=KeySignature.C_SHARP_MINOR, period=Period.CLASSICAL, difficulty=4,
             ),
             "phantom": await make_arrangement(
-                s, owner_id=user.id, title="The Phantom of the Opera",
+                s, added_by=user.id, title="The Phantom of the Opera",
                 composer=["Lloyd Webber, Andrew"], instrumentation=["Piano", "Voice"],
                 key_signature=None, period=Period.CONTEMPORARY, difficulty=3,
             ),
             "swan": await make_arrangement(
-                s, owner_id=user.id, title="The Swan",
+                s, added_by=user.id, title="The Swan",
                 composer=["Saint-Saëns, Camille"], instrumentation=["Cello", "Piano"],
                 key_signature=None, period=Period.ROMANTIC, difficulty=3,
             ),
             "carol": await make_arrangement(
-                s, owner_id=user.id, title="Carol of the Bells",
+                s, added_by=user.id, title="Carol of the Bells",
                 composer=["Leontovych, Mykola"], arranger=["A. Arranger"],
                 instrumentation=["Violin", "Cello", "Piano"],
                 key_signature=None, period=None,
@@ -228,7 +228,7 @@ async def test_show_all_lists_a_facet_past_the_listing_cut(app_kit):
     user = await _sign_in(app_kit)
     async with app_kit.sessionmaker() as s:
         for n in range(35):
-            await make_arrangement(s, owner_id=user.id, title=f"Piece {n}", composer=[f"Composer {n:02}"])
+            await make_arrangement(s, added_by=user.id, title=f"Piece {n}", composer=[f"Composer {n:02}"])
         await s.commit()
     body = await _list(app_kit)
     assert len(body["facets"]["composer"]) == 30
@@ -236,12 +236,17 @@ async def test_show_all_lists_a_facet_past_the_listing_cut(app_kit):
     assert len(everything) == 35
 
 
-async def test_filter_search_hides_what_the_viewer_cannot_see(app_kit):
+async def test_filter_search_covers_pieces_others_added(app_kit):
+    """The library is shared (openclef#85): pieces someone else added are
+    listed, searched and counted like one's own."""
     async with app_kit.sessionmaker() as s:
-        stranger = User(username="stranger", password_hash=hash_password(PASSWORD))
-        s.add(stranger)
+        other = User(username="other", password_hash=hash_password(PASSWORD))
+        s.add(other)
         await s.flush()
-        await make_arrangement(s, owner_id=stranger.id, title="Private", composer=["Hidden, Person"])
+        await make_arrangement(s, added_by=other.id, title="Theirs", composer=["Shared, Person"])
         await s.commit()
     await _sign_in(app_kit)
-    assert await _facets(app_kit, match="hidden") == []
+    assert await _facets(app_kit, match="shared") == [("composer", "Shared, Person", 1)]
+    body = await _list(app_kit)
+    assert [item["title"] for item in body["items"]] == ["Theirs"]
+    assert body["items"][0]["added_by_username"] == "other"

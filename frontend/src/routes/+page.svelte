@@ -1,7 +1,7 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { api, type ArrangementList, type Group, type Person } from '$lib/api';
+  import { api, type ArrangementList } from '$lib/api';
   import ArrangementCard from '$lib/components/library/ArrangementCard.svelte';
   import FacetSidebar from '$lib/components/library/FacetSidebar.svelte';
   import { activeFilters, FACET_NAMES } from '$lib/library/filters';
@@ -20,41 +20,14 @@
   // bookmarked or shared and the back button undoes a filter.
   const params = $derived(page.url.searchParams);
   const pageNumber = $derived(Math.max(1, Number(params.get('page')) || 1));
-  // `shared_by` makes this one sharer's page (openclef#62): what they share
-  // with you, even when "Show in my library" is off for them. `group` is one
-  // group's page (openclef#63): what its members share into it.
-  const sharedBy = $derived(params.get('shared_by'));
-  const groupId = $derived(params.get('group'));
+  // "Added by me" (openclef#85): the library is shared; this narrows it to
+  // the pieces you added.
   const onlyMine = $derived(params.get('scope') === 'mine');
   const filtered = $derived(
     Boolean(params.get('q')) ||
       onlyMine ||
       FACET_NAMES.some((name) => params.has(name))
   );
-  // The heading's name. From /people, not /partners: someone you know only
-  // through a group shares with you too.
-  let viewName = $state<string | null>(null);
-  $effect(() => {
-    const sharer = sharedBy;
-    const group = groupId;
-    viewName = null;
-    if (group) {
-      api.get<Group[]>('/api/v1/groups').then(
-        (groups) => {
-          if (params.get('group') === group) viewName = groups.find((g) => g.id === group)?.name ?? null;
-        },
-        () => {}
-      );
-    } else if (sharer) {
-      api.get<Person[]>('/api/v1/people').then(
-        (people) => {
-          if (params.get('shared_by') === sharer)
-            viewName = people.find((p) => p.id === sharer)?.username ?? null;
-        },
-        () => {}
-      );
-    }
-  });
   const pages = $derived(result ? Math.max(1, Math.ceil(result.total / PAGE_SIZE)) : 1);
   const activeFilterCount = $derived(activeFilters(params).length);
 
@@ -109,10 +82,7 @@
 
   function clearFilters() {
     searchText = '';
-    const next = new URLSearchParams();
-    if (groupId) next.set('group', groupId);
-    else if (sharedBy) next.set('shared_by', sharedBy);
-    navigate(next);
+    navigate(new URLSearchParams());
   }
 
   function toggleOnlyMine() {
@@ -135,18 +105,6 @@
 <svelte:head><title>Library · OpenClef</title></svelte:head>
 
 <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-  {#if groupId || sharedBy}
-    <div class="flex flex-wrap items-baseline justify-between gap-2">
-      <h1 class="font-serif text-2xl">
-        {#if groupId}
-          {viewName ? `Shared with ${viewName}` : 'Shared with a group'}
-        {:else}
-          {viewName ? `Shared with you by ${viewName}` : 'Shared with you'}
-        {/if}
-      </h1>
-      <a href="/" class="text-sm text-clef-stone-300 hover:text-clef-ivory">Back to your library</a>
-    </div>
-  {/if}
   <div class="flex flex-wrap items-center gap-3">
     <input
       type="search"
@@ -156,16 +114,14 @@
       aria-label="Search the library"
       class="flex-1 min-w-[14rem] px-4 py-2 rounded-lg bg-clef-graphite-700/60 border border-clef-graphite-500 focus:border-clef-claret focus:outline-none"
     />
-    {#if !sharedBy && !groupId}
-      <button
-        type="button"
-        onclick={toggleOnlyMine}
-        aria-pressed={onlyMine}
-        class="px-3 py-2 rounded-lg border text-sm {onlyMine ? 'border-clef-claret bg-clef-graphite-700' : 'border-clef-graphite-500'}"
-      >
-        Only my music
-      </button>
-    {/if}
+    <button
+      type="button"
+      onclick={toggleOnlyMine}
+      aria-pressed={onlyMine}
+      class="px-3 py-2 rounded-lg border text-sm {onlyMine ? 'border-clef-claret bg-clef-graphite-700' : 'border-clef-graphite-500'}"
+    >
+      Added by me
+    </button>
     <div class="flex rounded-lg border border-clef-graphite-500 overflow-hidden text-sm" role="group" aria-label="Layout">
       <button type="button" onclick={() => (layout = 'grid')} aria-pressed={layout === 'grid'} class="px-3 py-2 {layout === 'grid' ? 'bg-clef-graphite-700' : ''}">Grid</button>
       <button type="button" onclick={() => (layout = 'list')} aria-pressed={layout === 'list'} class="px-3 py-2 {layout === 'list' ? 'bg-clef-graphite-700' : ''}">List</button>
@@ -181,19 +137,11 @@
 
   {#if error}
     <p class="text-clef-claret text-sm">Couldn't load the library: {error}</p>
-  {:else if result && result.total === 0 && !filtered && groupId}
-    <p class="py-16 text-center text-clef-stone-300">
-      Nothing is shared with {viewName ?? 'this group'} yet. Share a piece from its page.
-    </p>
-  {:else if result && result.total === 0 && !filtered && sharedBy}
-    <p class="py-16 text-center text-clef-stone-300">
-      {viewName ?? 'This person'} isn't sharing any music with you.
-    </p>
   {:else if result && result.total === 0 && !filtered}
     <div class="py-24 text-center space-y-4">
       <p class="text-5xl text-clef-stone-600" aria-hidden="true">𝄞</p>
-      <h1 class="text-2xl font-serif">Your library is empty</h1>
-      <p class="text-clef-stone-300/70">Add a PDF to start your library. Music others share with you appears here too.</p>
+      <h1 class="text-2xl font-serif">The library is empty</h1>
+      <p class="text-clef-stone-300/70">Add a PDF to start it. Everyone on this server shares one library.</p>
       <button type="button" onclick={() => (uploadOpen = true)} class="px-4 py-2 rounded-lg bg-clef-claret text-clef-ivory font-medium hover:bg-clef-claret/90">
         Add music
       </button>

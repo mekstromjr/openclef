@@ -2,7 +2,6 @@
   import { onMount } from 'svelte';
   import { ApiError, api, startSso, type OidcConfig, type UserSettings } from '$lib/api';
   import GroupSettings from '$lib/components/settings/GroupSettings.svelte';
-  import SharingSettings from '$lib/components/settings/SharingSettings.svelte';
   import AccountSettings from '$lib/components/settings/AccountSettings.svelte';
   import PedalSettings from '$lib/components/settings/PedalSettings.svelte';
   import PencilSettings from '$lib/components/settings/PencilSettings.svelte';
@@ -141,7 +140,6 @@
 
   <PedalSettings />
   <PencilSettings />
-  <SharingSettings />
   <GroupSettings />
   {#if authState.user?.role === 'admin'}
     <AccountSettings />

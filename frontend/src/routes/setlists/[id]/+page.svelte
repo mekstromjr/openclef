@@ -88,26 +88,9 @@
     return items.flatMap((item) => (item.available && item.arrangement_id ? [item.arrangement_id] : []));
   }
 
-  // Entries the viewer asked for access to, this visit (openclef#84 feedback).
-  let requested = $state(new Set<string>());
-
-  /** Ask the owner of a piece on this setlist the viewer can't open to share
-   * it with them. The server never says whose it is or whether it exists. */
-  async function requestAccess(entryId: string) {
-    if (!setlist) return;
-    try {
-      await api.post(`/api/v1/setlists/${setlist.id}/items/${entryId}/request-access`);
-      requested = new Set([...requested, entryId]);
-    } catch {
-      saveError = "Couldn't send the request. Try again.";
-    }
-  }
-
-  /** What an entry that can't be opened says, to someone allowed to know. */
+  /** What a deleted piece's entry says (the only entries that don't open). */
   function removedText(entry: EditableEntry): string {
-    if (entry.removed === 'deleted')
-      return entry.removed_by ? `was deleted by ${entry.removed_by}` : 'was deleted';
-    return `is no longer shared with you${entry.removed_by ? ` by ${entry.removed_by}` : ''}`;
+    return entry.removed_by ? `was deleted by ${entry.removed_by}` : 'was deleted';
   }
 
   async function loadParts(arrangementIds: string[]) {
@@ -421,20 +404,8 @@
             <div class="min-w-0 flex-1">
               {#if !entry.available}
                 <p class="line-clamp-2 break-words text-sm leading-snug text-clef-stone-300/80" data-testid="unavailable-entry">
-                  {#if entry.removed}
-                    <em class="text-clef-ivory/80">{entry.title}</em> {removedText(entry)}
-                  {:else}
-                    A piece that isn't shared with you
-                  {/if}
+                  <em class="text-clef-ivory/80">{entry.title ?? 'A piece'}</em> {removedText(entry)}
                 </p>
-                {#if entry.id && entry.removed !== 'deleted' && !authState.offline}
-                  {@const entryId = entry.id}
-                  {#if requested.has(entryId)}
-                    <p class="text-xs text-clef-stone-300/70" data-testid="access-requested">Access requested. The owner gets a notification.</p>
-                  {:else}
-                    <button type="button" onclick={() => requestAccess(entryId)} class="text-xs text-clef-claret hover:underline" data-testid="request-access">Request access</button>
-                  {/if}
-                {/if}
               {:else}
               <a href="/arrangements/{entry.arrangement_id}" class="block line-clamp-2 break-words font-medium leading-snug hover:text-clef-claret">{entry.title}</a>
               <p class="truncate text-xs text-clef-stone-300/70">{entry.composer.join(' · ')}</p>
@@ -469,7 +440,7 @@
       </ol>
     {/if}
 
-    <ShareDialog bind:open={shareOpen} kind="setlist" itemId={setlist.id} name={setlist.name} ownerId={setlist.owner_id} onChanged={refreshShared} />
+    <ShareDialog bind:open={shareOpen} setlistId={setlist.id} name={setlist.name} ownerId={setlist.owner_id} onChanged={refreshShared} />
 
     {#if setlist.can_manage}
       <div class="pt-4">
@@ -478,7 +449,7 @@
     {/if}
   </div>
 
-  <AddPiecesDialog bind:open={addOpen} shared={setlist.shared} onAdd={addPieces} />
+  <AddPiecesDialog bind:open={addOpen} onAdd={addPieces} />
 {:else}
   <p class="px-6 py-10 text-sm text-clef-stone-300/70">Loading…</p>
 {/if}

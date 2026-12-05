@@ -13,7 +13,6 @@ from openclef.models.library import Arrangement, Part
 from openclef.models.user import User
 from openclef.workers import broker
 from tests.pdf_fixtures import make_pdf
-from tests.sharing import share_library
 
 PASSWORD = "hunter2hunter2"
 
@@ -70,7 +69,8 @@ async def test_single_part_upload_uses_pdf_metadata(app_kit):
     arrangement, part = body["arrangement"], body["part"]
     assert arrangement["title"] == "Nocturne in E-flat"
     assert arrangement["composer"] == ["A. Composer"]
-    assert arrangement["owner_id"] == str(user.id)
+    assert arrangement["added_by"] == str(user.id)
+    assert "owner_id" not in arrangement
     assert part["page_count"] == 4
     assert part["file_size_bytes"] == len(pdf)
     assert part["part_type"] == "Full Score"
@@ -214,27 +214,27 @@ async def test_delete_part_by_uploader_removes_row_and_blob(app_kit):
         assert await s.get(Part, uuid.UUID(part["id"])) is None
 
 
-async def test_delete_part_by_a_partner_is_forbidden(app_kit):
-    owner = await _signed_in(app_kit, "uploader")
-    body = (await _upload(app_kit, make_pdf())).json()
-    other = await _seed_user(app_kit, "other")
-    await share_library(app_kit, owner.id, other.id)
-    await _login(app_kit, "other")
-    r = await app_kit.client.delete(
-        f"/api/v1/arrangements/{body['arrangement']['id']}/parts/{body['part']['id']}"
-    )
-    assert r.status_code == 403
-
-
-async def test_admin_cannot_delete_others_parts(app_kit):
+async def test_any_member_deletes_a_part(app_kit):
+    """Parts are part of the shared library: anyone may remove one, admin or
+    not, whoever uploaded it (openclef#85)."""
     await _signed_in(app_kit, "uploader")
     body = (await _upload(app_kit, make_pdf())).json()
-    await _seed_user(app_kit, "boss", UserRole.ADMIN)
-    await _login(app_kit, "boss")
-    r = await app_kit.client.delete(
-        f"/api/v1/arrangements/{body['arrangement']['id']}/parts/{body['part']['id']}"
+    arrangement_id = body["arrangement"]["id"]
+    second = await app_kit.client.post(
+        f"/api/v1/arrangements/{arrangement_id}/parts",
+        files={"file": ("cello.pdf", make_pdf(), "application/pdf")},
+        data={"instrument": "Cello"},
     )
-    assert r.status_code == 404
+    assert second.status_code == 201, second.text
+    await _seed_user(app_kit, "other")
+    await _seed_user(app_kit, "boss", UserRole.ADMIN)
+    for remover, part in (("other", body["part"]), ("boss", second.json())):
+        await _login(app_kit, remover)
+        r = await app_kit.client.delete(f"/api/v1/arrangements/{arrangement_id}/parts/{part['id']}")
+        assert r.status_code == 204, (remover, r.text)
+        assert not await app_kit.storage.exists(part["storage_key"])
+    r = await app_kit.client.delete(f"/api/v1/arrangements/{arrangement_id}/parts/{body['part']['id']}")
+    assert (r.status_code, r.json()["detail"]) == (404, "part_not_found")
 
 
 async def test_size_limit_middleware_rejects_on_content_length():

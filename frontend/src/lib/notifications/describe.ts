@@ -53,7 +53,8 @@ export function describe(n: Notification): Described {
   const canAdd = n.data?.permission === 'contribute';
   switch (n.kind) {
     case 'library_shared':
-      return { text: `${who} shared their library with you`, href: n.actor_id ? `/?shared_by=${n.actor_id}` : null };
+      // From before the shared library (openclef#85): read as history.
+      return { text: `${who} shared their library with you`, href: null };
     case 'library_unshared':
       return { text: `${who} stopped sharing their library with you`, href: null };
     case 'piece_shared':
@@ -96,7 +97,7 @@ export function describe(n: Notification): Described {
           ? `${who} asked for access to ${quoted(n.arrangement ?? n.setlist)}`
           : `${who} asked you to share ${quoted(n.arrangement ?? n.setlist)} with ${target(n)}`,
         href: n.arrangement
-          ? linked('/arrangements/', n.arrangement)?.concat('?share=1') ?? null
+          ? linked('/arrangements/', n.arrangement)
           : linked('/setlists/', n.setlist)?.concat('?share=1') ?? null
       };
     case 'share_request_approved':

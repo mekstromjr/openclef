@@ -69,10 +69,10 @@ class Arrangement(Base):
     source_metadata_jsonb: Mapped[dict | None] = mapped_column(JSONB(), nullable=True)
     field_origins_jsonb: Mapped[dict | None] = mapped_column(JSONB(), nullable=True)
     movements: Mapped[list | None] = mapped_column(JSONB(), nullable=True)
-    # Who the piece belongs to: only they (or an admin) may delete or share
-    # it. Others see it through openclef.services.access.
-    owner_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    # Who added it, for reference only: the library is shared, and nobody
+    # owns a piece (openclef#85). Null once that account is deleted.
+    added_by: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=utcnow_aware(), nullable=False
@@ -90,7 +90,7 @@ class Arrangement(Base):
 
     __table_args__ = (
         Index("ix_arrangements_musicbrainz_work_id", "musicbrainz_work_id"),
-        Index("ix_arrangements_owner_id", "owner_id"),
+        Index("ix_arrangements_added_by", "added_by"),
     )
 
 
@@ -111,8 +111,8 @@ class Part(Base):
     storage_key: Mapped[str] = mapped_column(Text(), nullable=False)
     thumbnail_storage_key: Mapped[str | None] = mapped_column(Text(), nullable=True)
     file_hash_sha256: Mapped[str | None] = mapped_column(Text(), nullable=True)
-    uploaded_by: Mapped[uuid.UUID] = mapped_column(
-        Uuid(), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    uploaded_by: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=utcnow_aware(), nullable=False
@@ -146,8 +146,8 @@ class ArrangementTag(Base):
     tag_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(), ForeignKey("tags.id", ondelete="CASCADE"), primary_key=True
     )
-    added_by: Mapped[uuid.UUID] = mapped_column(
-        Uuid(), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    added_by: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
 
     # No `relationship` here — Arrangement.tags / Tag.arrangements use

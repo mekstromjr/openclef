@@ -1,24 +1,11 @@
-"""Test helpers for the sharing model: seed partnerships, groups and shares
-directly, since their API arrives in openclef#62-#64."""
+"""Test helpers for setlist sharing: seed groups and setlist shares
+directly, without going through the API."""
 from __future__ import annotations
 
 import uuid
 
 from openclef.models.enums import SharePermission
-from openclef.models.sharing import (
-    ArrangementShare,
-    Group,
-    GroupMember,
-    Partnership,
-    SetlistShare,
-)
-
-
-async def share_library(kit, sharer_id, partner_id) -> None:
-    """`partner_id` sees everything `sharer_id` owns (one-way)."""
-    async with kit.sessionmaker() as s:
-        s.add(Partnership(sharer_id=_id(sharer_id), partner_id=_id(partner_id)))
-        await s.commit()
+from openclef.models.sharing import Group, GroupMember, SetlistShare
 
 
 async def make_group(kit, owner_id, *member_ids) -> uuid.UUID:
@@ -31,12 +18,6 @@ async def make_group(kit, owner_id, *member_ids) -> uuid.UUID:
         s.add_all(GroupMember(group_id=group.id, user_id=member) for member in members)
         await s.commit()
         return group.id
-
-
-async def share_arrangement(kit, arrangement_id, group_id) -> None:
-    async with kit.sessionmaker() as s:
-        s.add(ArrangementShare(arrangement_id=_id(arrangement_id), group_id=_id(group_id)))
-        await s.commit()
 
 
 async def share_setlist(

@@ -1,8 +1,10 @@
-"""The sharing access rule (openclef#61, TRD section 3.5) across every endpoint.
+"""The access rule (openclef#85, TRD section 3.5) across every endpoint.
 
-One owner, one piece on one setlist, and a viewer in each relationship to
-the owner. Each case checks every read and write path, including PDF and
-thumbnail bytes, so a single endpoint that forgets the filter fails here.
+The library is shared: every member sees, opens, plays and edits every
+piece, and only an admin deletes one. Setlists stay personal: one owner,
+one piece on one setlist, and a viewer in each relationship to the owner.
+Each case checks every read and write path, including PDF and thumbnail
+bytes, so a single endpoint that forgets the filter fails here.
 """
 from __future__ import annotations
 
@@ -14,12 +16,12 @@ import pytest
 from sqlalchemy import select
 
 from openclef.auth.hashing import hash_password
-from openclef.models.enums import SharePermission, UserRole
+from openclef.models.enums import UserRole
+from openclef.models.notification import Notification
 from openclef.models.setlist import SetlistItem
-from openclef.models.sharing import Partnership
 from openclef.models.user import User
 from tests.pdf_fixtures import make_pdf
-from tests.sharing import make_group, share_arrangement, share_library, share_setlist
+from tests.sharing import make_group, share_setlist
 
 PASSWORD = "hunter2hunter2"
 
@@ -57,6 +59,12 @@ async def _setlist(kit, name, *pieces):
     return setlist_id
 
 
+async def _ids(kit, **params) -> set[str]:
+    r = await kit.client.get("/api/v1/arrangements", params=params)
+    assert r.status_code == 200, r.text
+    return {item["id"] for item in r.json()["items"]}
+
+
 @dataclass
 class World:
     owner: User
@@ -76,31 +84,6 @@ async def _world(kit) -> World:
 async def _as_owner(kit, world): ...
 
 
-async def _partner(kit, world, viewer):
-    await share_library(kit, world.owner.id, viewer.id)
-
-
-async def _reverse_partner(kit, world, viewer):
-    # The viewer shares with the owner; that gives the viewer nothing.
-    await share_library(kit, viewer.id, world.owner.id)
-
-
-async def _partners_partner(kit, world, viewer):
-    middle = await _user(kit, "middle")
-    await share_library(kit, world.owner.id, middle.id)
-    await share_library(kit, middle.id, viewer.id)
-
-
-async def _group_member(kit, world, viewer):
-    group = await make_group(kit, world.owner.id, viewer.id)
-    await share_arrangement(kit, world.piece, group)
-
-
-async def _other_group_member(kit, world, viewer):
-    # Same group as the owner, but nothing shared with it.
-    await make_group(kit, world.owner.id, world.owner.id, viewer.id)
-
-
 async def _setlist_viewer(kit, world, viewer):
     await share_setlist(kit, world.setlist, user_id=viewer.id)
 
@@ -110,27 +93,25 @@ async def _setlist_group_member(kit, world, viewer):
     await share_setlist(kit, world.setlist, group_id=group)
 
 
+async def _other_group_member(kit, world, viewer):
+    # Same group as the owner, but the setlist isn't shared with it.
+    await make_group(kit, world.owner.id, viewer.id)
+
+
 async def _stranger(kit, world, viewer): ...
 
 
-# (name, how the viewer relates, sees the piece, sees the setlist, role)
+# (name, how the viewer relates to the setlist's owner, sees the setlist, role)
 CASES = [
-    ("owner", _as_owner, True, True, UserRole.USER),
-    ("partner", _partner, True, True, UserRole.USER),
-    ("reverse_partner", _reverse_partner, False, False, UserRole.USER),
-    ("partners_partner", _partners_partner, False, False, UserRole.USER),
-    ("group_member", _group_member, True, False, UserRole.USER),
-    ("member_of_group_with_nothing_shared", _other_group_member, False, False, UserRole.USER),
-    ("setlist_shared_with_user", _setlist_viewer, True, True, UserRole.USER),
-    ("setlist_shared_with_group", _setlist_group_member, True, True, UserRole.USER),
-    ("stranger", _stranger, False, False, UserRole.USER),
-    # An admin is a stranger like any other: admin is for managing accounts.
-    ("admin", _stranger, False, False, UserRole.ADMIN),
+    ("owner", _as_owner, True, UserRole.USER),
+    ("setlist_shared_with_user", _setlist_viewer, True, UserRole.USER),
+    ("setlist_shared_with_group", _setlist_group_member, True, UserRole.USER),
+    ("member_of_group_with_nothing_shared", _other_group_member, False, UserRole.USER),
+    ("stranger", _stranger, False, UserRole.USER),
+    # Admin is for managing accounts: it grants nothing on someone's setlist.
+    ("admin_not_shared", _stranger, False, UserRole.ADMIN),
 ]
 IDS = [case[0] for case in CASES]
-# What the library page lists is narrower than what opens (openclef#62):
-# pieces reached through a setlist aren't listed.
-LISTED = {"owner", "partner", "group_member"}
 
 
 async def _viewer(kit, world, name, relate, role):
@@ -142,170 +123,144 @@ async def _viewer(kit, world, name, relate, role):
     return viewer
 
 
-@pytest.mark.parametrize(("name", "relate", "sees_piece", "sees_setlist", "role"), CASES, ids=IDS)
-async def test_reads_follow_the_access_rule(app_kit, name, relate, sees_piece, sees_setlist, role):
+@pytest.mark.parametrize(("name", "relate", "sees_setlist", "role"), CASES, ids=IDS)
+async def test_reads_follow_the_access_rule(app_kit, name, relate, sees_setlist, role):
     kit = app_kit
     world = await _world(kit)
     await _viewer(kit, world, name, relate, role)
     client = kit.client
 
-    listed = name in LISTED
-    assert not listed or sees_piece  # never list what can't be opened
+    # Every member lists, searches, opens and plays every piece.
     library = (await client.get("/api/v1/arrangements")).json()
-    assert ([item["id"] for item in library["items"]] == [world.piece]) is listed
-    assert library["total"] == (1 if listed else 0)
-    # Facet counts come from the same filter, so unlisted pieces aren't counted.
+    assert [item["id"] for item in library["items"]] == [world.piece]
+    assert library["total"] == 1
+    assert library["items"][0]["added_by"] == str(world.owner.id)
+    assert library["items"][0]["added_by_username"] == "owner"
     composers = {facet["value"]: facet["count"] for facet in library["facets"]["composer"]}
-    assert composers == ({"Owner Composer": 1} if listed else {})
+    assert composers == {"Owner Composer": 1}
     searched = (await client.get("/api/v1/arrangements", params={"q": "trio"})).json()
-    assert searched["total"] == (1 if listed else 0)
+    assert searched["total"] == 1
 
     detail = await client.get(f"/api/v1/arrangements/{world.piece}")
-    assert detail.status_code == (200 if sees_piece else 404)
-    if sees_piece:
-        # The piece's setlists only name setlists the viewer can see.
-        assert [ref["id"] for ref in detail.json()["setlists"]] == ([world.setlist] if sees_setlist else [])
+    assert detail.status_code == 200, detail.text
+    assert detail.json()["added_by_username"] == "owner"
+    for gone in ("owner_id", "owner_username", "groups", "people"):
+        assert gone not in detail.json()
+    # The piece's setlists only name setlists the viewer can see.
+    assert [ref["id"] for ref in detail.json()["setlists"]] == ([world.setlist] if sees_setlist else [])
 
     pdf = await client.get(f"/api/v1/parts/{world.part}/file")
-    assert pdf.status_code == (200 if sees_piece else 404)
-    if sees_piece:
-        assert pdf.content.startswith(b"%PDF")
-    else:
-        assert pdf.json()["detail"] == "part_not_found"
+    assert pdf.status_code == 200
+    assert pdf.content.startswith(b"%PDF")
     thumbnail = await client.get(f"/api/v1/parts/{world.part}/thumbnail")
-    if sees_piece:
-        assert thumbnail.status_code == 200 or thumbnail.json()["detail"] != "part_not_found"
-    else:
-        assert (thumbnail.status_code, thumbnail.json()["detail"]) == (404, "part_not_found")
+    assert thumbnail.status_code == 200 or thumbnail.json()["detail"] != "part_not_found"
 
     setlists = (await client.get("/api/v1/setlists")).json()
     assert ([setlist["id"] for setlist in setlists] == [world.setlist]) is sees_setlist
     setlist = await client.get(f"/api/v1/setlists/{world.setlist}")
     assert setlist.status_code == (200 if sees_setlist else 404)
     if sees_setlist:
+        # Every entry is available to everyone who sees the setlist.
         entry = setlist.json()["items"][0]
-        assert entry["available"] is sees_piece
-        assert (entry["arrangement_id"] == world.piece) is sees_piece
+        assert entry["available"] is True
+        assert entry["arrangement_id"] == world.piece
 
 
-@pytest.mark.parametrize(("name", "relate", "sees_piece", "sees_setlist", "role"), CASES, ids=IDS)
-async def test_writes_follow_the_access_rule(app_kit, name, relate, sees_piece, sees_setlist, role):
+@pytest.mark.parametrize(("name", "relate", "sees_setlist", "role"), CASES, ids=IDS)
+async def test_writes_follow_the_access_rule(app_kit, name, relate, sees_setlist, role):
     kit = app_kit
     world = await _world(kit)
     viewer = await _viewer(kit, world, name, relate, role)
     client = kit.client
     manages = viewer.id == world.owner.id
 
-    # Editing is for the owner alone: sharing gives view access only.
-    # Others get 403 if they can see the piece, 404 if they can't.
+    # Any member edits a piece and adds or removes its parts.
     edit = await client.patch(f"/api/v1/arrangements/{world.piece}", json={"notes": f"edited by {name}"})
-    assert edit.status_code == (200 if manages else 403 if sees_piece else 404), edit.text
+    assert edit.status_code == 200, edit.text
+    assert edit.json()["notes"] == f"edited by {name}"
     add_part = await client.post(
         f"/api/v1/arrangements/{world.piece}/parts",
         files={"file": ("part.pdf", make_pdf(pages=1), "application/pdf")},
         data={"instrument": "Cello"},
     )
-    assert add_part.status_code == (201 if manages else 403 if sees_piece else 404), add_part.text
+    assert add_part.status_code == 201, add_part.text
 
-    # Putting the piece on one's own setlist needs only that the viewer can see it.
+    # Any piece goes on one's own setlist.
     own = (await client.post("/api/v1/setlists", json={"name": "Mine"})).json()["id"]
     append = await client.post(f"/api/v1/setlists/{own}/items", json={"arrangement_id": world.piece})
-    assert append.status_code == (201 if sees_piece else 422), append.text
-    if not sees_piece:
-        assert append.json()["detail"] == "arrangement_not_found"
+    assert append.status_code == 201, append.text
 
     # Changing the owner's setlist: owner only; others get 403 if they
     # can see it, 404 if they can't.
     rename = await client.patch(f"/api/v1/setlists/{world.setlist}", json={"name": "Renamed"})
     assert rename.status_code == (200 if manages else 403 if sees_setlist else 404), rename.text
 
-    # Deleting is for the owner only, even with the piece on a
-    # setlist: its entry stays there, marked deleted (openclef#64).
     delete_part = await client.delete(f"/api/v1/arrangements/{world.piece}/parts/{world.part}")
-    assert delete_part.status_code == (204 if manages else 403 if sees_piece else 404), delete_part.text
+    assert delete_part.status_code == 204, delete_part.text
+
+    # Deleting the piece is gone for everyone: admins only.
     delete_piece = await client.delete(f"/api/v1/arrangements/{world.piece}")
-    assert delete_piece.status_code == (204 if manages else 403 if sees_piece else 404), delete_piece.text
+    if role == UserRole.ADMIN:
+        assert delete_piece.status_code == 204, delete_piece.text
+    else:
+        assert (delete_piece.status_code, delete_piece.json()["detail"]) == (403, "admins_only")
 
 
-async def test_a_shared_setlist_passes_on_only_what_each_adder_owns(app_kit):
-    """Decision 7/8 of openclef#60, and the partner edge case: a setlist's
-    audience gets each piece only if whoever added it owns it."""
+async def test_a_member_who_added_nothing_sees_every_piece(app_kit):
     kit = app_kit
-    lender = await _user(kit, "lender")
-    await _login(kit, "lender")
-    lent, _ = await _upload(kit, "Lent piece")
+    await _user(kit, "alice")
+    await _user(kit, "bob")
+    await _user(kit, "carol")
+    await _login(kit, "alice")
+    alices, _ = await _upload(kit, "Alice's piece")
+    await _login(kit, "bob")
+    bobs, _ = await _upload(kit, "Bob's piece")
 
+    await _login(kit, "carol")
+    assert await _ids(kit) == {alices, bobs}
+    assert await _ids(kit, scope="all") == {alices, bobs}
+    # "Added by me" is empty for someone who added nothing.
+    assert await _ids(kit, scope="mine") == set()
+    for piece in (alices, bobs):
+        assert (await kit.client.get(f"/api/v1/arrangements/{piece}")).status_code == 200
+
+    # scope=mine is what the viewer added, nothing else.
+    await _login(kit, "bob")
+    assert await _ids(kit, scope="mine") == {bobs}
+    # Gone filters are ignored, not errors.
+    assert await _ids(kit, shared_by=str(uuid.uuid4())) == {alices, bobs}
+    assert await _ids(kit, group=str(uuid.uuid4())) == {alices, bobs}
+
+
+async def test_a_deleted_piece_shows_as_deleted_to_everyone_on_the_setlist(app_kit):
+    """An admin deletes a piece on a shared setlist: its entry stays, with the
+    title and who deleted it, for the owner and the audience alike; the
+    setlist's owner is told."""
+    kit = app_kit
     owner = await _user(kit, "owner")
-    await share_library(kit, lender.id, owner.id)
+    await _user(kit, "admin", UserRole.ADMIN)
+    audience = await _user(kit, "audience")
     await _login(kit, "owner")
-    own, _ = await _upload(kit, "Own piece")
-    setlist = await _setlist(kit, "Recital", own, lent)
+    piece, _ = await _upload(kit, "Doomed piece")
+    setlist = await _setlist(kit, "Recital", piece)
+    await share_setlist(kit, setlist, user_id=audience.id)
 
-    contributor = await _user(kit, "contributor")
-    await share_setlist(kit, setlist, user_id=contributor.id, permission=SharePermission.CONTRIBUTE)
-    await _login(kit, "contributor")
-    contributed, _ = await _upload(kit, "Contributed piece")
+    await _login(kit, "admin")
+    r = await kit.client.delete(f"/api/v1/arrangements/{piece}")
+    assert r.status_code == 204, r.text
+
+    for viewer in ("owner", "audience"):
+        await _login(kit, viewer)
+        [entry] = (await kit.client.get(f"/api/v1/setlists/{setlist}")).json()["items"]
+        assert (entry["available"], entry["removed"], entry["title"], entry["removed_by"]) == (
+            False, "deleted", "Doomed piece", "admin",
+        ), viewer
+        assert entry["arrangement_id"] is None and entry["effective_part_id"] is None
+
     async with kit.sessionmaker() as s:
-        s.add(SetlistItem(setlist_id=setlist, position=2, arrangement_id=contributed, added_by=contributor.id))
-        await s.commit()
-
-    audience = await _user(kit, "audience")
-    await share_setlist(kit, setlist, user_id=audience.id)
-    owners_partner = await _user(kit, "owners_partner")
-    await share_library(kit, owner.id, owners_partner.id)
-
-    for viewer in ("audience", "owners_partner"):
-        await _login(kit, viewer)
-        items = (await kit.client.get(f"/api/v1/setlists/{setlist}")).json()["items"]
-        assert [(item["title"], item["available"]) for item in items] == [
-            ("Own piece", True),
-            (None, False),  # the lent piece: never passed on, and nothing leaks
-            ("Contributed piece", True),
-        ], viewer
-        assert items[1]["arrangement_id"] is None and items[1]["effective_part_id"] is None
-        assert (await kit.client.get(f"/api/v1/arrangements/{lent}")).status_code == 404
-        assert (await kit.client.get(f"/api/v1/arrangements/{contributed}")).status_code == 200
-
-    # The owner still sees the lent piece through the lender's partnership.
-    await _login(kit, "owner")
-    items = (await kit.client.get(f"/api/v1/setlists/{setlist}")).json()["items"]
-    assert all(item["available"] for item in items)
-
-
-async def test_a_contributor_who_loses_the_setlist_stops_passing_on(app_kit):
-    """openclef#64 acceptance: once a contributor's share ends, the pieces
-    they added reach nobody, and say "no longer shared" to the owner."""
-    kit = app_kit
-    owner = await _user(kit, "owner")
-    await _login(kit, "owner")
-    own, _ = await _upload(kit, "Own piece")
-    setlist = await _setlist(kit, "Recital", own)
-    contributor = await _user(kit, "contributor")
-    # The owner is a member too (make_group adds them): their own entries
-    # must not stand in for the contributor's.
-    choir = await make_group(kit, owner.id, contributor.id)
-    await share_setlist(kit, setlist, group_id=choir, permission=SharePermission.CONTRIBUTE)
-    audience = await _user(kit, "audience")
-    await share_setlist(kit, setlist, user_id=audience.id)
-
-    await _login(kit, "contributor")
-    contributed, _ = await _upload(kit, "Contributed piece")
-    r = await kit.client.post(f"/api/v1/setlists/{setlist}/items", json={"arrangement_id": contributed})
-    assert r.status_code == 201, r.text
-
-    async def seen_by(viewer):
-        await _login(kit, viewer)
-        _, item = (await kit.client.get(f"/api/v1/setlists/{setlist}")).json()["items"]
-        opens = (await kit.client.get(f"/api/v1/arrangements/{contributed}")).status_code == 200
-        return item["available"], item["removed"], item["title"], opens
-
-    assert await seen_by("audience") == (True, None, "Contributed piece", True)
-    # The contributor leaves the group the share went through.
-    await _login(kit, "contributor")
-    r = await kit.client.delete(f"/api/v1/groups/{choir}/members/{contributor.id}")
-    assert r.status_code == 204
-    assert await seen_by("audience") == (False, None, None, False)
-    assert await seen_by("owner") == (False, "unshared", "Contributed piece", False)
+        rows = (await s.execute(select(Notification.user_id, Notification.kind))).all()
+    assert (owner.id, "setlist_piece_deleted") in [(user_id, str(kind)) for user_id, kind in rows]
+    assert {user_id for user_id, kind in rows if str(kind) == "setlist_piece_deleted"} == {owner.id}
 
 
 async def test_reordering_keeps_who_added_each_piece(app_kit):
@@ -315,7 +270,6 @@ async def test_reordering_keeps_who_added_each_piece(app_kit):
     own, _ = await _upload(kit, "Own piece")
     setlist = await _setlist(kit, "Recital", own)
     contributor = await _user(kit, "contributor")
-    await share_library(kit, contributor.id, owner.id)
     await _login(kit, "contributor")
     contributed, _ = await _upload(kit, "Contributed piece")
     async with kit.sessionmaker() as s:
@@ -353,70 +307,26 @@ async def test_reordering_keeps_who_added_each_piece(app_kit):
     assert r.status_code == 422
 
 
-async def test_entries_the_editor_cant_see_survive_a_save(app_kit):
-    """The editor sends hidden entries back by id; they keep their piece and
-    adder, can be moved or removed, but their part can't be changed."""
+async def test_saving_entries_by_id(app_kit):
+    """Existing entries come back by id; an unknown or repeated id is
+    refused, and leaving one out removes it."""
     kit = app_kit
-    lender = await _user(kit, "lender")
-    await _login(kit, "lender")
-    lent, lent_part = await _upload(kit, "Lent piece")
-    owner = await _user(kit, "owner")
-    await share_library(kit, lender.id, owner.id)
+    await _user(kit, "owner")
     await _login(kit, "owner")
-    own, _ = await _upload(kit, "Own piece")
-    setlist = await _setlist(kit, "Recital", lent, own)
-
-    async with kit.sessionmaker() as s:  # the lender stops sharing
-        partnership = await s.get(Partnership, (lender.id, owner.id))
-        await s.delete(partnership)
-        await s.commit()
-
-    loaded = (await kit.client.get(f"/api/v1/setlists/{setlist}")).json()["items"]
-    hidden, mine = loaded
-    # The owner put it there, so they're told what it was and who stopped sharing.
-    assert (hidden["available"], hidden["removed"], hidden["title"], hidden["removed_by"]) == (
-        False, "unshared", "Lent piece", "lender",
-    )
-    assert hidden["arrangement_id"] is None and hidden["effective_part_id"] is None
+    first, _ = await _upload(kit, "First piece")
+    second, _ = await _upload(kit, "Second piece")
+    setlist = await _setlist(kit, "Recital", first, second)
+    one, two = (await kit.client.get(f"/api/v1/setlists/{setlist}")).json()["items"]
 
     url = f"/api/v1/setlists/{setlist}/items"
-    r = await kit.client.put(url, json={"entries": [{"id": hidden["id"], "part_id": lent_part}]})
-    assert (r.status_code, r.json()["detail"]) == (422, "item_hidden")
-    r = await kit.client.put(url, json={"entries": [{"id": mine["id"]}, {"id": hidden["id"]}]})
+    r = await kit.client.put(url, json={"entries": [{"id": two["id"]}, {"id": one["id"]}]})
     assert r.status_code == 200, r.text
-    assert [entry["id"] for entry in r.json()["items"]] == [mine["id"], hidden["id"]]
+    assert [entry["id"] for entry in r.json()["items"]] == [two["id"], one["id"]]
 
-    # Sharing again brings it back as it was.
-    await share_library(kit, lender.id, owner.id)
-    items = (await kit.client.get(f"/api/v1/setlists/{setlist}")).json()["items"]
-    assert [(entry["title"], entry["available"]) for entry in items] == [("Own piece", True), ("Lent piece", True)]
-
-    # An id from elsewhere, or one sent twice, is refused.
     r = await kit.client.put(url, json={"entries": [{"id": str(uuid.uuid4())}]})
     assert (r.status_code, r.json()["detail"]) == (422, "item_not_found")
-    r = await kit.client.put(url, json={"entries": [{"id": mine["id"]}, {"id": mine["id"]}]})
+    r = await kit.client.put(url, json={"entries": [{"id": one["id"]}, {"id": one["id"]}]})
     assert (r.status_code, r.json()["detail"]) == (422, "duplicate_item")
 
-    # Leaving it out removes it.
-    r = await kit.client.put(url, json={"entries": [{"id": mine["id"]}]})
-    assert [entry["title"] for entry in r.json()["items"]] == ["Own piece"]
-
-
-async def test_an_unshared_entry_tells_only_who_saw_it(app_kit):
-    """Someone who never saw the piece learns nothing but its position."""
-    kit = app_kit
-    lender = await _user(kit, "lender")
-    await _login(kit, "lender")
-    lent, _ = await _upload(kit, "Lent piece")
-    owner = await _user(kit, "owner")
-    await share_library(kit, lender.id, owner.id)
-    await _login(kit, "owner")
-    setlist = await _setlist(kit, "Recital", lent)
-    audience = await _user(kit, "audience")
-    await share_setlist(kit, setlist, user_id=audience.id)
-
-    await _login(kit, "audience")
-    [entry] = (await kit.client.get(f"/api/v1/setlists/{setlist}")).json()["items"]
-    assert entry["available"] is False
-    assert (entry["removed"], entry["title"], entry["removed_by"]) == (None, None, None)
-    assert "Lent piece" not in (await kit.client.get(f"/api/v1/setlists/{setlist}")).text
+    r = await kit.client.put(url, json={"entries": [{"id": one["id"]}]})
+    assert [entry["title"] for entry in r.json()["items"]] == ["First piece"]

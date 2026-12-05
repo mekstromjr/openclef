@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { candidates, heldBackText, reasonText } from './dialog';
+import { candidates, reasonText } from './dialog';
 
 const people = [
   { id: 'u1', username: 'alex' },
@@ -30,22 +30,8 @@ describe('candidates', () => {
 describe('reasonText', () => {
   const r = (kind: string, extra = {}) => ({ kind, id: null, name: null, permission: null, ...extra }) as never;
   it('names the owner and the route', () => {
-    expect(reasonText(r('library'), 'alex', 'piece')).toBe('alex shares their whole library with you.');
-    expect(reasonText(r('group', { name: 'Choir' }), 'alex', 'piece')).toBe('alex shared it with your group Choir.');
-    expect(reasonText(r('direct', { permission: 'contribute' }), 'alex', 'setlist')).toBe(
-      'alex shared it with you. You can edit it.'
-    );
-    expect(reasonText(r('setlist', { name: 'Gig' }), 'alex', 'piece')).toBe('It\'s on the setlist “Gig” you can open.');
-    expect(reasonText(r('owner'), 'me', 'setlist')).toBe('You own this setlist.');
-  });
-});
-
-describe('heldBackText', () => {
-  it('lists what won\'t be shared, or nothing', () => {
-    expect(heldBackText({ held_back: [], hidden_count: 0 })).toBeNull();
-    expect(heldBackText({ held_back: [{ arrangement_id: 'a', title: 'Ave' }], hidden_count: 2 })).toBe(
-      "These aren't yours: Ave, 2 pieces that aren't shared with you. Whoever you share with won't have access " +
-        'to them until their owner shares them with them. They can ask for access from the setlist.'
-    );
+    expect(reasonText(r('group', { name: 'Choir' }), 'alex')).toBe('alex shared it with your group Choir.');
+    expect(reasonText(r('direct', { permission: 'contribute' }), 'alex')).toBe('alex shared it with you. You can edit it.');
+    expect(reasonText(r('owner'), 'me')).toBe('You own this setlist.');
   });
 });
