@@ -71,6 +71,8 @@
   import AnnotationOverlay from './AnnotationOverlay.svelte';
   import AnnotationToolbar from './AnnotationToolbar.svelte';
   import ExportNotes from './ExportNotes.svelte';
+  import MusicTools from './MusicTools.svelte';
+  import { tools, viewerMounted, viewerUnmounted } from '$lib/tools/tools.svelte';
   import Icon from '$lib/components/Icon.svelte';
 
   let {
@@ -138,6 +140,10 @@
   const pairRight = $derived(paired && pair?.right ? page + 1 : null);
   let status = $state<'loading' | 'ready' | 'failed'>('loading');
   let menuOpen = $state(false);
+  /** The metronome, tuner and pitch pipe panel (openclef#80-#82). */
+  let toolsOpen = $state(false);
+  viewerMounted();
+  onDestroy(viewerUnmounted);
   // Download with notes (openclef#67).
   let exportOpen = $state(false);
   /** Covering the window, app navigation included (not browser fullscreen). */
@@ -545,6 +551,14 @@
     }
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     // A focused control inside the open menu keeps its own keys.
+    // Escape closes the tools panel, from inside it too.
+    if (toolsOpen && event.key === 'Escape') {
+      tools.stopListening();
+      tools.silence();
+      toolsOpen = false;
+      event.preventDefault();
+      return;
+    }
     if ((menuOpen || exportOpen) && target?.closest('[data-viewer-menu]')) return;
     if (exportOpen && event.key === 'Escape') {
       exportOpen = false;
@@ -783,6 +797,7 @@
         <button type="button" onclick={toggleFill} class="rounded px-2 py-1 hover:bg-clef-graphite-700" data-testid="fill-toggle">{filled && !fillInstead ? 'Leave fill screen' : 'Fill screen'}</button>
       {/if}
       <button type="button" onclick={toggleFullscreen} class="rounded px-2 py-1 hover:bg-clef-graphite-700">{fullscreen || fillInstead ? 'Exit fullscreen' : 'Fullscreen'}</button>
+      <button type="button" onclick={() => ((menuOpen = false), (toolsOpen = true))} class="rounded px-2 py-1 hover:bg-clef-graphite-700" data-testid="tools-open">Tools</button>
       <a href={downloadUrl} class="rounded px-2 py-1 hover:bg-clef-graphite-700">Download</a>
       {#if partId && annotator.online}
         <button type="button" onclick={() => ((menuOpen = false), (exportOpen = true))} class="rounded px-2 py-1 hover:bg-clef-graphite-700" data-testid="download-with-notes">Download with notes</button>
@@ -798,6 +813,8 @@
       {/if}
     </div>
   {/if}
+
+  <MusicTools open={toolsOpen} onOpen={() => (toolsOpen = true)} onClose={() => (toolsOpen = false)} />
 
   {#if overlay}{@render overlay()}{/if}
 </div>
