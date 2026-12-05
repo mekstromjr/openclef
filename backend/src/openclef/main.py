@@ -181,6 +181,10 @@ if STATIC_DIR.exists():
     @app.get("/{full_path:path}", include_in_schema=False)
     async def spa_fallback(full_path: str) -> FileResponse:
         # Serve real files when they exist; fall back to index.html for client routes.
+        # An API path nobody answers (an endpoint since removed, say) is a
+        # JSON 404, never the app's page: a client parsing JSON would choke.
+        if full_path == "api" or full_path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="not_found")
         candidate = STATIC_DIR / full_path
         if full_path and candidate.is_file():
             return static_file(candidate)
