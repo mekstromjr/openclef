@@ -88,6 +88,21 @@
     return items.flatMap((item) => (item.available && item.arrangement_id ? [item.arrangement_id] : []));
   }
 
+  // Entries the viewer asked for access to, this visit (openclef#84 feedback).
+  let requested = $state(new Set<string>());
+
+  /** Ask the owner of a piece on this setlist the viewer can't open to share
+   * it with them. The server never says whose it is or whether it exists. */
+  async function requestAccess(entryId: string) {
+    if (!setlist) return;
+    try {
+      await api.post(`/api/v1/setlists/${setlist.id}/items/${entryId}/request-access`);
+      requested = new Set([...requested, entryId]);
+    } catch {
+      saveError = "Couldn't send the request. Try again.";
+    }
+  }
+
   /** What an entry that can't be opened says, to someone allowed to know. */
   function removedText(entry: EditableEntry): string {
     if (entry.removed === 'deleted')
@@ -412,6 +427,14 @@
                     A piece that isn't shared with you
                   {/if}
                 </p>
+                {#if entry.id && entry.removed !== 'deleted' && !authState.offline}
+                  {@const entryId = entry.id}
+                  {#if requested.has(entryId)}
+                    <p class="text-xs text-clef-stone-300/70" data-testid="access-requested">Access requested. The owner gets a notification.</p>
+                  {:else}
+                    <button type="button" onclick={() => requestAccess(entryId)} class="text-xs text-clef-claret hover:underline" data-testid="request-access">Request access</button>
+                  {/if}
+                {/if}
               {:else}
               <a href="/arrangements/{entry.arrangement_id}" class="block line-clamp-2 break-words font-medium leading-snug hover:text-clef-claret">{entry.title}</a>
               <p class="truncate text-xs text-clef-stone-300/70">{entry.composer.join(' · ')}</p>
@@ -455,7 +478,7 @@
     {/if}
   </div>
 
-  <AddPiecesDialog bind:open={addOpen} mine={setlist.shared} onAdd={addPieces} />
+  <AddPiecesDialog bind:open={addOpen} shared={setlist.shared} onAdd={addPieces} />
 {:else}
   <p class="px-6 py-10 text-sm text-clef-stone-300/70">Loading…</p>
 {/if}

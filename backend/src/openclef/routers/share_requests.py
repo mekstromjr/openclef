@@ -140,10 +140,13 @@ async def approve(request_id: uuid.UUID, body: ShareRequestApprove, user: Curren
     else:
         await share_setlist_with(db, item, request.target_id, body.permission, user)
     target = await db.get(User, request.target_id)
-    notify(
-        db, [request.requester_id], NotificationKind.SHARE_REQUEST_APPROVED, actor=user,
-        data={"target_name": target.username if target else None}, **_named(item),
-    )
+    # Someone who asked for access for themselves hears it from the share's
+    # own notification; one is enough.
+    if request.requester_id != request.target_id:
+        notify(
+            db, [request.requester_id], NotificationKind.SHARE_REQUEST_APPROVED, actor=user,
+            data={"target_name": target.username if target else None}, **_named(item),
+        )
     await db.delete(request)
     await db.commit()
     return Response(status_code=204)

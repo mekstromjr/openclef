@@ -294,3 +294,78 @@ async def test_piece_shared_with_one_person_passes_to_them(app_kit):
     assert await _titles(app_kit, scope="mine") == ["Keepsake"]
     async with app_kit.sessionmaker() as s:
         assert (await s.execute(select(ArrangementUserShare))).all() == []
+
+
+# --- Requesting access from a setlist entry -----------------------------
+
+
+async def test_request_access_to_a_piece_on_a_shared_setlist(app_kit):
+    """Dad adds Michael's piece to his own shared setlist; the person it's
+    shared with can't open the piece and asks its owner for access."""
+    owner = await _user(app_kit, "owner")
+    dad = await _user(app_kit, "dad")
+    friend = await _user(app_kit, "friend")
+    await _as(app_kit, "owner")
+    piece = await _upload(app_kit, "What Child Is This")
+    _ok(await _share(app_kit, piece, people=[dad.id]))
+
+    await _as(app_kit, "dad")
+    setlist = _ok(await app_kit.client.post("/api/v1/setlists", json={"name": "Church"}))["id"]
+    _ok(await app_kit.client.post(
+        f"/api/v1/setlists/{setlist}/shares", json={"user_id": str(friend.id), "permission": "view"}
+    ))
+    detail = _ok(await app_kit.client.post(f"/api/v1/setlists/{setlist}/items", json={"arrangement_id": piece}))
+    entry = detail["items"][0]["id"]
+
+    await _as(app_kit, "friend")
+    [seen] = _ok(await app_kit.client.get(f"/api/v1/setlists/{setlist}"))["items"]
+    assert seen["available"] is False and seen["title"] is None
+    url = f"/api/v1/setlists/{setlist}/items/{entry}/request-access"
+    _ok(await app_kit.client.post(url), 202)
+    _ok(await app_kit.client.post(url), 202)  # once is enough
+
+    await _as(app_kit, "owner")
+    notes = _ok(await app_kit.client.get("/api/v1/notifications"))["items"]
+    assert [(n["kind"], n["actor_name"], n["arrangement"]["name"], n["setlist"]) for n in notes][:1] == [
+        ("share_requested", "friend", "What Child Is This", None)
+    ]
+    [request] = _ok(await app_kit.client.get("/api/v1/share-requests", params={"arrangement_id": piece}))
+    assert request["requester"]["username"] == request["target"]["username"] == "friend"
+    _ok(await app_kit.client.post(f"/api/v1/share-requests/{request['id']}/approve", json={}), 204)
+
+    await _as(app_kit, "friend")
+    [seen] = _ok(await app_kit.client.get(f"/api/v1/setlists/{setlist}"))["items"]
+    assert seen["available"] is True and seen["title"] == "What Child Is This"
+    # One notification for the access, not "approved" plus "shared".
+    kinds = [n["kind"] for n in _ok(await app_kit.client.get("/api/v1/notifications"))["items"]]
+    assert kinds[0] == "piece_shared" and "share_request_approved" not in kinds
+    assert owner.id
+
+
+async def test_request_access_reveals_nothing(app_kit):
+    await _user(app_kit, "owner")
+    dad = await _user(app_kit, "dad")
+    friend = await _user(app_kit, "friend")
+    await _user(app_kit, "stranger")
+    await _as(app_kit, "owner")
+    piece = await _upload(app_kit, "Hymn")
+    _ok(await _share(app_kit, piece, people=[dad.id]))
+    await _as(app_kit, "dad")
+    setlist = _ok(await app_kit.client.post("/api/v1/setlists", json={"name": "Church"}))["id"]
+    _ok(await app_kit.client.post(
+        f"/api/v1/setlists/{setlist}/shares", json={"user_id": str(friend.id), "permission": "view"}
+    ))
+    entry = _ok(await app_kit.client.post(f"/api/v1/setlists/{setlist}/items", json={"arrangement_id": piece}))["items"][0]["id"]
+
+    # Someone who can't see the setlist: not found.
+    await _as(app_kit, "stranger")
+    assert (await app_kit.client.post(f"/api/v1/setlists/{setlist}/items/{entry}/request-access")).status_code == 404
+
+    # After the piece is deleted, asking still answers 202 and does nothing.
+    await _as(app_kit, "owner")
+    _ok(await app_kit.client.delete(f"/api/v1/arrangements/{piece}"))
+    await _as(app_kit, "friend")
+    _ok(await app_kit.client.post(f"/api/v1/setlists/{setlist}/items/{entry}/request-access"), 202)
+    await _as(app_kit, "owner")
+    assert "share_requested" not in [n["kind"] for n in _ok(await app_kit.client.get("/api/v1/notifications"))["items"]]
+

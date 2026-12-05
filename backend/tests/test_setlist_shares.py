@@ -167,14 +167,6 @@ async def test_a_contributor_adds_own_pieces_reorders_and_removes_their_own(app_
     alice_entry, bob_entry = r.json()["items"]
     assert (alice_entry["yours"], bob_entry["yours"]) == (False, True)
 
-    # Alice's piece reached Bob through the setlist, but it isn't his to add.
-    r = await app_kit.client.post(f"{BASE}/{setlist}/items", json={"arrangement_id": alices})
-    assert (r.status_code, r.json()["detail"]) == (422, "not_your_piece")
-    r = await app_kit.client.put(
-        f"{BASE}/{setlist}/items",
-        json={"entries": [{"id": alice_entry["id"]}, {"id": bob_entry["id"]}, {"arrangement_id": alices}]},
-    )
-    assert (r.status_code, r.json()["detail"]) == (422, "not_your_piece")
 
     # Reordering is fine, and so is removing his own entry; not Alice's.
     url = f"{BASE}/{setlist}/items"
@@ -190,9 +182,10 @@ async def test_a_contributor_adds_own_pieces_reorders_and_removes_their_own(app_
     assert (await app_kit.client.delete(f"{BASE}/{setlist}")).status_code == 403
 
 
-async def test_the_owner_adds_only_own_pieces_once_shared(app_kit):
-    """A private setlist takes anything its owner can see; once shared, only
-    pieces they own, because nothing else would reach the audience."""
+async def test_a_shared_setlist_takes_others_pieces_but_doesnt_pass_them_on(app_kit):
+    """Anyone who can edit a shared setlist may add any piece they can open
+    (openclef#84 feedback). It reaches only people who can already open it:
+    the rest see an unavailable entry."""
     from tests.sharing import share_library
 
     lender = await _user(app_kit, "lender")
@@ -205,7 +198,12 @@ async def test_the_owner_adds_only_own_pieces_once_shared(app_kit):
     friend = await _user(app_kit, "friend")
     assert (await _share(app_kit, setlist, user=friend)).status_code == 201
     r = await app_kit.client.post(f"{BASE}/{setlist}/items", json={"arrangement_id": lent})
-    assert (r.status_code, r.json()["detail"]) == (422, "not_your_piece")
+    assert r.status_code == 201, r.text
+
+    await _login(app_kit, "friend")
+    entries = (await app_kit.client.get(f"{BASE}/{setlist}")).json()["items"]
+    assert [entry["available"] for entry in entries] == [False, False]
+    assert (await app_kit.client.get(f"/api/v1/arrangements/{lent}")).status_code == 404
 
 
 # --- the dry run -----------------------------------------------------------

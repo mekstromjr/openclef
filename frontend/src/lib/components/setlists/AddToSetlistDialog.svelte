@@ -1,8 +1,9 @@
 <script lang="ts">
   /**
    * Append one piece (and the part being viewed) to a setlist the user can
-   * add to, or to a new one named here. A shared setlist takes only pieces
-   * you own, so it's offered only for those (`owned`).
+   * add to, or to a new one named here. A shared setlist takes any piece,
+   * but one you don't own (`owned` false) reaches only people who can
+   * already open it, and the dialog says so.
    */
   import { api, setlistErrorMessage, type SetlistDetail, type SetlistSummary } from '$lib/api';
 
@@ -42,7 +43,7 @@
   async function load() {
     try {
       const all = await api.get<SetlistSummary[]>('/api/v1/setlists');
-      setlists = all.filter((s) => s.can_edit && (owned || !s.shared));
+      setlists = all.filter((s) => s.can_edit);
       chosen = setlists[0]?.id ?? NEW;
     } catch {
       error = 'Could not load setlists.';
@@ -105,6 +106,12 @@
           <input bind:value={newName} maxlength="200" required placeholder="Name, e.g. Spring recital" class="oc-field" />
         {/if}
       </fieldset>
+    {/if}
+    {#if !owned && setlists?.find((s) => s.id === chosen)?.shared}
+      <p class="rounded border border-clef-gold/50 p-2 text-xs text-clef-stone-100" role="status" data-testid="not-yours-note">
+        This piece isn't yours. People this setlist is shared with won't have access to it until its owner shares it
+        with them. They can ask for access from the setlist.
+      </p>
     {/if}
     {#if error}<p class="text-clef-claret">{error}</p>{/if}
     <div class="flex justify-end gap-2">

@@ -57,6 +57,9 @@ group('describe', () => {
     expect(describe(n({ kind: 'share_requested', setlist: { id: 's1', name: 'Gig' }, data: { target_name: 'sam' } })).href).toBe(
       '/setlists/s1?share=1'
     );
+    expect(describe(n({ kind: 'share_requested', arrangement: { id: 'a1', name: 'Ave' }, data: { target_name: 'alex', for_self: true } })).text).toBe(
+      'alex asked for access to “Ave”'
+    );
     expect(describe(n({ kind: 'share_request_approved', ...piece })).text).toBe('alex shared “Ave” with sam, as you asked');
     expect(describe(n({ kind: 'share_request_declined', ...piece })).href).toBeNull();
   });

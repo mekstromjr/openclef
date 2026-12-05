@@ -92,7 +92,9 @@ export function describe(n: Notification): Described {
       return { text: `${who}'s account was deleted: ${itemsList(n.data)} passed to you`, href: '/?scope=mine' };
     case 'share_requested':
       return {
-        text: `${who} asked you to share ${quoted(n.arrangement ?? n.setlist)} with ${target(n)}`,
+        text: n.data?.for_self
+          ? `${who} asked for access to ${quoted(n.arrangement ?? n.setlist)}`
+          : `${who} asked you to share ${quoted(n.arrangement ?? n.setlist)} with ${target(n)}`,
         href: n.arrangement
           ? linked('/arrangements/', n.arrangement)?.concat('?share=1') ?? null
           : linked('/setlists/', n.setlist)?.concat('?share=1') ?? null

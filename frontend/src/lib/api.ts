@@ -463,8 +463,6 @@ export function setlistErrorMessage(error: unknown): string {
     if (['item_not_found', 'duplicate_item', 'item_hidden'].includes(error.detail as string))
       return 'This setlist changed somewhere else. Reload to see the latest version.';
     if (error.status === 409) return 'This setlist changed somewhere else. Reload to see the latest version.';
-    if (error.detail === 'not_your_piece')
-      return 'Only pieces you own can go on a shared setlist: its audience gets nothing else.';
     if (error.detail === 'not_your_entry') return 'You can remove only the pieces you added.';
     if (error.detail === 'cannot_contribute') return "This setlist is shared with you to view, not to change.";
     if (error.status === 403) return 'Only the owner of this setlist (or an admin) can change it.';

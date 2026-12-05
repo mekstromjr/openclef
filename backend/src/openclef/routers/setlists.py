@@ -34,6 +34,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import delete as sql_delete
 from sqlalchemy import and_, func, insert, select
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from openclef.auth.deps import get_current_user
@@ -41,7 +42,7 @@ from openclef.db import get_session
 from openclef.models.enums import SharePermission
 from openclef.models.library import Arrangement, Part
 from openclef.models.setlist import Setlist, SetlistItem
-from openclef.models.sharing import Group, GroupMember, SetlistShare
+from openclef.models.sharing import Group, GroupMember, SetlistShare, ShareRequest
 from openclef.models.user import User
 from openclef.services.access_reasons import setlist_access
 from openclef.services.notifications import NotificationKind, group_members, notify
@@ -125,21 +126,6 @@ async def _get_for_change(
     if expected is not None and expected != setlist.updated_at:
         raise HTTPException(status_code=409, detail="setlist_changed")
     return setlist
-
-
-async def _check_owned(db: AsyncSession, setlist: Setlist, arrangement_ids: set[uuid.UUID], user: User) -> None:
-    """On a shared setlist, everyone adds only pieces they own: anything
-    else wouldn't reach its audience (and would hand on someone else's music
-    if it did)."""
-    if not arrangement_ids or not await _is_shared(db, setlist.id):
-        return
-    foreign = await db.execute(
-        select(Arrangement.id)
-        .where(Arrangement.id.in_(arrangement_ids), Arrangement.owner_id != user.id)
-        .limit(1)
-    )
-    if foreign.first() is not None:
-        raise HTTPException(status_code=422, detail="not_your_piece")
 
 
 async def _touch(db: AsyncSession, setlist: Setlist) -> None:
@@ -439,7 +425,6 @@ async def replace_items(
         if any(piece not in visible for piece in pieces):
             raise HTTPException(status_code=422, detail="item_hidden")
     new = [entry for entry in payload.entries if isinstance(entry, SetlistItemWrite)]
-    await _check_owned(db, setlist, {entry.arrangement_id for entry in new}, user)
     await _check_items(
         db,
         new
@@ -479,6 +464,46 @@ async def replace_items(
     return await _reload(db, setlist_id, user)
 
 
+@router.post("/{setlist_id}/items/{item_id}/request-access", status_code=202)
+async def request_access(setlist_id: uuid.UUID, item_id: uuid.UUID, user: CurrentUser, db: DbSession) -> Response:
+    """Ask the owner of a piece on this setlist, which the viewer can't open,
+    to share it with them (openclef#84 feedback). The owner gets a share
+    request and a notification. Accepted (202) whatever happens next, so
+    it says nothing about the piece: not whether it still exists, nor whose
+    it is, nor whether the viewer already has access."""
+    await _get(db, setlist_id, user)
+    item = (
+        await db.execute(
+            select(SetlistItem).where(SetlistItem.id == item_id, SetlistItem.setlist_id == setlist_id)
+        )
+    ).scalar_one_or_none()
+    if item is None:
+        raise HTTPException(status_code=404, detail="item_not_found")
+    piece = await db.get(Arrangement, item.arrangement_id) if item.arrangement_id else None
+    if piece is None or piece.owner_id == user.id:
+        return Response(status_code=202)
+    sees = (
+        await db.execute(select(Arrangement.id).where(Arrangement.id == piece.id, visible_arrangements(user)))
+    ).first()
+    if sees:
+        return Response(status_code=202)
+    added = await db.execute(
+        pg_insert(ShareRequest)
+        .values(id=uuid.uuid4(), arrangement_id=piece.id, requester_id=user.id, target_id=user.id)
+        .on_conflict_do_nothing()
+        .returning(ShareRequest.id)
+    )
+    if added.first() is not None:
+        # No setlist named: its owner may not be someone the piece's owner knows.
+        notify(
+            db, [piece.owner_id], NotificationKind.SHARE_REQUESTED, actor=user,
+            arrangement=(piece.id, piece.title),
+            data={"target_id": str(user.id), "target_name": user.username, "for_self": True},
+        )
+    await db.commit()
+    return Response(status_code=202)
+
+
 @router.post("/{setlist_id}/items", response_model=SetlistDetail, status_code=201)
 async def append_item(
     setlist_id: uuid.UUID, payload: SetlistItemWrite, user: CurrentUser, db: DbSession
@@ -486,7 +511,6 @@ async def append_item(
     """Add one piece to the end (the "Add to setlist" action)."""
     setlist = await _get_for_change(db, setlist_id, user, None)
     await _check_items(db, [payload], user)
-    await _check_owned(db, setlist, {payload.arrangement_id}, user)
     last = (
         await db.execute(
             select(func.max(SetlistItem.position), func.count()).where(SetlistItem.setlist_id == setlist_id)
