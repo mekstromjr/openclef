@@ -52,10 +52,13 @@
     </button>
 
     {#if open}
-      <!-- The click only keeps the window's close-on-click away. -->
+      <!-- On a phone the bell isn't at the screen's edge (the name is to its
+           right), so the panel spans the screen under the header there;
+           from sm up it hangs from the bell's right edge. The click only
+           keeps the window's close-on-click away. -->
       <!-- svelte-ignore a11y_click_events_have_key_events -->
       <div
-        class="absolute right-0 mt-1 w-[min(24rem,calc(100vw-1.5rem))] rounded-md border border-clef-graphite-500 bg-clef-graphite-700 shadow-lg z-50"
+        class="fixed inset-x-3 top-14 sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-1 sm:w-[24rem] rounded-md border border-clef-graphite-500 bg-clef-graphite-700 shadow-lg z-50"
         onclick={(event) => event.stopPropagation()}
         role="dialog"
         tabindex="-1"
