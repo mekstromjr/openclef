@@ -10,6 +10,7 @@
  */
 import { ApiError, api, type SetupStatus, type User } from '$lib/api';
 import { OFFLINE_TIMEOUT_MS, isUnreachable } from '$lib/offline/prepared';
+import { forgetTheme, loadTheme } from '$lib/viewer/score-theme.svelte';
 import { claimOffline, clearOffline, fallbackTimeout, offlineUser } from '$lib/offline/store.svelte';
 
 export type AuthState = {
@@ -98,6 +99,8 @@ export async function bootstrap(): Promise<void> {
       try {
         authState.user = await api.get<User>('/api/v1/auth/me', fallbackTimeout());
         await claimOffline(authState.user);
+        // Dark scores or not (openclef#41): the account's choice.
+        void loadTheme();
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) {
           authState.user = null;
@@ -120,6 +123,7 @@ export async function login(username: string, password: string): Promise<void> {
   authState.user = await api.post<User>('/api/v1/auth/login', { username, password });
   await claimOffline(authState.user);
   authState.setupComplete = true;
+  void loadTheme();
 }
 
 export async function logout(): Promise<void> {
@@ -135,6 +139,7 @@ export async function logout(): Promise<void> {
   }
   // A shared device must not keep one person's saved music for the next.
   await clearOffline();
+  forgetTheme();
   authState.user = null;
 }
 

@@ -15,9 +15,21 @@
   import type { Annotator } from '$lib/annotations/annotator.svelte';
   import { COLORS, WIDTHS, erase, finished, pathData, toPage, type PageSize, type Stroke } from '$lib/annotations/strokes';
   import { draws, fingersDraw, overlayListens } from '$lib/viewer/pencil';
+  import { darkColor } from '$lib/viewer/dark-page';
   import { pencil, stylusDrew } from '$lib/viewer/pencil.svelte';
 
-  let { annotator, page, size }: { annotator: Annotator; page: number; size: PageSize } = $props();
+  let {
+    annotator,
+    page,
+    size,
+    dark = false
+  }: {
+    annotator: Annotator;
+    page: number;
+    size: PageSize;
+    /** The page is shown dark (openclef#41): notes turn over with it. */
+    dark?: boolean;
+  } = $props();
 
   let svg: SVGSVGElement;
   let active = $state<{ pointer: number; stroke: Stroke | null } | null>(null);
@@ -96,7 +108,7 @@
   <path
     d={pathData(stroke.points)}
     fill="none"
-    stroke={COLORS[stroke.color]}
+    stroke={dark ? darkColor(COLORS[stroke.color]) : COLORS[stroke.color]}
     stroke-width={stroke.width}
     stroke-linecap="round"
     stroke-linejoin="round"

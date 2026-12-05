@@ -20,6 +20,8 @@ While you write, a tap or swipe draws instead of turning the page. A page-turn p
 
 With half-page turns on, each part of the screen shows its own page's notes. A note that crosses the line between them is cut off at the line.
 
+With [dark scores](/docs/guides/setlists#dark-scores), notes turn over with the page: black pen shows light, and the colours in the toolbar show how each will look. Notes are stored in their real colours, so they look the same on a light screen and in a download.
+
 Notes save on their own a moment after you stop, and straight away when you turn the page, move to another piece or press **Done**. The toolbar says **Saved** once they have. Each change is also kept on the device straight away, so closing the tab, or the browser closing it, doesn't lose it.
 
 With an Apple Pencil or another stylus, once you've written with it, touches from your hand stop drawing, so you can rest your palm on the screen. Your finger draws again after **Done**.

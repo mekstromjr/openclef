@@ -2,6 +2,14 @@
   import { goto } from '$app/navigation';
   import { authState, logout } from '$lib/stores/auth.svelte';
   import { refreshWaiting, waiting } from '$lib/annotations/waiting.svelte';
+  import { scoreTheme, setTheme, type Theme } from '$lib/viewer/score-theme.svelte';
+
+  // Dark scores (openclef#41), switched here as the room's light changes.
+  const THEMES: { value: Theme; label: string }[] = [
+    { value: 'light', label: 'Light' },
+    { value: 'dark', label: 'Dark' },
+    { value: 'system', label: 'System' }
+  ];
 
   let open = $state(false);
 
@@ -47,11 +55,25 @@
 
     {#if open}
       <div
-        class="absolute right-0 mt-1 w-44 rounded-md bg-clef-graphite-700 border border-clef-graphite-500 shadow-lg z-50"
+        class="absolute right-0 mt-1 w-52 rounded-md bg-clef-graphite-700 border border-clef-graphite-500 shadow-lg z-50"
         onclick={(e) => e.stopPropagation()}
         role="menu"
         tabindex="-1"
       >
+        <div class="px-3 pt-2 pb-2 border-b border-clef-graphite-500" role="group" aria-label="Scores">
+          <p class="text-xs text-clef-stone-300/70">Scores</p>
+          <div class="mt-1 flex rounded border border-clef-graphite-500 overflow-hidden">
+            {#each THEMES as theme (theme.value)}
+              <button
+                type="button"
+                aria-pressed={scoreTheme.choice === theme.value}
+                onclick={() => void setTheme(theme.value).catch(() => {})}
+                class="flex-1 px-1.5 py-1 text-xs {scoreTheme.choice === theme.value ? 'bg-clef-claret text-clef-ivory' : 'text-clef-stone-300 hover:bg-clef-graphite-500'}"
+                data-testid="theme-{theme.value}"
+              >{theme.label}</button>
+            {/each}
+          </div>
+        </div>
         <a
           href="/docs"
           onclick={close}

@@ -90,6 +90,16 @@ Turn on **Half-page turns** in the same section of **Settings** to read ahead ac
 - The last page of a piece turns whole to the next piece in a setlist: a split screen shows one piece at a time.
 - Like learned keys, the setting is kept on each device.
 
+## Dark scores
+
+For a dim room or a dark stage, scores can show white notes on black paper. Choose **Dark** under **Scores** in the account menu (your name, top right), or in **Settings**. **Follow system** goes dark whenever the device's own appearance is dark, and switches with it, even mid-piece. **Light** shows scores as printed.
+
+- Coloured marks keep their colours: red fingerings stay red and blue stays blue. Pale colours turn deeper, so a yellow highlight shows as a darker yellow.
+- Pencil notes turn over with the page, so black pen notes show light.
+- The choice is saved with your account, so it follows you to other devices, and a copy is kept on each device for playing offline. A choice made offline is saved to your account once the server answers again.
+- On a device too slow to darken pages quickly, OpenClef switches to a simpler filter for the rest of the visit and shows **Quick dark** in the corner. Pages still turn at once, but colours shift a little: red looks pink and yellow highlights look dark.
+- Only the score goes dark: OpenClef's own screens look the same either way, and a part downloaded with its notes is the printed original.
+
 ## Deleting
 
 Deleting a setlist never deletes the pieces in it.
