@@ -15,8 +15,13 @@
    *
    * The score fills the window from the start (openclef#75), with no bar
    * above it, and the screen stays on. The piece's name shows for a moment
-   * as it opens; the menu (tap the top strip) has the previous and next
-   * piece, the piece list, fullscreen and Leave.
+   * as it opens; the menu (tap the top strip) has Pieces, fullscreen and
+   * Leave.
+   *
+   * Pieces (or P) slides in a list of the whole set from the left
+   * (openclef#79): tap an entry to open it. Entries this viewer can't open
+   * stay in the list, marked unavailable, so its numbers match the
+   * setlist's page; the player itself moves through the openable ones.
    */
   import { replaceState } from '$app/navigation';
   import { page } from '$app/state';
@@ -27,8 +32,15 @@
   import { OFFLINE_TIMEOUT_MS, isUnreachable } from '$lib/offline/prepared';
   import { hasSavedPdf, offline, savedPdf, savedSetlist } from '$lib/offline/store.svelte';
   import { startIndex } from '$lib/setlists/order';
+  import { pieceRows, piecesKey, setPosition } from '$lib/setlists/pieces';
+  import PieceList from '$lib/components/setlists/PieceList.svelte';
+  import { pageTurn } from '$lib/viewer/page-keys';
+  import { pedal } from '$lib/viewer/pedal.svelte';
 
   let setlist = $state<SetlistDetail | null>(null);
+  // Every entry, openable or not, for the piece list.
+  let entries = $state<SetlistEntry[]>([]);
+  let piecesOpen = $state(false);
   let error = $state<string | null>(null);
   let index = $state(0);
   let startAt = $state<'first' | 'last'>('first');
@@ -71,10 +83,12 @@
   async function load(setlistId: string) {
     try {
       // Entries this viewer can't open (deleted, not shared) are skipped.
-      const loaded = playable(await fetchSetlist(setlistId));
+      const whole = await fetchSetlist(setlistId);
+      const loaded = playable(whole);
       index = startIndex(page.url.searchParams.get('at'), loaded.items.length);
       // Set before the viewer mounts: it reads the bytes when it opens.
       preloaded = savedBytes(loaded.items[index]?.effective_part_id);
+      entries = whole.items;
       setlist = loaded;
       prefetchUpcoming();
     } catch (e) {
@@ -128,7 +142,31 @@
   }
 
   const endLabel = $derived(upcoming ? `Next: ${upcoming.title}` : 'End of setlist');
+  const rows = $derived(pieceRows(entries, index));
+
+  function choose(target: number) {
+    piecesOpen = false;
+    if (target !== index) goTo(target);
+  }
+
+  /** P opens and closes the piece list, Escape closes it. */
+  function onPiecesKey(event: KeyboardEvent): boolean {
+    const action = piecesKey(event, piecesOpen, pageTurn(event, pedal.keys) !== null);
+    if (action === 'toggle') piecesOpen = !piecesOpen;
+    else if (action === 'close') piecesOpen = false;
+    return action !== null;
+  }
+  const viewerShown = $derived(Boolean(entry?.effective_part_id));
 </script>
+
+<!-- The viewer passes keys to onPiecesKey itself; this covers a piece with
+     no parts, where there is no viewer. -->
+<svelte:window
+  onkeydown={(event) => {
+    if (!entry || viewerShown || (event.target instanceof Element && event.target.closest('input, textarea, select'))) return;
+    if (onPiecesKey(event)) event.preventDefault();
+  }}
+/>
 
 <svelte:head><title>{entry ? `${entry.title} · ${setlist?.name}` : 'Setlist'} · OpenClef</title></svelte:head>
 
@@ -160,7 +198,7 @@
           alwaysFill
           heading={[
             entry.title,
-            `${index + 1} of ${setlist.items.length}`,
+            `${setPosition(entries, index)} of ${entries.length}`,
             entry.part_label,
             fromDevice ? 'saved copy' : null
           ]
@@ -168,37 +206,32 @@
             .join(' · ')}
           onEnd={() => goTo(index + 1, 'first')}
           onStart={() => goTo(index - 1, 'last')}
+          paused={piecesOpen}
+          onKey={onPiecesKey}
         >
           {#snippet menu({ close })}
-            <button type="button" onclick={() => { goTo(index - 1, 'first'); close(); }} disabled={index === 0} class="rounded px-2 py-1 hover:bg-clef-graphite-700 disabled:opacity-30" aria-label="Previous piece"><Icon name="previous" /></button>
-            <label class="flex items-center gap-1">
-              <span class="text-clef-stone-300">Piece</span>
-              <select
-                value={String(index)}
-                onchange={(event) => {
-                  goTo(Number(event.currentTarget.value));
-                  close();
-                }}
-                class="max-w-[14rem] rounded border border-clef-graphite-500 bg-clef-graphite-700 px-2 py-1"
-              >
-                {#each setlist?.items ?? [] as item, position (position)}
-                  <option value={String(position)}>{position + 1}. {item.title}</option>
-                {/each}
-              </select>
-            </label>
-            <button type="button" onclick={() => { goTo(index + 1, 'first'); close(); }} disabled={!upcoming} class="rounded px-2 py-1 hover:bg-clef-graphite-700 disabled:opacity-30" aria-label="Next piece"><Icon name="next" /></button>
+            <button type="button" onclick={() => { close(); piecesOpen = true; }} class="flex items-center gap-1.5 rounded px-2 py-1 hover:bg-clef-graphite-700" title="Pieces (P)" data-testid="pieces-button"><Icon name="list" /> Pieces</button>
             <a href="/setlists/{setlist?.id}" class="rounded px-2 py-1 hover:bg-clef-graphite-700">Leave</a>
+          {/snippet}
+          {#snippet overlay()}
+            {#if piecesOpen}{@render pieceList()}{/if}
           {/snippet}
         </PdfViewer>
       {:else}
         <div class="h-full flex flex-col items-center justify-center gap-3 text-clef-stone-300">
           <p>“{entry.title}” has no parts to show.</p>
           {#if upcoming}<button type="button" onclick={() => goTo(index + 1)} class="text-clef-claret hover:underline">Skip to {upcoming.title}</button>{/if}
+          <button type="button" onclick={() => (piecesOpen = true)} class="flex items-center gap-1.5 text-sm text-clef-stone-300 hover:text-clef-ivory" data-testid="pieces-button"><Icon name="list" /> Pieces</button>
           <a href="/setlists/{setlist.id}" class="text-sm text-clef-stone-300/70 hover:text-clef-ivory">Back to {setlist.name}</a>
         </div>
+        {#if piecesOpen}{@render pieceList()}{/if}
       {/if}
     </section>
   </div>
 {:else}
   <p class="px-6 py-10 text-sm text-clef-stone-300/70">Loading…</p>
 {/if}
+
+{#snippet pieceList()}
+  <PieceList {rows} name={setlist?.name ?? 'Setlist'} onChoose={choose} onClose={() => (piecesOpen = false)} />
+{/snippet}

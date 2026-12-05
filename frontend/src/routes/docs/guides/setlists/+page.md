@@ -50,7 +50,8 @@ The score fills the whole window, with nothing above it, and the screen stays on
 - Turn pages as usual: tap the right side, swipe, press Space, Enter, an arrow key or Page Down, or use a [page-turn pedal](#page-turn-pedals).
 - On the last page a banner shows what comes next. Turning once more opens the next piece at page 1.
 - Turning back from page 1 opens the previous piece at its last page.
-- The top menu (tap the top strip) has the previous and next piece, a **Piece** list to jump anywhere in the setlist, **Fullscreen** and **Leave**.
+- The top menu (tap the top strip) has **Pieces**, **Fullscreen** and **Leave**.
+- **Pieces** (or the P key) slides in the whole setlist from the left, with the piece you're playing marked. Tap any piece to open it. Tap outside the list, press Escape, or choose a piece to close it. Entries you can't open are listed too, greyed out, with the reason, so the numbers match the setlist's page.
 - **Fullscreen** also hides the browser's own bars. It stays on from piece to piece, and the next piece is downloaded while you play the current one.
 
 On a piece's own page, the score sits below the piece's details. To see it at full size, choose the corner button at the top right of the score (it shows after each turn, or when you move the mouse), **Fill screen** in the menu, or press F. Escape, or the same button, brings the page back.
@@ -62,7 +63,7 @@ The address bar records where you are, so reloading the page, or opening the sam
 A setlist can be saved on your device ahead of time, so it plays where there is no Wi-Fi.
 
 1. Open the setlist while you're online and choose **Prepare for performance**. Every piece it opens is downloaded and kept on this device. When it says **Ready offline**, it shows how much space it takes.
-2. At the stand, choose **Play**. The score fills the window with nothing else on it, and the screen stays on while you play. For the browser's own bars to go too, choose **Fullscreen** in the menu (tap the top strip), which also has the previous and next piece, the **Piece** list and **Leave**.
+2. At the stand, choose **Play**. The score fills the window with nothing else on it, and the screen stays on while you play. For the browser's own bars to go too, choose **Fullscreen** in the menu (tap the top strip), which also has **Pieces** and **Leave**.
 
 Without a network, OpenClef still opens, and **Setlists** lists the setlists saved on this device. Nothing else works until you're back online.
 

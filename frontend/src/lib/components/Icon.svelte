@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  export type IconName = 'previous' | 'next' | 'play' | 'close' | 'grip' | 'expand' | 'shrink';
+  export type IconName = 'previous' | 'next' | 'play' | 'close' | 'grip' | 'expand' | 'shrink' | 'list';
 </script>
 
 <script lang="ts">
@@ -36,6 +36,11 @@
     <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
   {:else if name === 'shrink'}
     <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
+  {:else if name === 'list'}
+    <path d="M9 6h11M9 12h11M9 18h11" />
+    {#each [6, 12, 18] as y (y)}
+      <circle cx="4.5" cy={y} r="1.25" fill="currentColor" stroke="none" />
+    {/each}
   {:else if name === 'grip'}
     {#each [6, 12, 18] as y (y)}
       <circle cx="9" cy={y} r="1.5" fill="currentColor" stroke="none" />
