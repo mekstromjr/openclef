@@ -301,7 +301,7 @@ async def add_part(
     db: DbSession,
     storage: StorageDep,
     file: Annotated[UploadFile, File()],
-    part_type: Annotated[PartType, Form()] = PartType.OTHER,
+    part_type: Annotated[PartType, Form()] = PartType.PART,
     label: Annotated[str | None, Form()] = None,
     instrument: Annotated[str | None, Form()] = None,
 ) -> PartRead:

@@ -106,6 +106,8 @@ class PartType(str, Enum):
     CONDUCTOR_SCORE = "Conductor Score"
     PIANO_REDUCTION = "Piano Reduction"
     VOCAL_SCORE = "Vocal Score"
+    # One player's part, e.g. the cello part (openclef#72).
+    PART = "Part"
     OTHER = "Other"
 
 

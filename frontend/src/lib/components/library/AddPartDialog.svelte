@@ -9,7 +9,8 @@
 
   let dialog: HTMLDialogElement;
   let file = $state<File | null>(null);
-  let partType = $state<PartType>('Other');
+  // Most parts added are one player's part (openclef#72).
+  let partType = $state<PartType>('Part');
   let instrument = $state('');
   let label = $state('');
   let progress = $state(0);
@@ -23,7 +24,7 @@
 
   function reset() {
     file = null;
-    partType = 'Other';
+    partType = 'Part';
     instrument = label = '';
     progress = 0;
     error = null;
