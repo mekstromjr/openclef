@@ -39,7 +39,8 @@ class LibraryFilters:
     key: KeySignature | None = None
     period: Period | None = None
     difficulty: int | None = None
-    tag: str | None = None
+    # Every tag listed must be on the piece ("has all of these").
+    tag: list[str] = field(default_factory=list)
 
     def tsquery(self) -> str | None:
         return prefix_tsquery(self.q) if self.q else None
@@ -59,13 +60,14 @@ class LibraryFilters:
             clauses.append(Arrangement.period == self.period)
         if self.difficulty and skip != "difficulty":
             clauses.append(Arrangement.difficulty == self.difficulty)
-        if self.tag and skip != "tag":
-            clauses.append(
-                select(ArrangementTag.arrangement_id)
-                .join(Tag, Tag.id == ArrangementTag.tag_id)
-                .where(ArrangementTag.arrangement_id == Arrangement.id, Tag.name == self.tag)
-                .exists()
-            )
+        if skip != "tag":
+            for name in self.tag:
+                clauses.append(
+                    select(ArrangementTag.arrangement_id)
+                    .join(Tag, Tag.id == ArrangementTag.tag_id)
+                    .where(ArrangementTag.arrangement_id == Arrangement.id, Tag.name == name)
+                    .exists()
+                )
         return clauses
 
 
@@ -95,7 +97,10 @@ def _tag_facet(filters: LibraryFilters) -> Select:
         select(Tag.name.label("value"), func.count().label("count"))
         .join(ArrangementTag, ArrangementTag.tag_id == Tag.id)
         .join(Arrangement, Arrangement.id == ArrangementTag.arrangement_id)
-        .where(and_(True, *filters.conditions(skip="tag")))
+        # Not skip="tag": tags combine as "has all", so each count must
+        # already include the tags chosen, or a second tag could promise
+        # pieces that clicking it then hides.
+        .where(and_(True, *filters.conditions()))
         .group_by(Tag.name)
         .order_by(func.count().desc(), Tag.name)
         .limit(FACET_LIMIT)

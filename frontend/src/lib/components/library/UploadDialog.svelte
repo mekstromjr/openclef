@@ -12,6 +12,7 @@
   } from '$lib/api';
   import type { Suggestions } from '$lib/pdf/inspect';
   import { tick } from 'svelte';
+  import TagInput from './TagInput.svelte';
 
   let {
     open = $bindable(false),
@@ -40,6 +41,8 @@
   let keySignature = $state('');
   let difficulty = $state('');
   let partType = $state<PartType>('Full Score');
+  // Tags go on every file in the batch (openclef#77).
+  let tags = $state<string[]>([]);
 
   // First-page preview + suggestions, for a single queued file.
   let previewCanvas = $state<HTMLCanvasElement>();
@@ -99,6 +102,7 @@
     clearPreview();
     queue = [];
     title = composer = arranger = instruments = keySignature = difficulty = '';
+    tags = [];
     partType = 'Full Score';
   }
 
@@ -141,7 +145,8 @@
   async function uploadAll(event: SubmitEvent) {
     event.preventDefault();
     busy = true;
-    const metadata = single ? metadataForSingle() : undefined;
+    const metadata: UploadMetadata = single ? metadataForSingle() : {};
+    if (tags.length) metadata.tags = tags;
     for (const item of queue) {
       if (item.status === 'done') continue;
       item.status = 'uploading';
@@ -324,6 +329,11 @@
           {#each PART_TYPES as type (type)}<option value={type}>{type}</option>{/each}
         </select>
       </label>
+      <div class="text-sm">
+        <label for="upload-tags" class="text-clef-stone-300">Tags</label>
+        {#if queue.length > 1}<span class="text-xs text-clef-stone-300/60"> (added to every file)</span>{/if}
+        <TagInput id="upload-tags" bind:tags placeholder="e.g. Hymns, Choral" />
+      </div>
     {/if}
 
     <footer class="flex justify-end gap-2 pt-1">

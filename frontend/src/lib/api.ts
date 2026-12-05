@@ -247,7 +247,16 @@ export interface Group extends GroupRef {
 export type ArrangementPatch = Partial<
   Pick<
     ArrangementDetail,
-    'title' | 'subtitle' | 'composer' | 'arranger' | 'instrumentation' | 'key_signature' | 'period' | 'difficulty' | 'notes'
+    | 'title'
+    | 'subtitle'
+    | 'composer'
+    | 'arranger'
+    | 'instrumentation'
+    | 'key_signature'
+    | 'period'
+    | 'difficulty'
+    | 'notes'
+    | 'tags'
   >
 >;
 
@@ -258,6 +267,7 @@ export interface UploadMetadata {
   instrumentation?: string[];
   key_signature?: string;
   difficulty?: number;
+  tags?: string[];
 }
 
 /**
