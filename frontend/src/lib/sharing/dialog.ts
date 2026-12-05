@@ -1,8 +1,8 @@
 /**
- * Rules for the Share dialog (openclef#84): who can be added, how a
- * viewer's access reads, and the warning before sharing a setlist.
+ * Rules for a setlist's Share dialog (openclef#84, #85): who can be added,
+ * and how a viewer's access reads.
  */
-import type { AccessReason, GroupRef, Person, SetlistShareCheck } from '$lib/api';
+import type { AccessReason, GroupRef, Person } from '$lib/api';
 
 export interface Candidate {
   kind: 'user' | 'group';
@@ -35,33 +35,15 @@ export function candidates(
   ].slice(0, limit);
 }
 
-/** One sentence per way the viewer has access, naming the owner. */
-export function reasonText(reason: AccessReason, owner: string, what: 'piece' | 'setlist'): string {
-  const canAdd = reason.permission === 'contribute' ? ' You can edit it.' : '';
+/** One sentence per way the viewer has a setlist, naming its owner. */
+export function reasonText(reason: AccessReason, owner: string): string {
+  const canEdit = reason.permission === 'contribute' ? ' You can edit it.' : '';
   switch (reason.kind) {
     case 'owner':
-      return `You own this ${what}.`;
-    case 'library':
-      return `${owner} shares their whole library with you.`;
+      return 'You own this setlist.';
     case 'group':
-      return `${owner} shared it with your group ${reason.name ?? ''}.${canAdd}`;
+      return `${owner} shared it with your group ${reason.name ?? ''}.${canEdit}`;
     case 'direct':
-      return `${owner} shared it with you.${canAdd}`;
-    case 'setlist':
-      return `It's on the setlist ${reason.name ? `“${reason.name}”` : ''} you can open.`;
+      return `${owner} shared it with you.${canEdit}`;
   }
-}
-
-/** The warning before sharing a setlist whose pieces won't all reach the
- * new audience, or null when nothing is held back. */
-export function heldBackText(check: SetlistShareCheck): string | null {
-  const named = check.held_back.map((piece) => piece.title);
-  if (!named.length && !check.hidden_count) return null;
-  const hidden = check.hidden_count
-    ? [`${check.hidden_count} ${check.hidden_count === 1 ? "piece that isn't" : "pieces that aren't"} shared with you`]
-    : [];
-  return (
-    `These aren't yours: ${[...named, ...hidden].join(', ')}. Whoever you share with won't have access to them ` +
-    `until their owner shares them with them. They can ask for access from the setlist.`
-  );
 }

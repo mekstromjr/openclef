@@ -9,7 +9,7 @@ const n = (over: Partial<Notification>): Notification => ({ ...base, ...over });
 
 group('describe', () => {
   it('names the sharer and links to what they share', () => {
-    expect(describe(base)).toEqual({ text: 'alex shared their library with you', href: '/?shared_by=u1' });
+    expect(describe(base)).toEqual({ text: 'alex shared their library with you', href: null });
     expect(describe(n({ kind: 'library_unshared' })).href).toBeNull();
   });
 
@@ -52,7 +52,7 @@ group('describe', () => {
     const piece = { arrangement: { id: 'a1', name: 'Ave' }, data: { target_name: 'sam' } };
     expect(describe(n({ kind: 'share_requested', ...piece }))).toEqual({
       text: 'alex asked you to share “Ave” with sam',
-      href: '/arrangements/a1?share=1'
+      href: '/arrangements/a1'
     });
     expect(describe(n({ kind: 'share_requested', setlist: { id: 's1', name: 'Gig' }, data: { target_name: 'sam' } })).href).toBe(
       '/setlists/s1?share=1'

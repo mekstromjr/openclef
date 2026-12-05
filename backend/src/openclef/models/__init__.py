@@ -12,11 +12,8 @@ from openclef.models.library import Arrangement, ArrangementTag, Part, Tag  # no
 from openclef.models.notification import Notification  # noqa: F401
 from openclef.models.setlist import Setlist, SetlistItem  # noqa: F401
 from openclef.models.sharing import (  # noqa: F401
-    ArrangementShare,
-    ArrangementUserShare,
     Group,
     GroupMember,
-    Partnership,
     SetlistShare,
     ShareRequest,
 )

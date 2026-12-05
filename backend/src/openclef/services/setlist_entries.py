@@ -34,7 +34,7 @@ async def mark_entries_deleted(
             arrangement_id=None,
             part_id=None,
             title_snapshot=Arrangement.title,
-            piece_owner_id=Arrangement.owner_id,
+            piece_owner_id=Arrangement.added_by,
             deleted_by=deleted_by,
             deleted_at=func.now(),
         )

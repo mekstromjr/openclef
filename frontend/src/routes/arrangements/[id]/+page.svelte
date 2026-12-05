@@ -15,7 +15,6 @@
   } from '$lib/api';
   import AddPartDialog from '$lib/components/library/AddPartDialog.svelte';
   import Difficulty from '$lib/components/library/Difficulty.svelte';
-  import ShareDialog from '$lib/components/ShareDialog.svelte';
   import { backLabel } from '$lib/navigation/back';
   import TagInput from '$lib/components/library/TagInput.svelte';
   import AddToSetlistDialog from '$lib/components/setlists/AddToSetlistDialog.svelte';
@@ -35,13 +34,7 @@
     event.preventDefault();
     history.back();
   }
-  // The Share dialog (openclef#84); `?share` opens it, as a request's
-  // notification does.
-  let shareOpen = $state(page.url.searchParams.has('share'));
-
   let arrangement = $state<ArrangementDetail | null>(null);
-  const isOwner = $derived(Boolean(arrangement && authState.user?.id === arrangement.owner_id));
-  const shareCount = $derived(arrangement ? arrangement.groups.length + arrangement.people.length : 0);
   let error = $state<string | null>(null);
   let activePartId = $state<string | null>(null);
   let addPartOpen = $state(false);
@@ -61,9 +54,9 @@
   const activePart = $derived(
     arrangement?.parts.find((p) => p.id === activePartId) ?? arrangement?.parts[0] ?? null
   );
-  // Editing, adding parts and deleting: the owner only, admins included.
-  // Everyone else it's shared with views it (the server refuses them too).
-  const canManage = $derived(Boolean(arrangement && authState.user && authState.user.id === arrangement.owner_id));
+  // The library is shared (openclef#85): any member edits a piece and its
+  // parts; deleting a whole piece is for admins (the server enforces both).
+  const canDeletePiece = $derived(authState.user?.role === 'admin');
   const credits = $derived(
     arrangement
       ? [arrangement.composer.join(' · '), arrangement.arranger.length ? `arr. ${arrangement.arranger.join(' · ')}` : '']
@@ -147,11 +140,11 @@
   }
 
   // A piece on setlists can still be deleted: each entry stays, saying it
-  // was deleted. Count setlists the viewer can't see too (a partner's
+  // was deleted. Count setlists the viewer can't see too (someone's
   // setlist holding your piece), without naming them.
   function deleteQuestion(): string {
     if (!arrangement) return '';
-    const question = `Delete "${arrangement.title}" and all its parts? This can't be undone.`;
+    const question = `Delete "${arrangement.title}" and all its parts for everyone? This can't be undone.`;
     const count = arrangement.setlists.length + arrangement.hidden_setlist_count;
     if (!count) return question;
     return `${question}\n\nIt's on ${count} ${count === 1 ? 'setlist' : 'setlists'}, which will show it as deleted.`;
@@ -163,7 +156,7 @@
       await api.delete(`/api/v1/arrangements/${arrangement.id}/parts/${part.id}`);
       await load(arrangement.id);
     } catch {
-      saveError = 'Only the person who uploaded a part (or an admin) can remove it.';
+      saveError = 'Removing the part failed. Try again.';
     }
   }
 </script>
@@ -235,7 +228,7 @@
               {saving ? 'Saving…' : 'Save'}
             </button>
             <button type="button" onclick={() => (editing = false)} class="px-4 py-2 rounded text-clef-stone-300 hover:text-clef-ivory">Cancel</button>
-            {#if canManage}
+            {#if canDeletePiece}
               <button type="button" onclick={deleteArrangement} class="ml-auto px-3 py-2 rounded text-clef-claret hover:bg-clef-claret/10">Delete piece</button>
             {/if}
           </div>
@@ -246,8 +239,8 @@
             <h1 class="font-serif text-2xl sm:text-3xl leading-tight">{arrangement.title}</h1>
             {#if arrangement.subtitle}<p class="text-clef-stone-300">{arrangement.subtitle}</p>{/if}
             {#if credits}<p class="text-sm text-clef-stone-300/80">{credits}</p>{/if}
-            {#if authState.user && arrangement.owner_id !== authState.user.id && arrangement.owner_username}
-              <p class="text-xs text-clef-stone-300/70">Shared by {arrangement.owner_username}</p>
+            {#if arrangement.added_by_username}
+              <p class="text-xs text-clef-stone-300/70">Added by {arrangement.added_by_username}</p>
             {/if}
             <div class="flex flex-wrap items-center gap-2 pt-1 text-xs">
               {#if arrangement.key_signature}<span class="px-2 py-0.5 rounded-full bg-clef-graphite-700">{formatKey(arrangement.key_signature)}</span>{/if}
@@ -276,20 +269,8 @@
             {#if arrangement.parts.length}
               <button type="button" onclick={() => (addToSetlistOpen = true)} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret">Add to setlist</button>
             {/if}
-            {#if canManage}
-              <button type="button" onclick={() => (addPartOpen = true)} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret">Add part</button>
-            {/if}
-            <button
-              type="button"
-              onclick={() => (shareOpen = true)}
-              disabled={authState.offline}
-              title={authState.offline ? 'Sharing needs the server' : undefined}
-              class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret disabled:opacity-50"
-              data-testid="share-button">{isOwner && shareCount ? `Shared · ${shareCount}` : 'Share'}</button
-            >
-            {#if canManage}
-              <button type="button" onclick={startEditing} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret">Edit</button>
-            {/if}
+            <button type="button" onclick={() => (addPartOpen = true)} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret">Add part</button>
+            <button type="button" onclick={startEditing} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret">Edit</button>
           </div>
         </div>
       {/if}
@@ -335,7 +316,7 @@
       {:else}
         <div class="h-full flex flex-col items-center justify-center gap-3 text-clef-stone-300">
           <p>This piece has no parts yet.</p>
-          {#if canManage}<button type="button" onclick={() => (addPartOpen = true)} class="text-clef-claret hover:underline">Add one</button>{/if}
+          <button type="button" onclick={() => (addPartOpen = true)} class="text-clef-claret hover:underline">Add one</button>
         </div>
       {/if}
     </section>
@@ -345,20 +326,10 @@
     bind:open={addToSetlistOpen}
     arrangementId={arrangement.id}
     partId={activePart && activePart.id !== arrangement.parts[0]?.id ? activePart.id : null}
-    owned={authState.user?.id === arrangement.owner_id}
     onAdded={async (setlist) => {
       notice = `Added to "${setlist.name}" (${setlist.item_count} ${setlist.item_count === 1 ? 'piece' : 'pieces'}).`;
       await load(id);
     }}
-  />
-
-  <ShareDialog
-    bind:open={shareOpen}
-    kind="piece"
-    itemId={arrangement.id}
-    name={arrangement.title}
-    ownerId={arrangement.owner_id}
-    onChanged={() => load(id)}
   />
 
   <AddPartDialog

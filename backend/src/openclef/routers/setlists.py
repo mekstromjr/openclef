@@ -8,11 +8,10 @@ openclef.services.access. Rights (openclef#64):
 - contribute (add, reorder, remove what you added): the owner, or anyone
   with a contribute ("Can edit") share, directly or through a group.
 
-On a shared setlist (one with at least one share; partners don't count)
-everyone adds only pieces they own, since only those pass on to its
-audience. A private setlist's owner adds anything they can see. An entry whose piece the
-viewer can't open comes back redacted (`available: false`), saying why only
-to someone who saw the piece before (see `_may_know`).
+The library is shared (openclef#85), so any piece can go on any setlist
+and every entry opens for everyone who sees the setlist. The one exception
+is a piece that was deleted: its entry stays, `available: false`, with the
+title it had and who deleted it.
 
 Every change takes a row lock on the setlist (SELECT ... FOR UPDATE), so
 concurrent saves and appends are serialized. Clients may send the
@@ -32,9 +31,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import delete as sql_delete
-from sqlalchemy import and_, func, insert, select
+from sqlalchemy import func, insert, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from openclef.auth.deps import get_current_user
@@ -42,7 +40,7 @@ from openclef.db import get_session
 from openclef.models.enums import SharePermission
 from openclef.models.library import Arrangement, Part
 from openclef.models.setlist import Setlist, SetlistItem
-from openclef.models.sharing import Group, GroupMember, SetlistShare, ShareRequest
+from openclef.models.sharing import Group, GroupMember, SetlistShare
 from openclef.models.user import User
 from openclef.services.access_reasons import setlist_access
 from openclef.services.notifications import NotificationKind, group_members, notify
@@ -51,7 +49,6 @@ from openclef.schemas import (
     SETLIST_MAX_ITEMS,
     AccessInfo,
     GroupRef,
-    HeldBackPiece,
     Person,
     SetlistCreate,
     SetlistDetail,
@@ -67,7 +64,6 @@ from openclef.schemas import (
     SetlistUpdate,
 )
 from openclef.services.access import (
-    adder_has_setlist,
     contributable_setlists,
     visible_arrangements,
     visible_setlists,
@@ -144,22 +140,6 @@ async def _owner_names(db: AsyncSession, owner_ids: set[uuid.UUID]) -> dict[uuid
     return {user_id: username for user_id, username in rows}
 
 
-def _may_know(item: SetlistItem, setlist: Setlist, user: User) -> bool:
-    """Whether `user` may be told what an entry they can't open was.
-
-    Only people who could see the piece before: the setlist's owner, whoever
-    added it, and, for a deleted piece, its owner, whoever deleted it, and
-    the whole audience if it had reached them (its owner added it, see
-    services.access). Anyone else learns nothing beyond the position."""
-    if user.id in (setlist.owner_id, item.added_by):
-        return True
-    if item.deleted_at is None:
-        return False
-    return user.id in (item.piece_owner_id, item.deleted_by) or (
-        item.added_by is not None and item.added_by == item.piece_owner_id
-    )
-
-
 async def _detail(db: AsyncSession, setlist: Setlist, user: User) -> SetlistDetail:
     items = (
         await db.execute(
@@ -168,7 +148,6 @@ async def _detail(db: AsyncSession, setlist: Setlist, user: User) -> SetlistDeta
     ).scalars().all()
     arrangement_ids = {item.arrangement_id for item in items if item.arrangement_id is not None}
 
-    # Only the pieces this viewer may see; the rest come back redacted.
     arrangements: dict[uuid.UUID, Arrangement] = {}
     parts_by_arrangement: dict[uuid.UUID, list[Part]] = {}
     if arrangement_ids:
@@ -187,27 +166,8 @@ async def _detail(db: AsyncSession, setlist: Setlist, user: User) -> SetlistDeta
         ).scalars():
             parts_by_arrangement.setdefault(part.arrangement_id, []).append(part)
 
-    # Pieces still there but no longer shared with this viewer: read the
-    # title and owner only for entries the viewer may be told about.
-    told = {
-        item.arrangement_id
-        for item in items
-        if item.arrangement_id is not None
-        and item.arrangement_id not in arrangements
-        and _may_know(item, setlist, user)
-    }
-    unshared: dict[uuid.UUID, tuple[str, uuid.UUID]] = {}
-    if told:
-        rows = await db.execute(
-            select(Arrangement.id, Arrangement.title, Arrangement.owner_id).where(Arrangement.id.in_(told))
-        )
-        unshared = {arrangement_id: (title, owner_id) for arrangement_id, title, owner_id in rows}
-
     names = await _owner_names(
-        db,
-        {setlist.owner_id}
-        | {owner_id for _, owner_id in unshared.values()}
-        | {item.deleted_by for item in items if item.deleted_by is not None and _may_know(item, setlist, user)},
+        db, {setlist.owner_id} | {item.deleted_by for item in items if item.deleted_by is not None}
     )
 
     entries = []
@@ -217,14 +177,10 @@ async def _detail(db: AsyncSession, setlist: Setlist, user: User) -> SetlistDeta
             entry = SetlistEntry(
                 id=item.id, position=item.position, yours=item.added_by == user.id, available=False
             )
-            if item.deleted_at is not None and _may_know(item, setlist, user):
+            if item.deleted_at is not None:
                 entry.removed = "deleted"
                 entry.title = item.title_snapshot
                 entry.removed_by = names.get(item.deleted_by) if item.deleted_by else None
-            elif item.arrangement_id in unshared:
-                entry.removed = "unshared"
-                entry.title, owner_id = unshared[item.arrangement_id]
-                entry.removed_by = names.get(owner_id)
             entries.append(entry)
             continue
         parts = parts_by_arrangement.get(arrangement.id, [])
@@ -386,9 +342,8 @@ async def replace_items(
     """Save the whole running order. The same piece may appear more than once.
 
     Existing entries come back by id and keep everything but their position
-    (and, on an entry the editor can see, the part): who added a piece
-    decides who it reaches through a shared setlist, and an entry the editor
-    can't see must survive untouched. New pieces are credited to the editor.
+    (and, on an entry that still opens, the part); an entry for a deleted
+    piece survives untouched. New pieces are credited to the editor.
     Entries left out are removed."""
     setlist = await _get_for_change(db, setlist_id, user, payload.expected_updated_at)
     current = {
@@ -464,46 +419,6 @@ async def replace_items(
     return await _reload(db, setlist_id, user)
 
 
-@router.post("/{setlist_id}/items/{item_id}/request-access", status_code=202)
-async def request_access(setlist_id: uuid.UUID, item_id: uuid.UUID, user: CurrentUser, db: DbSession) -> Response:
-    """Ask the owner of a piece on this setlist, which the viewer can't open,
-    to share it with them (openclef#84 feedback). The owner gets a share
-    request and a notification. Accepted (202) whatever happens next, so
-    it says nothing about the piece: not whether it still exists, nor whose
-    it is, nor whether the viewer already has access."""
-    await _get(db, setlist_id, user)
-    item = (
-        await db.execute(
-            select(SetlistItem).where(SetlistItem.id == item_id, SetlistItem.setlist_id == setlist_id)
-        )
-    ).scalar_one_or_none()
-    if item is None:
-        raise HTTPException(status_code=404, detail="item_not_found")
-    piece = await db.get(Arrangement, item.arrangement_id) if item.arrangement_id else None
-    if piece is None or piece.owner_id == user.id:
-        return Response(status_code=202)
-    sees = (
-        await db.execute(select(Arrangement.id).where(Arrangement.id == piece.id, visible_arrangements(user)))
-    ).first()
-    if sees:
-        return Response(status_code=202)
-    added = await db.execute(
-        pg_insert(ShareRequest)
-        .values(id=uuid.uuid4(), arrangement_id=piece.id, requester_id=user.id, target_id=user.id)
-        .on_conflict_do_nothing()
-        .returning(ShareRequest.id)
-    )
-    if added.first() is not None:
-        # No setlist named: its owner may not be someone the piece's owner knows.
-        notify(
-            db, [piece.owner_id], NotificationKind.SHARE_REQUESTED, actor=user,
-            arrangement=(piece.id, piece.title),
-            data={"target_id": str(user.id), "target_name": user.username, "for_self": True},
-        )
-    await db.commit()
-    return Response(status_code=202)
-
-
 @router.post("/{setlist_id}/items", response_model=SetlistDetail, status_code=201)
 async def append_item(
     setlist_id: uuid.UUID, payload: SetlistItemWrite, user: CurrentUser, db: DbSession
@@ -535,7 +450,7 @@ async def append_item(
 # --- Shares ----------------------------------------------------------------
 # The owner shares a setlist with people or with groups they're in, to view
 # it or also contribute. No admin override: handing out someone's setlist is
-# the owner's call, the same as pieces and groups.
+# the owner's call, the same as groups.
 
 
 async def _owned(db: AsyncSession, setlist_id: uuid.UUID, user: User) -> Setlist:
@@ -592,27 +507,6 @@ async def _check_target(db: AsyncSession, payload: SetlistShareCreate, user: Use
         raise HTTPException(status_code=422, detail="group_not_found")
 
 
-async def _held_back(db: AsyncSession, setlist_id: uuid.UUID, user: User) -> SetlistShareCheck:
-    """Pieces on the setlist its audience won't get (see access rule 4)."""
-    passes = and_(SetlistItem.added_by == Arrangement.owner_id, adder_has_setlist())
-    rows = (
-        await db.execute(
-            select(Arrangement.id, Arrangement.title, visible_arrangements(user))
-            .join(SetlistItem, SetlistItem.arrangement_id == Arrangement.id)
-            .where(SetlistItem.setlist_id == setlist_id, ~passes)
-            .order_by(SetlistItem.position)
-        )
-    ).all()
-    held_back: dict[uuid.UUID, HeldBackPiece] = {}
-    hidden: set[uuid.UUID] = set()
-    for arrangement_id, title, seen in rows:
-        if seen:
-            held_back.setdefault(arrangement_id, HeldBackPiece(arrangement_id=arrangement_id, title=title))
-        else:
-            hidden.add(arrangement_id)
-    return SetlistShareCheck(held_back=list(held_back.values()), hidden_count=len(hidden))
-
-
 @router.get("/{setlist_id}/shares", response_model=list[SetlistShareRead])
 async def list_shares(setlist_id: uuid.UUID, user: CurrentUser, db: DbSession) -> list[SetlistShareRead]:
     await _owned(db, setlist_id, user)
@@ -632,14 +526,14 @@ async def add_share(
     response: Response,
     dry_run: bool = False,
 ) -> list[SetlistShareRead] | SetlistShareCheck:
-    """Share with one person or group. With `?dry_run=true` nothing changes:
-    the answer lists the pieces this audience won't get, for the
-    confirmation dialog."""
+    """Share with one person or group. `?dry_run=true` changes nothing and,
+    now that every piece reaches a setlist's audience (openclef#85), always
+    answers that nothing is held back; kept for clients that still ask."""
     setlist = await _owned(db, setlist_id, user)
     await _check_target(db, payload, user)
     if dry_run:
         response.status_code = 200
-        return await _held_back(db, setlist_id, user)
+        return SetlistShareCheck(held_back=[], hidden_count=0)
     target = SetlistShare.user_id == payload.user_id if payload.user_id else SetlistShare.group_id == payload.group_id
     exists = await db.execute(select(SetlistShare.id).where(SetlistShare.setlist_id == setlist_id, target))
     if exists.first() is not None:

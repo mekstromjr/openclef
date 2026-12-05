@@ -91,18 +91,14 @@ async def test_same_tag_any_spelling_is_one_tag(app_kit):
 
 
 async def test_a_tag_that_stays_keeps_who_added_it(app_kit):
-    # Only owners edit tags now; a link added by someone else predates that.
+    # Any member edits tags (openclef#85): each link remembers who added it.
     owner = await _user(app_kit, "owner")
     other = await _user(app_kit, "other")
     await _login(app_kit, "owner")
-    piece = await _upload(app_kit, "Shared", tags=["Hymns"])
-    async with app_kit.sessionmaker() as s:
-        await s.execute(
-            ArrangementTag.__table__.update()
-            .where(ArrangementTag.arrangement_id == uuid.UUID(piece))
-            .values(added_by=other.id)
-        )
-        await s.commit()
+    piece = await _upload(app_kit, "Shared")
+    await _login(app_kit, "other")
+    assert (await _patch(app_kit, piece, tags=["Hymns"])).status_code == 200
+    await _login(app_kit, "owner")
     assert (await _patch(app_kit, piece, tags=["Hymns", "Choral"])).status_code == 200
 
     async with app_kit.sessionmaker() as s:
@@ -144,10 +140,10 @@ async def test_filter_by_several_tags_means_all_of_them(app_kit):
     assert counts == {"Choral": 2, "Hymns": 1, "A cappella": 1}
 
 
-async def test_suggestions_count_visible_pieces_only(app_kit):
-    await _user(app_kit, "stranger")
-    await _login(app_kit, "stranger")
-    await _upload(app_kit, "Secret", tags=["Secret Project", "Hymns"])
+async def test_suggestions_count_every_piece_in_the_library(app_kit):
+    await _user(app_kit, "other")
+    await _login(app_kit, "other")
+    await _upload(app_kit, "Theirs", tags=["Choir Project", "Hymns"])
 
     await _user(app_kit, "member")
     await _login(app_kit, "member")
@@ -155,13 +151,17 @@ async def test_suggestions_count_visible_pieces_only(app_kit):
 
     r = await app_kit.client.get("/api/v1/arrangements/tags")
     assert r.status_code == 200, r.text
-    # The stranger's piece counts for nothing, and their tag never shows.
-    assert r.json() == [{"value": "Hymns", "count": 1}, {"value": "Movie Soundtrack", "count": 1}]
+    # The library is shared (openclef#85): pieces others added count too.
+    assert r.json() == [
+        {"value": "Hymns", "count": 2},
+        {"value": "Choir Project", "count": 1},
+        {"value": "Movie Soundtrack", "count": 1},
+    ]
 
     r = await app_kit.client.get("/api/v1/arrangements/tags", params={"q": "SOUND"})
     assert r.json() == [{"value": "Movie Soundtrack", "count": 1}]
-    r = await app_kit.client.get("/api/v1/arrangements/tags", params={"q": "secret"})
-    assert r.json() == []
+    r = await app_kit.client.get("/api/v1/arrangements/tags", params={"q": "choir"})
+    assert r.json() == [{"value": "Choir Project", "count": 1}]
     # LIKE wildcards in the text are matched literally.
     r = await app_kit.client.get("/api/v1/arrangements/tags", params={"q": "%"})
     assert r.json() == []

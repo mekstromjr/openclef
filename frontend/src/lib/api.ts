@@ -149,9 +149,9 @@ export interface ArrangementSummary {
   part_count: number;
   cover_part_id: string | null;
   cover_thumbnail_ready: boolean;
-  /** Whose library the piece is in; not you means it's shared with you. */
-  owner_id: string;
-  owner_username: string;
+  /** Who added it, for reference only: the library is shared (openclef#85). */
+  added_by: string | null;
+  added_by_username: string | null;
 }
 
 export interface FacetCount {
@@ -183,7 +183,8 @@ export interface Part {
   page_count: number;
   file_size_bytes: number;
   thumbnail_storage_key: string | null;
-  uploaded_by: string;
+  /** Null once that account is deleted. */
+  uploaded_by: string | null;
   created_at: string;
 }
 
@@ -199,7 +200,8 @@ export interface ArrangementDetail {
   difficulty: number | null;
   notes: string | null;
   description: string | null;
-  owner_id: string;
+  /** Who added it, for reference only; null once that account is deleted. */
+  added_by: string | null;
   created_at: string;
   parts: Part[];
   tags: string[];
@@ -207,30 +209,15 @@ export interface ArrangementDetail {
   setlists: SetlistRef[];
   /** Setlists holding the piece that aren't shared with you (a count only). */
   hidden_setlist_count: number;
-  owner_username: string | null;
-  /** Groups the piece is shared with. Filled for its owner only. */
-  groups: GroupRef[];
-  /** People it is shared with one by one (openclef#84). Owner only. */
-  people: Person[];
+  added_by_username: string | null;
 }
 
 // --- Sharing (openclef#62) ---
 
-/** Another account: just a name to pick a partner by. */
+/** Another account: a name to share a setlist with or add to a group. */
 export interface Person {
   id: string;
   username: string;
-}
-
-export interface IncomingPartner extends Person {
-  show_in_library: boolean;
-}
-
-export interface Partners {
-  /** People I share my library with. */
-  outgoing: Person[];
-  /** People who share their library with me. */
-  incoming: IncomingPartner[];
 }
 
 // --- Groups (openclef#63) ---
@@ -418,7 +405,7 @@ export type SharePermission = 'view' | 'contribute';
 
 /** How the viewer reaches an item (openclef#84): their own routes only. */
 export interface AccessReason {
-  kind: 'owner' | 'library' | 'group' | 'direct' | 'setlist';
+  kind: 'owner' | 'group' | 'direct';
   id: string | null;
   name: string | null;
   permission: SharePermission | null;
@@ -475,30 +462,10 @@ export function setlistErrorMessage(error: unknown): string {
 
 // --- Deleting an account (openclef#65) ---
 
-/** A setlist a kept piece reaches people through. `owner` is null when the
- * account being deleted owns it; it then goes to whoever is picked for it. */
-export interface DeletionSetlistRef {
-  id: string;
-  name: string;
-  owner: Person | null;
-  /** User ids holding it through a share, directly or in a group. */
-  holders: string[];
-}
-
-export interface DeletionPiece {
-  id: string;
-  title: string;
-  seen_by: ('partner' | 'group' | 'person' | 'setlist')[];
-  suggested_owner: Person;
-  setlists: DeletionSetlistRef[];
-  /** Set when the piece goes to whoever is picked for this setlist. */
-  follows_setlist: string | null;
-}
-
+/** A setlist shared with someone: it moves to a new owner. */
 export interface DeletionSetlist {
   id: string;
   name: string;
-  seen_by: ('partner' | 'share')[];
   suggested_owner: Person;
 }
 
@@ -511,17 +478,16 @@ export interface DeletionGroup {
 
 export interface DeletionPlan {
   user: Person;
-  partners: Person[];
-  arrangements: DeletionPiece[];
   setlists: DeletionSetlist[];
   groups: DeletionGroup[];
-  /** What nobody else can see, so goes with the account. */
+  /** What nobody else holds, so goes with the account. */
   deleted: { arrangements: number; setlists: number; groups: number };
+  /** Pieces the account added: they stay in the shared library. */
+  pieces_kept: number;
 }
 
 /** New owners by item id; anything left out goes to its default. */
 export interface UserDeletion {
-  arrangements: Record<string, string>;
   setlists: Record<string, string>;
   groups: Record<string, string>;
 }

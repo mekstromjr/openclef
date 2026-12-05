@@ -15,7 +15,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Discriminator, Field, StringConstraints, Tag, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Discriminator, Field, StringConstraints, Tag, field_validator
 
 from openclef.models.enums import (
     EditionType,
@@ -119,7 +119,9 @@ class ArrangementRead(BaseModel):
     external_links_jsonb: list[dict[str, Any]] | None
     musicbrainz_work_id: uuid.UUID | None
     movements: list[dict[str, Any]] | None
-    owner_id: uuid.UUID
+    # Who added it, for reference only (openclef#85); null once that account
+    # is deleted.
+    added_by: uuid.UUID | None
     created_at: datetime
     updated_at: datetime
 
@@ -200,7 +202,8 @@ class PartRead(BaseModel):
     storage_key: str
     thumbnail_storage_key: str | None
     file_hash_sha256: str | None
-    uploaded_by: uuid.UUID
+    # Null once the account that uploaded it is deleted (openclef#85).
+    uploaded_by: uuid.UUID | None
     created_at: datetime
 
 
@@ -243,12 +246,7 @@ class ArrangementDetail(ArrangementRead):
     # Setlists the viewer can't see that still hold the piece, so the delete
     # confirmation can count them. A count only: names would leak (openclef#62).
     hidden_setlist_count: int = 0
-    owner_username: str | None = None
-    # Groups the piece is shared with. Filled for its owner only: anyone
-    # else would learn about groups they aren't in (openclef#63).
-    groups: list["GroupRef"] = []
-    # People it is shared with one by one (openclef#84). Owner only too.
-    people: list["Person"] = []
+    added_by_username: str | None = None
 
 
 class ArrangementSummary(BaseModel):
@@ -268,9 +266,8 @@ class ArrangementSummary(BaseModel):
     # First-uploaded part: its PDF opens from the card, its thumbnail is the cover.
     cover_part_id: uuid.UUID | None
     cover_thumbnail_ready: bool
-    # Whose library the piece is in: drives the "Shared by" icon.
-    owner_id: uuid.UUID
-    owner_username: str
+    added_by: uuid.UUID | None = None
+    added_by_username: str | None = None
 
 
 class FacetCount(BaseModel):
@@ -456,18 +453,16 @@ class SetlistItemsReplace(BaseModel):
 class SetlistEntry(BaseModel):
     """One position in a setlist, with what the editor and player show.
 
-    `available` is false when the viewer can't open the piece. Then
-    `removed` says why, when the viewer may know: "deleted" (by
-    `removed_by`) or "unshared" (its owner `removed_by` no longer shares it
-    with them), with the title it had. Anyone who never saw the piece gets
-    neither: everything but the position and id is withheld."""
+    `available` is false only for a piece that was deleted: `removed` is
+    "deleted", `removed_by` who deleted it, with the title it had. (The
+    library is shared, so every other entry opens, openclef#85.)"""
 
     id: uuid.UUID
     position: int
     # Added by the viewer: a contributor may remove only these.
     yours: bool = False
     available: bool = True
-    removed: Literal["deleted", "unshared"] | None = None
+    removed: Literal["deleted"] | None = None
     removed_by: str | None = None
     arrangement_id: uuid.UUID | None = None
     title: str | None = None
@@ -571,30 +566,6 @@ class Person(BaseModel):
     username: str
 
 
-class IncomingPartner(Person):
-    # The receiver's choice: list this person's pieces in my library.
-    show_in_library: bool
-
-
-class Partners(BaseModel):
-    # People I share my library with.
-    outgoing: list[Person]
-    # People who share their library with me.
-    incoming: list[IncomingPartner]
-
-
-class PartnerCreate(BaseModel):
-    model_config = _WRITE_CONFIG
-
-    user_id: _JsonUuid
-
-
-class IncomingPartnerUpdate(BaseModel):
-    model_config = _WRITE_CONFIG
-
-    show_in_library: bool
-
-
 # --- Sharing: groups (openclef#63) -------------------------------------
 
 GroupName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
@@ -631,17 +602,6 @@ class GroupMemberCreate(BaseModel):
     user_id: _JsonUuid
 
 
-class ArrangementSharesUpdate(BaseModel):
-    """The whole set of groups a piece is shared with (replaces it)."""
-
-    model_config = _WRITE_CONFIG
-
-    group_ids: list[_JsonUuid] = Field(max_length=100)
-    # The whole set of people (openclef#84). Left out: unchanged, so a client
-    # that only knows about groups doesn't unshare anyone.
-    user_ids: list[_JsonUuid] | None = Field(default=None, max_length=200)
-
-
 # ArrangementDetail refers to SetlistRef, defined later in this module.
 ArrangementDetail.model_rebuild()
 
@@ -649,35 +609,12 @@ ArrangementDetail.model_rebuild()
 # --- Deleting an account (openclef#65) ----------------------------------
 
 
-class DeletionSetlistRef(BaseModel):
-    """A setlist a kept piece reaches people through. `owner` is null when
-    the account being deleted owns it (it goes to whoever is picked for it).
-    `holders` are the others who hold it through a share, directly or in a
-    group: a piece keeps reaching the setlist only if its new owner is the
-    setlist's owner or one of these."""
-
-    id: uuid.UUID
-    name: str
-    owner: Person | None
-    holders: list[uuid.UUID]
-
-
-class DeletionPiece(BaseModel):
-    id: uuid.UUID
-    title: str
-    seen_by: list[Literal["partner", "group", "person", "setlist"]]
-    suggested_owner: Person
-    setlists: list[DeletionSetlistRef]
-    # Set when the suggestion is the new owner of one of the account's own
-    # setlists: the piece then goes to whoever is picked for that setlist,
-    # unless it has a pick of its own.
-    follows_setlist: uuid.UUID | None = None
-
-
 class DeletionSetlist(BaseModel):
+    """A setlist shared with someone: it moves to a new owner. Setlists
+    nobody else holds go with the account."""
+
     id: uuid.UUID
     name: str
-    seen_by: list[Literal["partner", "share"]]
     suggested_owner: Person
 
 
@@ -691,27 +628,28 @@ class DeletionGroup(BaseModel):
 
 
 class DeletionCounts(BaseModel):
-    """What nobody else can see, so goes with the account."""
+    """What nobody else holds, so goes with the account. `arrangements` is
+    always 0: pieces stay in the shared library (openclef#85)."""
 
-    arrangements: int
+    arrangements: int = 0
     setlists: int
     groups: int
 
 
 class DeletionPlan(BaseModel):
     user: Person
-    # People the account shares its library with. Only the suggested owner
-    # keeps seeing what they inherit; the others lose the account's library.
-    partners: list[Person]
-    arrangements: list[DeletionPiece]
     setlists: list[DeletionSetlist]
     groups: list[DeletionGroup]
     deleted: DeletionCounts
+    # How many pieces the account added: they stay, with no "added by".
+    pieces_kept: int = 0
 
 
 class UserDeletion(BaseModel):
     """New owners chosen in the delete dialog, item id to user id. Anything
-    left out that someone else can see goes to its suggested owner."""
+    left out that someone else holds goes to its suggested owner.
+    `arrangements` is accepted and ignored (dialogs from before
+    openclef#85 still send it)."""
 
     model_config = _WRITE_CONFIG
 
@@ -782,11 +720,10 @@ class NotificationsRead(BaseModel):
 
 
 class AccessReason(BaseModel):
-    """One way the viewer reaches an item: `library` (the owner shares their
-    whole library), `group` (named), `direct`, or `setlist` (named, pieces
-    only). `permission` for setlist shares."""
+    """One way the viewer reaches a setlist: `owner`, `direct`, or `group`
+    (named). `permission` for shares."""
 
-    kind: Literal["owner", "library", "group", "direct", "setlist"]
+    kind: Literal["owner", "group", "direct"]
     id: uuid.UUID | None = None
     name: str | None = None
     permission: SharePermission | None = None
@@ -798,19 +735,12 @@ class AccessInfo(BaseModel):
 
 
 class ShareRequestCreate(BaseModel):
-    """Ask an item's owner to share it with one person."""
+    """Ask a setlist's owner to share it with one person."""
 
     model_config = _WRITE_CONFIG
 
-    arrangement_id: _JsonUuid | None = None
-    setlist_id: _JsonUuid | None = None
+    setlist_id: _JsonUuid
     user_id: _JsonUuid
-
-    @model_validator(mode="after")
-    def _one_item(self) -> "ShareRequestCreate":
-        if (self.setlist_id is None) == (self.arrangement_id is None):
-            raise ValueError("give arrangement_id or setlist_id")
-        return self
 
 
 class ShareRequestRead(BaseModel):

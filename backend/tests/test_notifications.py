@@ -1,5 +1,7 @@
-"""Notifications (openclef#83): written by sharing changes, read through
-the bell's API. Everything goes through the real endpoints."""
+"""Notifications (openclef#83): written by group and setlist sharing changes,
+piece deletions and account deletions, read through the bell's API. Pieces
+aren't shared any more (openclef#85), so nothing is written for adding or
+editing one. Everything goes through the real endpoints."""
 from __future__ import annotations
 
 import json
@@ -60,22 +62,7 @@ async def _kinds(kit, username) -> list[str]:
     return [n[0] for n in await _inbox(kit, username)]
 
 
-async def test_library_shared_and_unshared(app_kit):
-    await _user(app_kit, "sharer")
-    partner = await _user(app_kit, "partner")
-    await _as(app_kit, "sharer")
-    await _ok(await app_kit.client.post("/api/v1/partners", json={"user_id": str(partner.id)}))
-    await _ok(await app_kit.client.delete(f"/api/v1/partners/{partner.id}"))
-
-    assert await _inbox(app_kit, "partner") == [
-        ("library_unshared", "sharer", None, None, None, None),
-        ("library_shared", "sharer", None, None, None, None),
-    ]
-    # Never the person who made the change.
-    assert await _kinds(app_kit, "sharer") == []
-
-
-async def test_group_and_piece_sharing(app_kit):
+async def test_group_membership(app_kit):
     await _user(app_kit, "owner")
     alto = await _user(app_kit, "alto")
     tenor = await _user(app_kit, "tenor")
@@ -83,17 +70,11 @@ async def test_group_and_piece_sharing(app_kit):
     group = (await _ok(await app_kit.client.post("/api/v1/groups", json={"name": "Choir"})))["id"]
     for member in (alto, tenor):
         await _ok(await app_kit.client.post(f"/api/v1/groups/{group}/members", json={"user_id": str(member.id)}))
+    # Adding and editing a piece tells nobody: everyone has it already.
     piece = await _upload(app_kit, "Ave Verum")
-    await _ok(await app_kit.client.put(f"/api/v1/arrangements/{piece}/shares", json={"group_ids": [group]}))
-    # Saving the same set again changes nothing and says nothing.
-    await _ok(await app_kit.client.put(f"/api/v1/arrangements/{piece}/shares", json={"group_ids": [group]}))
-    await _ok(await app_kit.client.put(f"/api/v1/arrangements/{piece}/shares", json={"group_ids": []}))
+    await _ok(await app_kit.client.patch(f"/api/v1/arrangements/{piece}", json={"title": "Ave Verum Corpus"}))
 
-    assert await _inbox(app_kit, "alto") == [
-        ("piece_unshared", "owner", "Ave Verum", None, "Choir", None),
-        ("piece_shared", "owner", "Ave Verum", None, "Choir", None),
-        ("group_added", "owner", None, None, "Choir", None),
-    ]
+    assert await _inbox(app_kit, "alto") == [("group_added", "owner", None, None, "Choir", None)]
     assert await _kinds(app_kit, "owner") == []
 
     # A member leaving tells the owner; a member removed is told.
@@ -163,34 +144,22 @@ async def test_setlist_shared_with_a_group_tells_its_members(app_kit):
     assert await _kinds(app_kit, "owner") == []
 
 
-async def test_deleted_piece_tells_setlist_owners_who_could_see_it(app_kit):
+async def test_deleted_piece_tells_every_setlist_owner_but_the_actor(app_kit):
     await _user(app_kit, "composer")
-    fan = await _user(app_kit, "fan")
+    await _user(app_kit, "fan")
+    await _user(app_kit, "admin", role=UserRole.ADMIN)
     await _as(app_kit, "composer")
-    await _ok(await app_kit.client.post("/api/v1/partners", json={"user_id": str(fan.id)}))
     piece = await _upload(app_kit, "Nocturne")
-    await _as(app_kit, "fan")
-    setlist = (await _ok(await app_kit.client.post("/api/v1/setlists", json={"name": "Evening"})))["id"]
-    await _ok(await app_kit.client.post(f"/api/v1/setlists/{setlist}/items", json={"arrangement_id": piece}))
-    await _as(app_kit, "composer")
+    for owner, name in (("fan", "Evening"), ("admin", "Admin's own")):
+        await _as(app_kit, owner)
+        setlist = (await _ok(await app_kit.client.post("/api/v1/setlists", json={"name": name})))["id"]
+        await _ok(await app_kit.client.post(f"/api/v1/setlists/{setlist}/items", json={"arrangement_id": piece}))
+    await _as(app_kit, "admin")
     await _ok(await app_kit.client.delete(f"/api/v1/arrangements/{piece}"))
-    assert (await _inbox(app_kit, "fan"))[0] == ("setlist_piece_deleted", "composer", "Nocturne", "Evening", None, None)
-
-
-async def test_deleted_piece_says_nothing_to_owners_who_never_saw_it(app_kit):
-    await _user(app_kit, "composer")
-    fan = await _user(app_kit, "fan")
-    await _as(app_kit, "composer")
-    await _ok(await app_kit.client.post("/api/v1/partners", json={"user_id": str(fan.id)}))
-    piece = await _upload(app_kit, "Secret Sketch")
-    await _as(app_kit, "fan")
-    setlist = (await _ok(await app_kit.client.post("/api/v1/setlists", json={"name": "Evening"})))["id"]
-    await _ok(await app_kit.client.post(f"/api/v1/setlists/{setlist}/items", json={"arrangement_id": piece}))
-    # The library share ends: the fan's entry is now one they can't open.
-    await _as(app_kit, "composer")
-    await _ok(await app_kit.client.delete(f"/api/v1/partners/{fan.id}"))
-    await _ok(await app_kit.client.delete(f"/api/v1/arrangements/{piece}"))
-    assert "setlist_piece_deleted" not in await _kinds(app_kit, "fan")
+    assert await _inbox(app_kit, "fan") == [("setlist_piece_deleted", "admin", "Nocturne", "Evening", None, None)]
+    # Not the admin who deleted it, nor whoever added it without a setlist.
+    assert await _kinds(app_kit, "admin") == []
+    assert await _kinds(app_kit, "composer") == []
 
 
 async def test_account_deletion_tells_the_new_owner(app_kit):
@@ -198,12 +167,18 @@ async def test_account_deletion_tells_the_new_owner(app_kit):
     leaver = await _user(app_kit, "leaver")
     heir = await _user(app_kit, "heir")
     await _as(app_kit, "leaver")
-    await _ok(await app_kit.client.post("/api/v1/partners", json={"user_id": str(heir.id)}))
     await _upload(app_kit, "Hand-me-down")
+    setlist = (await _ok(await app_kit.client.post("/api/v1/setlists", json={"name": "Recital"})))["id"]
+    await _ok(
+        await app_kit.client.post(
+            f"/api/v1/setlists/{setlist}/shares", json={"user_id": str(heir.id), "permission": "view"}
+        )
+    )
     await _as(app_kit, "admin")
     await _ok(await app_kit.client.delete(f"/api/v1/users/{leaver.id}"))
+    # Pieces stay in the library, so only the setlist moved.
     assert (await _inbox(app_kit, "heir"))[0] == (
-        "items_transferred", "leaver", None, None, None, {"pieces": 1, "setlists": 0, "groups": 0},
+        "items_transferred", "leaver", None, None, None, {"pieces": 0, "setlists": 1, "groups": 0},
     )
     assert await _kinds(app_kit, "admin") == []
 
@@ -213,10 +188,12 @@ async def test_read_dismiss_and_clear(app_kit):
     partner = await _user(app_kit, "partner")
     other = await _user(app_kit, "other")
     await _as(app_kit, "sharer")
+    group = (await _ok(await app_kit.client.post("/api/v1/groups", json={"name": "Band"})))["id"]
+    members = f"/api/v1/groups/{group}/members"
     for _ in range(3):
-        await _ok(await app_kit.client.post("/api/v1/partners", json={"user_id": str(partner.id)}))
-        await _ok(await app_kit.client.delete(f"/api/v1/partners/{partner.id}"))
-    await _ok(await app_kit.client.post("/api/v1/partners", json={"user_id": str(other.id)}))
+        await _ok(await app_kit.client.post(members, json={"user_id": str(partner.id)}))
+        await _ok(await app_kit.client.delete(f"{members}/{partner.id}"))
+    await _ok(await app_kit.client.post(members, json={"user_id": str(other.id)}))
 
     await _as(app_kit, "partner")
     assert (await _ok(await app_kit.client.get("/api/v1/notifications/unread"))) == {"unread": 6}

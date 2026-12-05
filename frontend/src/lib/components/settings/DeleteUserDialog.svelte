@@ -1,8 +1,8 @@
 <script lang="ts">
   /**
-   * Delete an account (openclef#65). Shows what someone else can see, each
-   * with a new-owner picker, and how much nobody else can see and so goes
-   * with the account. The rules live in $lib/users/deletion.
+   * Delete an account (openclef#65, #85). Its pieces stay in the shared
+   * library. Setlists and groups someone else holds get a new-owner picker;
+   * the rest go with the account. The rules live in $lib/users/deletion.
    */
   import { ApiError, api, type DeletionPlan, type Person, type User } from '$lib/api';
   import {
@@ -10,10 +10,7 @@
     deletionErrorMessage,
     groupOwner,
     keepPicks,
-    lostSetlists,
     noPicks,
-    partnerOutcomes,
-    pieceOwner,
     reloadsPlan,
     setlistOwner,
     type Picks
@@ -45,11 +42,7 @@
   const candidates = $derived<Person[]>(
     accounts.filter((a) => a.id !== user?.id).map((a) => ({ id: a.id, username: a.username }))
   );
-  const nameOf = $derived(new Map(candidates.map((p) => [p.id, p.username])));
-  const outcomes = $derived(plan ? partnerOutcomes(plan, picks) : []);
-  const keepsNothing = $derived(
-    plan !== null && !plan.arrangements.length && !plan.setlists.length && !plan.groups.length
-  );
+  const keepsNothing = $derived(plan !== null && !plan.setlists.length && !plan.groups.length);
 
   $effect(() => {
     if (user && !dialog.open) {
@@ -106,14 +99,6 @@
     return `${count} ${count === 1 ? one : many}`;
   }
 
-  const SEEN_BY: Record<string, string> = {
-    partner: 'partners',
-    group: 'a group',
-    person: 'sharing with people',
-    setlist: 'a setlist',
-    share: 'setlist shares'
-  };
-  const seenBy = (via: string[]) => via.map((v) => SEEN_BY[v] ?? v).join(', ');
 </script>
 
 <dialog
@@ -134,12 +119,15 @@
     </h2>
 
     {#if plan}
-      {#if keepsNothing}
-        <p class="text-clef-stone-300">Nobody else can see anything of theirs.</p>
-      {:else}
-        <p class="text-clef-stone-300">
-          Others can see these, so they're kept and handed on. Pick who gets each one.
-        </p>
+      <p class="text-clef-stone-300" data-testid="pieces-kept">
+        {#if plan.pieces_kept}
+          The {plural(plan.pieces_kept, 'piece', 'pieces')} they added stay in the library for everyone.
+        {:else}
+          They didn't add any pieces.
+        {/if}
+      </p>
+      {#if !keepsNothing}
+        <p class="text-clef-stone-300">These are shared with others, so they're kept and handed on. Pick who gets each one.</p>
       {/if}
 
       {#if plan.setlists.length}
@@ -149,7 +137,6 @@
             <label class="flex flex-wrap items-center gap-2" data-testid="kept-setlist">
               <span class="flex-1 min-w-40 truncate">
                 {setlist.name}
-                <span class="text-xs text-clef-stone-300/70">seen through {seenBy(setlist.seen_by)}</span>
               </span>
               <select
                 value={setlistOwner(plan, picks, setlist.id)}
@@ -162,41 +149,6 @@
                 {/each}
               </select>
             </label>
-          {/each}
-        </fieldset>
-      {/if}
-
-      {#if plan.arrangements.length}
-        <fieldset class="space-y-2">
-          <legend class="font-medium text-clef-ivory">Pieces</legend>
-          {#each plan.arrangements as piece (piece.id)}
-            {@const lost = lostSetlists(plan, picks, piece)}
-            <div class="space-y-1" data-testid="kept-piece">
-              <label class="flex flex-wrap items-center gap-2">
-                <span class="flex-1 min-w-40 truncate">
-                  {piece.title}
-                  <span class="text-xs text-clef-stone-300/70">seen through {seenBy(piece.seen_by)}</span>
-                </span>
-                <select
-                  value={pieceOwner(plan, picks, piece)}
-                  onchange={(e) => pick('arrangements', piece.id, e.currentTarget.value)}
-                  aria-label={`New owner of ${piece.title}`}
-                  class="oc-field w-40"
-                >
-                  {#each candidates as person (person.id)}
-                    <option value={person.id}>{person.username}</option>
-                  {/each}
-                </select>
-              </label>
-              {#if lost.length}
-                <p class="text-xs text-clef-gold" role="status">
-                  {nameOf.get(pieceOwner(plan, picks, piece))} doesn't own or hold
-                  {lost.map((s) => s.name).join(', ')}, so {lost.length === 1 ? 'it' : 'they'} no longer
-                  {lost.length === 1 ? 'passes' : 'pass'} this piece on. People see it there only if they
-                  can see the piece another way.
-                </p>
-              {/if}
-            </div>
           {/each}
         </fieldset>
       {/if}
@@ -225,34 +177,9 @@
         </fieldset>
       {/if}
 
-      {#if outcomes.length}
-        <div class="space-y-1">
-          <p class="font-medium text-clef-ivory">Partners</p>
-          <ul class="list-disc pl-5 text-clef-stone-300">
-            {#each outcomes as { partner, given, elsewhere } (partner.id)}
-              <li>
-                {partner.username}
-                {#if !given && !elsewhere}
-                  loses access to {plan.user.username}'s library.
-                {:else}
-                  {#if given}is given {plural(given, 'piece', 'pieces')}.{/if}
-                  {#if elsewhere}
-                    {given ? 'Loses' : 'loses'} access to {plural(elsewhere, 'piece', 'pieces')} given to
-                    others, unless a group or setlist shares {elsewhere === 1 ? 'it' : 'them'}.
-                  {/if}
-                {/if}
-              </li>
-            {/each}
-          </ul>
-        </div>
-      {/if}
-
       <p class="rounded border border-clef-claret/60 p-3 text-clef-stone-300" data-testid="deleted-counts">
-        Deleted for good, files included:
-        {plural(plan.deleted.arrangements, 'piece', 'pieces')},
-        {plural(plan.deleted.setlists, 'setlist', 'setlists')} and
-        {plural(plan.deleted.groups, 'group', 'groups')} nobody else can see.
-        Their entries on other people's setlists show as deleted.
+        Deleted for good: {plural(plan.deleted.setlists, 'setlist', 'setlists')} and
+        {plural(plan.deleted.groups, 'group', 'groups')} nobody else has.
       </p>
     {:else if !refused}
       <p class="text-clef-stone-300/70">Loading…</p>

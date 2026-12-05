@@ -1,5 +1,6 @@
 """Shared setlists: shares, view vs contribute, the adding rules and the
-dry run before sharing (openclef#64)."""
+dry run before sharing (openclef#64, revised by openclef#85: any piece goes
+on any setlist and reaches everyone who sees it)."""
 from __future__ import annotations
 
 import uuid
@@ -158,7 +159,7 @@ async def test_a_viewer_changes_nothing(app_kit):
     assert (r.status_code, r.json()["detail"]) == (403, "not_setlist_owner")
 
 
-async def test_a_contributor_adds_own_pieces_reorders_and_removes_their_own(app_kit):
+async def test_a_contributor_adds_pieces_reorders_and_removes_their_own(app_kit):
     alice, bob, _, setlist, alices = await _band(app_kit)
     await _login(app_kit, "bob")
     bobs, _ = await _upload(app_kit, "Bob's piece")
@@ -182,89 +183,55 @@ async def test_a_contributor_adds_own_pieces_reorders_and_removes_their_own(app_
     assert (await app_kit.client.delete(f"{BASE}/{setlist}")).status_code == 403
 
 
-async def test_a_shared_setlist_takes_others_pieces_but_doesnt_pass_them_on(app_kit):
-    """Anyone who can edit a shared setlist may add any piece they can open
-    (openclef#84 feedback). It reaches only people who can already open it:
-    the rest see an unavailable entry."""
-    from tests.sharing import share_library
-
-    lender = await _user(app_kit, "lender")
-    owner = await _user(app_kit, "owner")
-    await share_library(app_kit, lender.id, owner.id)
+async def test_every_entry_reaches_everyone_who_sees_the_setlist(app_kit):
+    """Any piece goes on any setlist, whoever added it, and every entry is
+    available to the whole audience (openclef#85)."""
+    await _user(app_kit, "lender")
+    await _user(app_kit, "owner")
     await _login(app_kit, "lender")
-    lent, _ = await _upload(app_kit, "Lent piece")
+    lent, _ = await _upload(app_kit, "Lender's piece")
     await _login(app_kit, "owner")
-    setlist = await _setlist(app_kit, "Recital", lent)  # private: fine
+    own, _ = await _upload(app_kit, "Owner's piece")
+    setlist = await _setlist(app_kit, "Recital", own, lent)
     friend = await _user(app_kit, "friend")
+    helper = await _user(app_kit, "helper")
     assert (await _share(app_kit, setlist, user=friend)).status_code == 201
+    assert (await _share(app_kit, setlist, user=helper, permission="contribute")).status_code == 201
+
+    # A contributor adds a piece someone else added to the library.
+    await _login(app_kit, "helper")
     r = await app_kit.client.post(f"{BASE}/{setlist}/items", json={"arrangement_id": lent})
     assert r.status_code == 201, r.text
 
-    await _login(app_kit, "friend")
-    entries = (await app_kit.client.get(f"{BASE}/{setlist}")).json()["items"]
-    assert [entry["available"] for entry in entries] == [False, False]
-    assert (await app_kit.client.get(f"/api/v1/arrangements/{lent}")).status_code == 404
+    for viewer in ("owner", "friend", "helper"):
+        await _login(app_kit, viewer)
+        entries = (await app_kit.client.get(f"{BASE}/{setlist}")).json()["items"]
+        assert [(entry["title"], entry["available"], entry["removed"]) for entry in entries] == [
+            ("Owner's piece", True, None),
+            ("Lender's piece", True, None),
+            ("Lender's piece", True, None),
+        ], viewer
+        assert [entry["arrangement_id"] for entry in entries] == [own, lent, lent]
 
 
 # --- the dry run -----------------------------------------------------------
 
 
-async def test_dry_run_lists_what_the_audience_wont_get(app_kit):
-    from tests.sharing import share_library
-
-    lender = await _user(app_kit, "lender")
-    owner = await _user(app_kit, "owner")
-    await share_library(app_kit, lender.id, owner.id)
-    await _login(app_kit, "lender")
-    lent, _ = await _upload(app_kit, "Lent piece")
-    gone, _ = await _upload(app_kit, "Withdrawn piece")
-    await _login(app_kit, "owner")
-    own, _ = await _upload(app_kit, "Own piece")
-    setlist = await _setlist(app_kit, "Recital", own, lent, gone, lent)
+async def test_dry_run_holds_nothing_back(app_kit):
+    """Every entry reaches the audience now, so the dry run is always empty
+    and shares nothing."""
+    await _user(app_kit, "lender")
+    await _user(app_kit, "owner")
     friend = await _user(app_kit, "friend")
-    # The lender stops sharing one piece with the owner: counted, not named.
-    async with app_kit.sessionmaker() as s:
-        from sqlalchemy import update
+    await _login(app_kit, "lender")
+    lent, _ = await _upload(app_kit, "Lender's piece")
+    await _login(app_kit, "owner")
+    own, _ = await _upload(app_kit, "Owner's piece")
+    setlist = await _setlist(app_kit, "Recital", own, lent)
 
-        from openclef.models.library import Arrangement
-
-        await s.execute(update(Arrangement).where(Arrangement.id == uuid.UUID(gone)).values(owner_id=friend.id))
-        await s.commit()
-
-    r = await app_kit.client.post(
-        f"{BASE}/{setlist}/shares?dry_run=true", json={"user_id": str(friend.id), "permission": "view"}
-    )
-    assert r.status_code == 200, r.text
-    assert r.json() == {"held_back": [{"arrangement_id": lent, "title": "Lent piece"}], "hidden_count": 1}
-    assert (await app_kit.client.get(f"{BASE}/{setlist}/shares")).json() == []
-    # Nothing held back: an empty list, so the page shares without asking.
-    plain = await _setlist(app_kit, "Plain", own)
-    r = await app_kit.client.post(
-        f"{BASE}/{plain}/shares?dry_run=true", json={"user_id": str(friend.id), "permission": "view"}
-    )
-    assert r.json() == {"held_back": [], "hidden_count": 0}
-
-
-async def test_dry_run_counts_a_departed_contributors_piece(app_kit):
-    """The dry run applies the same pass-on rule: once a contributor leaves
-    the group the share went through, their piece is held back, and the
-    owner (who can't see it any more) gets a count, not its title."""
-    await _user(app_kit, "alice")
-    bob = await _user(app_kit, "bob")
-    carol = await _user(app_kit, "carol")
-    await _login(app_kit, "alice")
-    own, _ = await _upload(app_kit, "Alice's piece")
-    setlist = await _setlist(app_kit, "Recital", own)
     choir = await _group(app_kit)
-    await _add(app_kit, choir, bob)
-    assert (await _share(app_kit, setlist, group=choir, permission="contribute")).status_code == 201
-    await _login(app_kit, "bob")
-    bobs, _ = await _upload(app_kit, "Bob's piece")
-    assert (await app_kit.client.post(f"{BASE}/{setlist}/items", json={"arrangement_id": bobs})).status_code == 201
-    assert (await app_kit.client.delete(f"/api/v1/groups/{choir['id']}/members/{bob.id}")).status_code == 204
-
-    await _login(app_kit, "alice")
-    r = await app_kit.client.post(
-        f"{BASE}/{setlist}/shares?dry_run=true", json={"user_id": str(carol.id), "permission": "view"}
-    )
-    assert r.json() == {"held_back": [], "hidden_count": 1}
+    for body in ({"user_id": str(friend.id), "permission": "view"}, {"group_id": choir["id"], "permission": "contribute"}):
+        r = await app_kit.client.post(f"{BASE}/{setlist}/shares?dry_run=true", json=body)
+        assert r.status_code == 200, r.text
+        assert r.json() == {"held_back": [], "hidden_count": 0}
+    assert (await app_kit.client.get(f"{BASE}/{setlist}/shares")).json() == []

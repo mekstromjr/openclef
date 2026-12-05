@@ -12,7 +12,6 @@ from openclef.models.library import Part
 from openclef.models.setlist import Setlist, SetlistItem
 from openclef.models.user import User
 from tests.pdf_fixtures import make_pdf
-from tests.sharing import share_library
 
 PASSWORD = "hunter2hunter2"
 
@@ -67,20 +66,14 @@ async def test_detail_unknown_is_404(app_kit):
     assert r.status_code == 404
 
 
-async def test_only_the_owner_edits_and_edits_are_marked_user(app_kit):
-    owner = await _user(app_kit, "uploader")
+async def test_any_member_edits_and_edits_are_marked_user(app_kit):
+    await _user(app_kit, "uploader")
     await _login(app_kit, "uploader")
     arrangement_id = (await _upload(app_kit))["arrangement"]["id"]
-    relative = await _user(app_kit, "relative")
-    await share_library(app_kit, owner.id, relative.id)
+    await _user(app_kit, "relative")
 
-    # Someone it's shared with can view it, not change it.
+    # The library is shared: someone who didn't add it edits it too.
     await _login(app_kit, "relative")
-    refused = await app_kit.client.patch(f"/api/v1/arrangements/{arrangement_id}", json={"title": "Mine now"})
-    assert refused.status_code == 403
-    assert refused.json()["detail"] == "not_arrangement_owner"
-
-    await _login(app_kit, "uploader")
     r = await app_kit.client.patch(
         f"/api/v1/arrangements/{arrangement_id}",
         json={"title": "Piano Trio No. 1", "key_signature": "Gb major", "difficulty": 4},
@@ -90,6 +83,7 @@ async def test_only_the_owner_edits_and_edits_are_marked_user(app_kit):
     assert detail["title"] == "Piano Trio No. 1"
     assert detail["key_signature"] == "Gb major"
     assert detail["difficulty"] == 4
+    assert detail["added_by_username"] == "uploader"  # editing doesn't change who added it
 
     async with app_kit.sessionmaker() as s:
         from openclef.models.library import Arrangement
@@ -116,10 +110,12 @@ async def test_patch_can_clear_an_optional_field(app_kit):
     assert r.json()["difficulty"] is None
 
 
-async def test_delete_by_creator_removes_rows_and_files(app_kit):
+async def test_delete_by_an_admin_removes_rows_and_files(app_kit):
     await _user(app_kit, "member")
     await _login(app_kit, "member")
     body = await _upload(app_kit)
+    await _user(app_kit, "boss", UserRole.ADMIN)
+    await _login(app_kit, "boss")
     arrangement_id, part = body["arrangement"]["id"], body["part"]
     r = await app_kit.client.delete(f"/api/v1/arrangements/{arrangement_id}")
     assert r.status_code == 204
@@ -129,26 +125,29 @@ async def test_delete_by_creator_removes_rows_and_files(app_kit):
         assert await s.get(Part, uuid.UUID(part["id"])) is None
 
 
-async def test_only_the_owner_deletes(app_kit):
-    owner = await _user(app_kit, "uploader")
+async def test_only_an_admin_deletes_a_piece(app_kit):
+    """Deleting a piece removes it for everyone: admins only, even for whoever
+    added it (openclef#85)."""
+    await _user(app_kit, "uploader")
     await _login(app_kit, "uploader")
     arrangement_id = (await _upload(app_kit))["arrangement"]["id"]
-    relative = await _user(app_kit, "relative")
-    await share_library(app_kit, owner.id, relative.id)
-    await _login(app_kit, "relative")
-    assert (await app_kit.client.delete(f"/api/v1/arrangements/{arrangement_id}")).status_code == 403
-    # An admin is no exception: to them the piece doesn't exist.
+    await _user(app_kit, "relative")
+    for member in ("relative", "uploader"):
+        await _login(app_kit, member)
+        r = await app_kit.client.delete(f"/api/v1/arrangements/{arrangement_id}")
+        assert (r.status_code, r.json()["detail"]) == (403, "admins_only"), member
     await _user(app_kit, "boss", UserRole.ADMIN)
     await _login(app_kit, "boss")
-    assert (await app_kit.client.delete(f"/api/v1/arrangements/{arrangement_id}")).status_code == 404
-    await _login(app_kit, "uploader")
     assert (await app_kit.client.delete(f"/api/v1/arrangements/{arrangement_id}")).status_code == 204
+    assert (await app_kit.client.delete(f"/api/v1/arrangements/{arrangement_id}")).status_code == 404
 
 
 async def test_delete_piece_on_a_setlist_marks_its_entry(app_kit):
     user = await _user(app_kit, "member")
     await _login(app_kit, "member")
     arrangement_id = (await _upload(app_kit))["arrangement"]["id"]
+    admin = await _user(app_kit, "boss", UserRole.ADMIN)
+    await _login(app_kit, "boss")
     async with app_kit.sessionmaker() as s:
         setlist = Setlist(name="Recital", owner_id=user.id)
         s.add(setlist)
@@ -159,4 +158,4 @@ async def test_delete_piece_on_a_setlist_marks_its_entry(app_kit):
     assert r.status_code == 204
     async with app_kit.sessionmaker() as s:
         item = (await s.execute(select(SetlistItem))).scalar_one()
-        assert (item.arrangement_id, item.title_snapshot, item.deleted_by) == (None, "Trio", user.id)
+        assert (item.arrangement_id, item.title_snapshot, item.deleted_by) == (None, "Trio", admin.id)

@@ -1,7 +1,7 @@
 <script lang="ts">
-  // Groups (openclef#63): a set of people you share chosen pieces with.
-  // The creator owns the group and manages its members; anyone else in it
-  // can leave. Pieces are shared into a group from the piece's page.
+  // Groups (openclef#63, #85): a set of people to share a setlist with in
+  // one step. The creator owns the group and manages its members; anyone
+  // else in it can leave. The library itself is shared with everyone.
   import { onMount } from 'svelte';
   import { ApiError, api, type Group, type Person } from '$lib/api';
   import { authState } from '$lib/stores/auth.svelte';
@@ -75,12 +75,12 @@
   }
 
   function removeMember(group: Group, person: Person) {
-    if (!confirm(`Remove ${person.username} from ${group.name}? Music shared with the group disappears for them, and the pieces they shared leave the group.`)) return;
+    if (!confirm(`Remove ${person.username} from ${group.name}? Setlists shared with the group disappear for them, and the setlists they shared leave the group.`)) return;
     return run(() => api.delete(`/api/v1/groups/${group.id}/members/${person.id}`), 'Removing failed.');
   }
 
   function leave(group: Group) {
-    if (!me || !confirm(`Leave ${group.name}? You'll stop seeing its music, and pieces you shared with it leave the group.`)) return;
+    if (!me || !confirm(`Leave ${group.name}? You'll stop seeing setlists shared with it, and setlists you shared with it leave the group.`)) return;
     return run(() => api.delete(`/api/v1/groups/${group.id}/members/${me}`), 'Leaving failed.');
   }
 
@@ -94,8 +94,8 @@
   <div>
     <h2 id="groups-heading" class="text-sm font-medium text-clef-ivory">Groups</h2>
     <p class="text-xs text-clef-stone-300/70 mt-1">
-      A group is a set of people, like a choir or a band. Share chosen pieces with it from a piece's
-      page; members see only those, not the rest of your library.
+      A group is a set of people, like a choir or a band. Share a setlist with everyone in it at once
+      from the setlist's Share button. (Everyone already sees the whole library.)
     </p>
   </div>
 
@@ -118,7 +118,7 @@
                   <button type="button" onclick={() => delete renaming[group.id]} class="px-2 py-1 text-sm text-clef-stone-300">Cancel</button>
                 </form>
               {:else}
-                <a href="/?group={group.id}" class="text-sm font-medium hover:text-clef-claret">{group.name}</a>
+                <span class="text-sm font-medium">{group.name}</span>
               {/if}
               <div class="flex items-center gap-1 text-sm">
                 {#if owner}
@@ -138,7 +138,7 @@
                   {#if person.id === me}
                     <span>{person.username} <span class="text-clef-stone-300/70">(you)</span></span>
                   {:else}
-                    <a href="/?shared_by={person.id}" class="hover:text-clef-claret" title="Music {person.username} shares with you">{person.username}</a>
+                    <span>{person.username}</span>
                   {/if}
                   {#if owner && person.id !== me}
                     <button type="button" disabled={busy} onclick={() => removeMember(group, person)} class="px-2 py-1 rounded text-clef-stone-300 hover:text-clef-claret disabled:opacity-50">Remove</button>

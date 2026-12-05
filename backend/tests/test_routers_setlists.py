@@ -9,7 +9,7 @@ from openclef.models.enums import UserRole
 from openclef.models.setlist import SetlistItem
 from openclef.models.user import User
 from tests.pdf_fixtures import make_pdf
-from tests.sharing import share_library, share_setlist
+from tests.sharing import share_setlist
 
 PASSWORD = "hunter2hunter2"
 BASE = "/api/v1/setlists"
@@ -139,15 +139,15 @@ async def test_rejects_unknown_piece_and_foreign_part(app_kit):
     assert (await app_kit.client.get(f"{BASE}/{setlist['id']}")).json()["items"] == []
 
 
-async def test_partners_can_read_but_only_the_owner_can_change(app_kit):
-    owner = await _user(app_kit, "owner")
+async def test_a_viewer_can_read_but_only_the_owner_can_change(app_kit):
+    await _user(app_kit, "owner")
     await _login(app_kit, "owner")
     piece, _ = await _piece(app_kit, "Piece")
     setlist = await _setlist(app_kit)
     sid = setlist["id"]
 
     member = await _user(app_kit, "member")
-    await share_library(app_kit, owner.id, member.id)
+    await share_setlist(app_kit, uuid.UUID(sid), user_id=member.id)
     await _login(app_kit, "member")
     seen = (await app_kit.client.get(f"{BASE}/{sid}")).json()
     assert seen["name"] == "Sunday" and seen["can_edit"] is False
@@ -199,7 +199,8 @@ async def test_deleted_part_falls_back_to_cover(app_kit):
 
 
 async def test_deleting_a_piece_leaves_a_deleted_entry(app_kit):
-    owner = await _user(app_kit, "owner")
+    # Deleting a piece is for admins (openclef#85); this owner is one.
+    owner = await _user(app_kit, "owner", role=UserRole.ADMIN)
     await _login(app_kit, "owner")
     piece, (part,) = await _piece(app_kit, "Piece")
     keep, _ = await _piece(app_kit, "Keep")
@@ -233,45 +234,13 @@ async def test_deleting_a_piece_leaves_a_deleted_entry(app_kit):
     assert [entry["title"] for entry in r.json()["items"]] == ["Keep"]
 
 
-async def test_a_deleted_entry_is_named_only_to_those_who_saw_it(app_kit):
-    """The audience saw a piece the setlist's owner added from their own
-    library; a piece lent to the owner never reached them."""
-    lender = await _user(app_kit, "lender")
-    await _login(app_kit, "lender")
-    lent, _ = await _piece(app_kit, "Lent piece")
-    owner = await _user(app_kit, "owner")
-    await share_library(app_kit, lender.id, owner.id)
-    await _login(app_kit, "owner")
-    own, _ = await _piece(app_kit, "Own piece")
-    setlist = await _setlist(app_kit, "Recital")
-    for piece in (own, lent):
-        await app_kit.client.post(f"{BASE}/{setlist['id']}/items", json={"arrangement_id": piece})
-    audience = await _user(app_kit, "audience")
-    await share_setlist(app_kit, uuid.UUID(setlist["id"]), user_id=audience.id)
-
-    assert (await app_kit.client.delete(f"/api/v1/arrangements/{own}")).status_code == 204
-    await _login(app_kit, "lender")
-    assert (await app_kit.client.delete(f"/api/v1/arrangements/{lent}")).status_code == 204
-
-    await _login(app_kit, "audience")
-    r = await app_kit.client.get(f"{BASE}/{setlist['id']}")
-    own_entry, lent_entry = r.json()["items"]
-    assert (own_entry["removed"], own_entry["title"], own_entry["removed_by"]) == ("deleted", "Own piece", "owner")
-    assert (lent_entry["removed"], lent_entry["title"], lent_entry["removed_by"]) == (None, None, None)
-    assert "Lent piece" not in r.text and "lender" not in r.text
-
-    await _login(app_kit, "owner")
-    lent_entry = (await app_kit.client.get(f"{BASE}/{setlist['id']}")).json()["items"][1]
-    assert (lent_entry["removed"], lent_entry["title"], lent_entry["removed_by"]) == ("deleted", "Lent piece", "lender")
-
-
 async def test_an_add_in_flight_is_marked_by_the_delete(app_kit):
     """An add that hasn't committed when the delete starts: the delete waits
     for it (its lock on the piece), then marks that entry too, instead of
     failing on the RESTRICT key."""
     import asyncio
 
-    owner = await _user(app_kit, "owner")
+    owner = await _user(app_kit, "owner", role=UserRole.ADMIN)
     await _login(app_kit, "owner")
     piece, _ = await _piece(app_kit, "Piece")
     setlist = await _setlist(app_kit)
@@ -300,7 +269,7 @@ async def test_a_save_in_flight_and_a_delete_do_not_deadlock(app_kit):
 
     from sqlalchemy import text
 
-    owner = await _user(app_kit, "owner")
+    owner = await _user(app_kit, "owner", role=UserRole.ADMIN)
     await _login(app_kit, "owner")
     piece, _ = await _piece(app_kit, "Piece")
     setlist = await _setlist(app_kit)
@@ -331,7 +300,7 @@ async def test_a_rename_in_flight_is_the_title_recorded(app_kit):
 
     from sqlalchemy import text
 
-    await _user(app_kit, "owner")
+    await _user(app_kit, "owner", role=UserRole.ADMIN)
     await _login(app_kit, "owner")
     piece, _ = await _piece(app_kit, "Old title")
     setlist = await _setlist(app_kit)
