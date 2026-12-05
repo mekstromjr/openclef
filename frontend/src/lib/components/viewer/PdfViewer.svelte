@@ -46,7 +46,10 @@
    * Inside a setlist the player passes `onEnd` / `onStart`: turning past
    * the last page (or before the first) moves to the next (or previous)
    * piece instead of stopping. The component stays mounted across pieces,
-   * so fullscreen survives; only `url` changes.
+   * so fullscreen survives; only `url` changes. It also passes a piece
+   * list (openclef#79) as `overlay`, drawn inside the viewer so it shows in
+   * fullscreen; while it is open (`paused`) the viewer leaves keys alone,
+   * and `onKey` sees every key first.
    */
   import type { PDFDocumentProxy } from 'pdfjs-dist';
   import { onDestroy, untrack, type Snippet } from 'svelte';
@@ -82,7 +85,10 @@
     title = null,
     heading = null,
     alwaysFill = false,
-    menu
+    menu,
+    overlay,
+    paused = false,
+    onKey
   }: {
     url: string;
     downloadUrl: string;
@@ -107,6 +113,12 @@
     heading?: string | null;
     /** Always fill the window (the setlist player). */
     alwaysFill?: boolean;
+    /** Drawn over the score inside the viewer (stays in fullscreen). */
+    overlay?: Snippet;
+    /** Something over the score has the keys: don't turn pages. */
+    paused?: boolean;
+    /** Sees each key first; true means it was handled. */
+    onKey?: (event: KeyboardEvent) => boolean;
   } = $props();
 
   let container: HTMLDivElement;
@@ -519,7 +531,12 @@
 
   function onKeydown(event: KeyboardEvent) {
     const target = event.target instanceof Element ? event.target : null;
-    if (target?.closest('input, textarea, select, [contenteditable]') || status !== 'ready') return;
+    if (target?.closest('input, textarea, select, [contenteditable]')) return;
+    if (onKey?.(event)) {
+      event.preventDefault();
+      return;
+    }
+    if (paused || status !== 'ready') return;
     if (annotator.drawing && (event.metaKey || event.ctrlKey) && (event.key === 'z' || event.key === 'Z')) {
       event.preventDefault();
       if (event.shiftKey) annotator.redo(toolsPage);
@@ -781,4 +798,6 @@
       {/if}
     </div>
   {/if}
+
+  {#if overlay}{@render overlay()}{/if}
 </div>
