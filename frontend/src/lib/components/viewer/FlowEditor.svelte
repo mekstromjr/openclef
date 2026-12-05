@@ -119,7 +119,7 @@
     <ol class="flex flex-wrap items-center gap-1 text-xs" aria-label="Pages in order" data-testid="flow-preview">
       {#each preview.slice(0, PREVIEW) as page, i (i)}
         {#if i > 0 && page !== preview[i - 1] + 1}
-          <li aria-label="jump" class="text-clef-gold">↪</li>
+          <li aria-label="jump" class="text-clef-gold">{'\u21AA\uFE0E'}</li>
         {/if}
         <li class="rounded bg-clef-graphite-700 px-1.5 py-0.5 tabular-nums">{page}</li>
       {/each}

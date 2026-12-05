@@ -74,7 +74,7 @@
   import FlowEditor from './FlowEditor.svelte';
   import { api } from '$lib/api';
   import { isUnreachable } from '$lib/offline/prepared';
-  import { keepFlow, savedFlow } from '$lib/offline/store.svelte';
+  import { fallbackTimeout, hasSavedPdf, keepFlow, savedFlow } from '$lib/offline/store.svelte';
   import {
     backStep,
     forwardStep,
@@ -349,7 +349,8 @@
   async function loadFlow(id: string | null): Promise<Segment[]> {
     if (!id) return [];
     try {
-      const flow = await api.get<{ segments: Segment[] }>(`/api/v1/parts/${id}/flow`);
+      // A saved part doesn't wait on a network that never answers.
+      const flow = await api.get<{ segments: Segment[] }>(`/api/v1/parts/${id}/flow`, hasSavedPdf(id) ? fallbackTimeout() : {});
       void keepFlow(id, flow);
       return flow.segments;
     } catch (error) {
@@ -794,9 +795,7 @@
       ><Icon name={filled ? 'shrink' : 'expand'} /></button>
     {/if}
     <div class="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-xs tabular-nums text-clef-stone-100 transition-opacity duration-500 {hud ? 'opacity-100' : 'opacity-0'}" data-testid="page-counter">
-      {split || pairRight ? `${page}–${page + 1}` : page} / {pageCount}{#if hasFlow && timeThrough(order, step) > 1}
-        · {ordinal(timeThrough(order, step))} time{/if}{#if hasFlow && jumpsAfter(order, step) && !split}
-        · next: page {order[step + 1]}{/if}
+      {split || pairRight ? `${page}–${page + 1}` : page} / {pageCount}{#if hasFlow && timeThrough(order, step) > 1}{` · ${ordinal(timeThrough(order, step))} time`}{/if}{#if hasFlow && jumpsAfter(order, step) && !split}{` · next: page ${order[step + 1]}`}{/if}
     </div>
     {#if look === 'filter'}
       <div
