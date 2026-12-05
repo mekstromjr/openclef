@@ -107,9 +107,19 @@ class Tools {
     if (this.running) return;
     const ctx = audio();
     this.running = true;
-    this.#next = { time: ctx.currentTime + 0.05, index: 0 };
-    this.#schedule();
-    this.#timer = setInterval(() => this.#schedule(), TICK_MS);
+    const begin = () => {
+      // Stopped while the audio was waking up.
+      if (!this.running) return;
+      // Stop and Start again before the audio woke: one timer only.
+      clearInterval(this.#timer);
+      this.#next = { time: ctx.currentTime + 0.05, index: 0 };
+      this.#schedule();
+      this.#timer = setInterval(() => this.#schedule(), TICK_MS);
+    };
+    // A new or sleeping AudioContext's clock stands still until it runs:
+    // timing the first beats from it would put them out of step.
+    if (ctx.state === 'running') begin();
+    else ctx.resume().then(begin, begin);
   }
 
   stop() {

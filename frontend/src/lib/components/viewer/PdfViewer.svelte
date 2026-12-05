@@ -551,7 +551,7 @@
     }
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     // A focused control inside the open menu keeps its own keys.
-    if ((menuOpen || exportOpen || toolsOpen) && target?.closest('[data-viewer-menu]')) return;
+    // Escape closes the tools panel, from inside it too.
     if (toolsOpen && event.key === 'Escape') {
       tools.stopListening();
       tools.silence();
@@ -559,6 +559,7 @@
       event.preventDefault();
       return;
     }
+    if ((menuOpen || exportOpen || toolsOpen) && target?.closest('[data-viewer-menu]')) return;
     if (exportOpen && event.key === 'Escape') {
       exportOpen = false;
       event.preventDefault();

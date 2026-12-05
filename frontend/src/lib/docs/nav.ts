@@ -30,6 +30,7 @@ export const docsNav: DocNavSection[] = [
       { label: 'Finding music', href: '/docs/guides/library' },
       { label: 'Setlists', href: '/docs/guides/setlists' },
       { label: 'Notes on scores', href: '/docs/guides/annotations' },
+      { label: 'Metronome, tuner, pitch pipe', href: '/docs/guides/tools' },
       { label: 'Sharing', href: '/docs/guides/sharing' }
     ]
   },
