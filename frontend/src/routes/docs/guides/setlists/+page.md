@@ -31,7 +31,7 @@ Only the owner shares a setlist; there is no admin override. Being someone's par
 
 1. Open **Setlists** in the top bar, type a name, and choose **Create**.
 2. Choose **Add pieces**, search the library, and tick the pieces you want. They are added in the order you tick them.
-3. Reorder with the up and down arrows, or drag a row on a desktop. Choose **Save order** when you are done; **Discard** puts it back.
+3. Reorder by pressing the grip at the left of a row (six dots) and dragging the piece to its place, with a finger, a Pencil or a mouse. Drag near the top or bottom of the screen to scroll. On a keyboard, move to the grip with Tab and press the up or down arrow. Choose **Save order** when you are done; **Discard** puts it back, and Escape during a drag puts that row back.
 
 You can also add a piece from its own page with **Add to setlist**. If you were looking at a particular part (the cello part, say), that part is the one the setlist opens.
 

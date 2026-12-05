@@ -18,6 +18,7 @@
   import { page } from '$app/state';
   import { ApiError, api, playable, type SetlistDetail, type SetlistEntry } from '$lib/api';
   import PdfViewer from '$lib/components/viewer/PdfViewer.svelte';
+  import Icon from '$lib/components/Icon.svelte';
   import { authState } from '$lib/stores/auth.svelte';
   import { OFFLINE_TIMEOUT_MS, isUnreachable } from '$lib/offline/prepared';
   import { hasSavedPdf, offline, savedPdf, savedSetlist } from '$lib/offline/store.svelte';
@@ -142,14 +143,14 @@
   <div class="flex flex-col h-[calc(100dvh-3.5rem)]">
     <header class="flex items-center gap-2 px-3 sm:px-5 py-2 border-b border-clef-graphite-500 text-sm">
       <a href="/setlists/{setlist.id}" class="shrink-0 text-clef-stone-300/70 hover:text-clef-ivory" aria-label="Back to {setlist.name}">←</a>
-      <button type="button" onclick={() => goTo(index - 1, 'first')} disabled={index === 0} class="shrink-0 rounded px-2 py-1 text-clef-stone-300 hover:text-clef-ivory disabled:opacity-30" aria-label="Previous piece">⏮</button>
+      <button type="button" onclick={() => goTo(index - 1, 'first')} disabled={index === 0} class="shrink-0 rounded px-2 py-1 text-clef-stone-300 hover:text-clef-ivory disabled:opacity-30" aria-label="Previous piece"><Icon name="previous" /></button>
       <div class="min-w-0 flex-1 text-center">
         <p class="truncate font-medium">{entry.title}</p>
         <p class="truncate text-xs text-clef-stone-300/70">
           {index + 1} of {setlist.items.length} · {setlist.name}{entry.part_label ? ` · ${entry.part_label}` : ''}{fromDevice ? ' · saved copy' : ''}
         </p>
       </div>
-      <button type="button" onclick={() => goTo(index + 1, 'first')} disabled={!upcoming} class="shrink-0 rounded px-2 py-1 text-clef-stone-300 hover:text-clef-ivory disabled:opacity-30" aria-label="Next piece">⏭</button>
+      <button type="button" onclick={() => goTo(index + 1, 'first')} disabled={!upcoming} class="shrink-0 rounded px-2 py-1 text-clef-stone-300 hover:text-clef-ivory disabled:opacity-30" aria-label="Next piece"><Icon name="next" /></button>
       {#if entry.effective_part_id}
         <button type="button" onclick={() => viewer?.toggleFullscreen()} class="shrink-0 rounded px-3 py-1 bg-clef-claret text-clef-ivory font-medium hover:bg-clef-claret/90">Perform</button>
       {/if}
@@ -172,7 +173,7 @@
           onStart={() => goTo(index - 1, 'last')}
         >
           {#snippet menu({ close })}
-            <button type="button" onclick={() => { goTo(index - 1, 'first'); close(); }} disabled={index === 0} class="rounded px-2 py-1 hover:bg-clef-graphite-700 disabled:opacity-30" aria-label="Previous piece">⏮</button>
+            <button type="button" onclick={() => { goTo(index - 1, 'first'); close(); }} disabled={index === 0} class="rounded px-2 py-1 hover:bg-clef-graphite-700 disabled:opacity-30" aria-label="Previous piece"><Icon name="previous" /></button>
             <label class="flex items-center gap-1">
               <span class="text-clef-stone-300">Piece</span>
               <select
@@ -188,7 +189,7 @@
                 {/each}
               </select>
             </label>
-            <button type="button" onclick={() => { goTo(index + 1, 'first'); close(); }} disabled={!upcoming} class="rounded px-2 py-1 hover:bg-clef-graphite-700 disabled:opacity-30" aria-label="Next piece">⏭</button>
+            <button type="button" onclick={() => { goTo(index + 1, 'first'); close(); }} disabled={!upcoming} class="rounded px-2 py-1 hover:bg-clef-graphite-700 disabled:opacity-30" aria-label="Next piece"><Icon name="next" /></button>
             <a href="/setlists/{setlist?.id}" class="rounded px-2 py-1 hover:bg-clef-graphite-700">Leave</a>
           {/snippet}
         </PdfViewer>
