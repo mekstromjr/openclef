@@ -15,7 +15,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Discriminator, Field, StringConstraints, Tag, field_validator
+from pydantic import BaseModel, ConfigDict, Discriminator, Field, StringConstraints, Tag, field_validator, model_validator
 
 from openclef.models.enums import (
     EditionType,
@@ -247,6 +247,8 @@ class ArrangementDetail(ArrangementRead):
     # Groups the piece is shared with. Filled for its owner only: anyone
     # else would learn about groups they aren't in (openclef#63).
     groups: list["GroupRef"] = []
+    # People it is shared with one by one (openclef#84). Owner only too.
+    people: list["Person"] = []
 
 
 class ArrangementSummary(BaseModel):
@@ -635,6 +637,9 @@ class ArrangementSharesUpdate(BaseModel):
     model_config = _WRITE_CONFIG
 
     group_ids: list[_JsonUuid] = Field(max_length=100)
+    # The whole set of people (openclef#84). Left out: unchanged, so a client
+    # that only knows about groups doesn't unshare anyone.
+    user_ids: list[_JsonUuid] | None = Field(default=None, max_length=200)
 
 
 # ArrangementDetail refers to SetlistRef, defined later in this module.
@@ -660,7 +665,7 @@ class DeletionSetlistRef(BaseModel):
 class DeletionPiece(BaseModel):
     id: uuid.UUID
     title: str
-    seen_by: list[Literal["partner", "group", "setlist"]]
+    seen_by: list[Literal["partner", "group", "person", "setlist"]]
     suggested_owner: Person
     setlists: list[DeletionSetlistRef]
     # Set when the suggestion is the new owner of one of the account's own
@@ -771,4 +776,53 @@ class NotificationsRead(BaseModel):
     model_config = _WRITE_CONFIG
 
     ids: list[_JsonUuid] = Field(max_length=100)
+
+
+# --- How you have access, and share requests (openclef#84) -------------
+
+
+class AccessReason(BaseModel):
+    """One way the viewer reaches an item: `library` (the owner shares their
+    whole library), `group` (named), `direct`, `setlist` (named, pieces only),
+    or `admin`. `permission` for setlist shares."""
+
+    kind: Literal["owner", "library", "group", "direct", "setlist", "admin"]
+    id: uuid.UUID | None = None
+    name: str | None = None
+    permission: SharePermission | None = None
+
+
+class AccessInfo(BaseModel):
+    owner: "Person"
+    reasons: list[AccessReason]
+
+
+class ShareRequestCreate(BaseModel):
+    """Ask an item's owner to share it with one person."""
+
+    model_config = _WRITE_CONFIG
+
+    arrangement_id: _JsonUuid | None = None
+    setlist_id: _JsonUuid | None = None
+    user_id: _JsonUuid
+
+    @model_validator(mode="after")
+    def _one_item(self) -> "ShareRequestCreate":
+        if (self.setlist_id is None) == (self.arrangement_id is None):
+            raise ValueError("give arrangement_id or setlist_id")
+        return self
+
+
+class ShareRequestRead(BaseModel):
+    id: uuid.UUID
+    requester: "Person"
+    target: "Person"
+    created_at: datetime
+
+
+class ShareRequestApprove(BaseModel):
+    model_config = _WRITE_CONFIG
+
+    # Setlists only: what the person gets.
+    permission: SharePermission = SharePermission.VIEW
 

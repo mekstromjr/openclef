@@ -13,19 +13,21 @@ A setlist is yours: you see it, and so does anyone you [share your library](/doc
 
 ## Sharing a setlist
 
-Open the setlist and use **Sharing** at the bottom to share it with a person or with a group you're in:
+Open the setlist and choose **Share** at the top. Pick a person, or a group you're in, and what they can do:
 
 - **Can view**: they see the setlist and play it.
-- **Can add**: they can also add their own pieces and reorder it. They can remove only the pieces they added.
+- **Can add pieces**: they can also add their own pieces and reorder it. They can remove only the pieces they added.
+
+Anyone who can see the setlist can ask you to share it with someone else; the request shows in your **Share** dialog. See [Sharing](/docs/guides/sharing#the-share-button).
 
 A shared setlist works like a shared folder: **everyone who sees it gets the pieces on it that whoever added them owns**, and nothing else. A piece someone shared with you doesn't pass on to your setlist's audience. So, on a shared setlist:
 
 - everyone, the owner included, can add only pieces they own; **Add pieces** shows only your own music;
-- if the setlist already holds pieces you don't own, sharing it first lists them and asks whether to share anyway. Its audience sees those entries as "a piece that isn't shared with you".
+- if the setlist already holds pieces you don't own, sharing it first lists them and asks you to choose **Share anyway**. Its audience sees those entries as "a piece that isn't shared with you".
 
 If someone who could add pieces loses the setlist (you stop sharing with them, or they leave the group you shared it through), the pieces they added stop reaching anyone else. You see those entries as "*Title* is no longer shared with you by *name*" and can remove them.
 
-Only the owner shares a setlist; there is no admin override. Being someone's partner lets you see their setlists, not add to them.
+Only the owner shares a setlist (others can ask); there is no admin override. Being someone's partner lets you see their setlists, not add to them.
 
 ## Making a setlist
 

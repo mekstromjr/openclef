@@ -27,6 +27,7 @@ export interface Described {
   href: string | null;
 }
 
+const target = (n: Notification) => (typeof n.data?.target_name === 'string' ? n.data.target_name : 'someone');
 const quoted = (ref: NamedRef | null) => `“${ref?.name ?? 'an item'}”`;
 const linked = (path: string, ref: NamedRef | null) => (ref?.id ? `${path}${ref.id}` : null);
 
@@ -56,9 +57,12 @@ export function describe(n: Notification): Described {
     case 'library_unshared':
       return { text: `${who} stopped sharing their library with you`, href: null };
     case 'piece_shared':
-      return { text: `${who} shared ${quoted(n.arrangement)} with ${group}`, href: linked('/arrangements/', n.arrangement) };
+      return {
+        text: `${who} shared ${quoted(n.arrangement)} with ${n.group ? group : 'you'}`,
+        href: linked('/arrangements/', n.arrangement)
+      };
     case 'piece_unshared':
-      return { text: `${who} stopped sharing ${quoted(n.arrangement)} with ${group}`, href: null };
+      return { text: `${who} stopped sharing ${quoted(n.arrangement)} with ${n.group ? group : 'you'}`, href: null };
     case 'group_added':
       return { text: `${who} added you to ${group}`, href: linked('/?group=', n.group) };
     case 'group_removed':
@@ -86,6 +90,20 @@ export function describe(n: Notification): Described {
       };
     case 'items_transferred':
       return { text: `${who}'s account was deleted: ${itemsList(n.data)} passed to you`, href: '/?scope=mine' };
+    case 'share_requested':
+      return {
+        text: `${who} asked you to share ${quoted(n.arrangement ?? n.setlist)} with ${target(n)}`,
+        href: n.arrangement
+          ? linked('/arrangements/', n.arrangement)?.concat('?share=1') ?? null
+          : linked('/setlists/', n.setlist)?.concat('?share=1') ?? null
+      };
+    case 'share_request_approved':
+      return {
+        text: `${who} shared ${quoted(n.arrangement ?? n.setlist)} with ${target(n)}, as you asked`,
+        href: n.arrangement ? linked('/arrangements/', n.arrangement) : linked('/setlists/', n.setlist)
+      };
+    case 'share_request_declined':
+      return { text: `${who} decided not to share ${quoted(n.arrangement ?? n.setlist)} with ${target(n)}`, href: null };
     default:
       return { text: 'Something changed in your library', href: null };
   }

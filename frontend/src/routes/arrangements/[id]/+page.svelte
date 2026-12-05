@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { goto } from '$app/navigation';
+  import { afterNavigate, goto } from '$app/navigation';
   import { page } from '$app/state';
   import {
     ApiError,
@@ -15,7 +15,8 @@
   } from '$lib/api';
   import AddPartDialog from '$lib/components/library/AddPartDialog.svelte';
   import Difficulty from '$lib/components/library/Difficulty.svelte';
-  import ShareWithGroups from '$lib/components/library/ShareWithGroups.svelte';
+  import ShareDialog from '$lib/components/ShareDialog.svelte';
+  import { backLabel } from '$lib/navigation/back';
   import TagInput from '$lib/components/library/TagInput.svelte';
   import AddToSetlistDialog from '$lib/components/setlists/AddToSetlistDialog.svelte';
   import PdfViewer from '$lib/components/viewer/PdfViewer.svelte';
@@ -23,7 +24,24 @@
 
   const id = $derived(page.params.id as string);
 
+  // Back goes where you came from in the app; opened from a link (nothing
+  // to go back to), it's the library.
+  let cameFrom = $state<URL | null>(null);
+  afterNavigate(({ from, type }) => {
+    if (type !== 'enter' && from?.url && from.url.pathname !== page.url.pathname) cameFrom = from.url;
+  });
+  function back(event: MouseEvent) {
+    if (!cameFrom) return;
+    event.preventDefault();
+    history.back();
+  }
+  // The Share dialog (openclef#84); `?share` opens it, as a request's
+  // notification does.
+  let shareOpen = $state(page.url.searchParams.has('share'));
+
   let arrangement = $state<ArrangementDetail | null>(null);
+  const isOwner = $derived(Boolean(arrangement && authState.user?.id === arrangement.owner_id));
+  const shareCount = $derived(arrangement ? arrangement.groups.length + arrangement.people.length : 0);
   let error = $state<string | null>(null);
   let activePartId = $state<string | null>(null);
   let addPartOpen = $state(false);
@@ -160,7 +178,7 @@
 {:else if arrangement}
   <div class="flex flex-col h-[calc(100dvh-3.5rem)]">
     <header class="px-4 sm:px-6 pt-4 pb-3 space-y-3 border-b border-clef-graphite-500">
-      <a href="/" class="text-sm text-clef-stone-300/70 hover:text-clef-ivory">← Library</a>
+      <a href={cameFrom ? `${cameFrom.pathname}${cameFrom.search}` : '/'} onclick={back} class="text-sm text-clef-stone-300/70 hover:text-clef-ivory" data-testid="back">← {backLabel(cameFrom)}</a>
 
       {#if editing}
         <form onsubmit={save} class="grid grid-cols-1 sm:grid-cols-6 gap-3 text-sm max-w-5xl">
@@ -259,6 +277,14 @@
               <button type="button" onclick={() => (addToSetlistOpen = true)} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret">Add to setlist</button>
             {/if}
             <button type="button" onclick={() => (addPartOpen = true)} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret">Add part</button>
+            <button
+              type="button"
+              onclick={() => (shareOpen = true)}
+              disabled={authState.offline}
+              title={authState.offline ? 'Sharing needs the server' : undefined}
+              class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret disabled:opacity-50"
+              data-testid="share-button">{isOwner && shareCount ? `Shared · ${shareCount}` : 'Share'}</button
+            >
             <button type="button" onclick={startEditing} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret">Edit</button>
           </div>
         </div>
@@ -269,9 +295,6 @@
           On {arrangement.setlists.length === 1 ? 'setlist' : 'setlists'}
           {#each arrangement.setlists as setlist, i (setlist.id)}{i ? ', ' : ' '}<a href="/setlists/{setlist.id}" class="text-clef-stone-100 hover:text-clef-claret">{setlist.name}</a>{/each}
         </p>
-      {/if}
-      {#if !editing && authState.user && arrangement.owner_id === authState.user.id}
-        <ShareWithGroups {arrangement} onSaved={(updated) => (arrangement = updated)} />
       {/if}
       {#if notice}<p class="text-sm text-clef-stone-100">{notice}</p>{/if}
       {#if saveError}<p class="text-sm text-clef-claret">{saveError}</p>{/if}
@@ -323,6 +346,15 @@
       notice = `Added to "${setlist.name}" (${setlist.item_count} ${setlist.item_count === 1 ? 'piece' : 'pieces'}).`;
       await load(id);
     }}
+  />
+
+  <ShareDialog
+    bind:open={shareOpen}
+    kind="piece"
+    itemId={arrangement.id}
+    name={arrangement.title}
+    ownerId={arrangement.owner_id}
+    onChanged={() => load(id)}
   />
 
   <AddPartDialog

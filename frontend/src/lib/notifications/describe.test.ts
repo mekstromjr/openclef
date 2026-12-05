@@ -44,6 +44,23 @@ group('describe', () => {
     expect(describe(n({ kind: 'setlist_unshared', ...setlist })).href).toBeNull();
   });
 
+  it('says "with you" for a piece shared with one person', () => {
+    expect(describe(n({ kind: 'piece_shared', arrangement: { id: 'a1', name: 'Ave' } })).text).toBe('alex shared “Ave” with you');
+  });
+
+  it('describes share requests and their answers', () => {
+    const piece = { arrangement: { id: 'a1', name: 'Ave' }, data: { target_name: 'sam' } };
+    expect(describe(n({ kind: 'share_requested', ...piece }))).toEqual({
+      text: 'alex asked you to share “Ave” with sam',
+      href: '/arrangements/a1?share=1'
+    });
+    expect(describe(n({ kind: 'share_requested', setlist: { id: 's1', name: 'Gig' }, data: { target_name: 'sam' } })).href).toBe(
+      '/setlists/s1?share=1'
+    );
+    expect(describe(n({ kind: 'share_request_approved', ...piece })).text).toBe('alex shared “Ave” with sam, as you asked');
+    expect(describe(n({ kind: 'share_request_declined', ...piece })).href).toBeNull();
+  });
+
   it('copes with a missing actor and an unknown kind', () => {
     expect(describe(n({ kind: 'group_deleted', actor_name: null, group: { id: null, name: 'Trio' } })).text).toBe(
       'Someone deleted the group Trio'
