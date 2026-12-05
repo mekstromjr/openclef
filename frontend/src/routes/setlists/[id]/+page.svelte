@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import { beforeNavigate, goto } from '$app/navigation';
   import { page } from '$app/state';
   import {
@@ -12,6 +13,8 @@
     type SetlistDetail
   } from '$lib/api';
   import AddPiecesDialog from '$lib/components/setlists/AddPiecesDialog.svelte';
+  import Icon from '$lib/components/Icon.svelte';
+  import { edgeScroll, landingIndex, slide, type Row } from '$lib/setlists/drag';
   import OfflineCopy from '$lib/components/setlists/OfflineCopy.svelte';
   import SetlistSharing from '$lib/components/setlists/SetlistSharing.svelte';
   import { OFFLINE_TIMEOUT_MS, isUnreachable } from '$lib/offline/prepared';
@@ -30,10 +33,21 @@
   let renaming = $state(false);
   let newName = $state('');
   let addOpen = $state(false);
-  let dragFrom = $state<number | null>(null);
-  // Rows become draggable only while the grip is held, so the part picker
-  // and links inside a row keep working normally.
-  let dragArmed = $state<number | null>(null);
+  // Dragging a row by its grip (openclef#74). Pointer events, so a
+  // finger or a Pencil drags on iPad as a mouse does on a desktop.
+  let list = $state<HTMLOListElement | null>(null);
+  let drag = $state<{
+    from: number;
+    to: number;
+    pointer: number;
+    /** Rows as measured at the start, in page coordinates. */
+    rows: Row[];
+    /** How far a passed row slides: the dragged row's height plus the gap. */
+    step: number;
+    startY: number;
+    clientY: number;
+  } | null>(null);
+  let scrollFrame = 0;
   // Parts of each piece, for the "which part opens" picker (editors only).
   let partsByArrangement = $state<Record<string, Part[]>>({});
 
@@ -188,11 +202,98 @@
     }
   }
 
-  function onDrop(index: number) {
-    if (dragFrom !== null && dragFrom !== index) move(dragFrom, index);
-    dragFrom = null;
+  /** The window's scroll during a drag (the list may scroll under it). */
+  let scrollY = $state(0);
+  /** Where the dragged row is now, relative to where it started. */
+  const dragOffset = $derived(drag ? drag.clientY + scrollY - drag.startY : 0);
+
+  function startDrag(event: PointerEvent, index: number) {
+    if (!list || drag || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    event.preventDefault();
+    const rows = [...list.children].map((element) => {
+      const box = element.getBoundingClientRect();
+      return { top: box.top + window.scrollY, height: box.height };
+    });
+    const gap = rows.length > 1 ? rows[1].top - (rows[0].top + rows[0].height) : 0;
+    try {
+      (event.currentTarget as Element).setPointerCapture(event.pointerId);
+    } catch {
+      // Already released: the drag ends with it.
+    }
+    scrollY = window.scrollY;
+    drag = {
+      from: index,
+      to: index,
+      pointer: event.pointerId,
+      rows,
+      step: rows[index].height + gap,
+      startY: event.clientY + window.scrollY,
+      clientY: event.clientY
+    };
+    scrollFrame = requestAnimationFrame(scrollNearEdges);
+  }
+
+  /** Recompute where the row lands from the pointer and the scroll. */
+  function follow(clientY: number) {
+    if (!drag) return;
+    scrollY = window.scrollY;
+    drag.clientY = clientY;
+    const row = drag.rows[drag.from];
+    drag.to = landingIndex(drag.rows, drag.from, row.top + row.height / 2 + dragOffset);
+  }
+
+  function dragMove(event: PointerEvent) {
+    if (drag?.pointer === event.pointerId) follow(event.clientY);
+  }
+
+  // Dragging near the top or bottom of the window scrolls the list.
+  function scrollNearEdges() {
+    if (!drag) return;
+    const speed = edgeScroll(drag.clientY, window.innerHeight, 56, 16);
+    if (speed) {
+      window.scrollBy(0, speed);
+      follow(drag.clientY);
+    }
+    scrollFrame = requestAnimationFrame(scrollNearEdges);
+  }
+
+  function endDrag(event: PointerEvent, keep: boolean) {
+    if (drag?.pointer !== event.pointerId) return;
+    if (keep && drag.to !== drag.from) move(drag.from, drag.to);
+    cancelDrag();
+  }
+
+  function cancelDrag() {
+    cancelAnimationFrame(scrollFrame);
+    drag = null;
+  }
+
+  /** The keyboard's way to move a row: arrow keys on its grip. */
+  async function gripKey(event: KeyboardEvent, index: number) {
+    const to = event.key === 'ArrowUp' ? index - 1 : event.key === 'ArrowDown' ? index + 1 : null;
+    if (to === null || to < 0 || to >= entries.length) return;
+    event.preventDefault();
+    move(index, to);
+    await tick();
+    list?.querySelectorAll<HTMLElement>('[data-grip]')[to]?.focus();
+  }
+
+  function rowStyle(index: number): string {
+    if (!drag) return '';
+    if (index === drag.from) return `transform: translateY(${dragOffset}px); position: relative; z-index: 10;`;
+    return `transform: translateY(${slide(index, drag.from, drag.to, drag.step)}px); transition: transform 150ms ease;`;
   }
 </script>
+
+<!-- Escape puts a dragged row back (the grip isn't focused mid-drag). -->
+<svelte:window
+  onkeydown={(event) => {
+    if (event.key === 'Escape' && drag) {
+      event.preventDefault();
+      cancelDrag();
+    }
+  }}
+/>
 
 <svelte:head><title>{setlist ? `${setlist.name} · OpenClef` : 'OpenClef'}</title></svelte:head>
 
@@ -258,35 +359,32 @@
         {/if}
       </div>
     {:else}
-      <ol class="space-y-2">
+      <ol bind:this={list} class="space-y-2 {drag ? 'select-none' : ''}">
         {#each entries as entry, index (`${index}:${entry.id ?? entry.arrangement_id}`)}
           {@const parts = partsByArrangement[entry.arrangement_id ?? ''] ?? []}
           {@const label = entry.title ?? 'a piece not shared with you'}
           <li
-            draggable={setlist.can_edit && dragArmed === index}
-            ondragstart={(event) => {
-              dragFrom = index;
-              // Firefox starts a drag only when some data is set.
-              event.dataTransfer?.setData('text/plain', String(index));
-              if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
-            }}
-            ondragover={(event) => dragFrom !== null && event.preventDefault()}
-            ondrop={(event) => {
-              event.preventDefault();
-              onDrop(index);
-            }}
-            ondragend={() => (dragFrom = dragArmed = null)}
-            class="flex items-center gap-3 rounded-lg border px-3 py-2 {dragFrom === index
-              ? 'border-clef-claret opacity-60'
+            style={rowStyle(index)}
+            class="flex items-center gap-3 rounded-lg border bg-clef-charcoal px-3 py-2 {drag?.from === index
+              ? 'border-clef-claret shadow-xl'
               : 'border-clef-graphite-500'}"
           >
             {#if setlist.can_edit}
-              <span
-                onpointerdown={() => (dragArmed = index)}
-                onpointerup={() => (dragArmed = null)}
-                class="hidden sm:block shrink-0 cursor-grab select-none px-1 text-clef-stone-300/50 hover:text-clef-ivory"
-                aria-hidden="true"
-                title="Drag to reorder">⠿</span>
+              <!-- touch-action none: a finger on the grip drags the row
+                   instead of scrolling the page. -->
+              <button
+                type="button"
+                data-grip
+                onpointerdown={(event) => startDrag(event, index)}
+                onpointermove={dragMove}
+                onpointerup={(event) => endDrag(event, true)}
+                onpointercancel={(event) => endDrag(event, false)}
+                onkeydown={(event) => gripKey(event, index)}
+                class="-my-2 -ml-2 shrink-0 self-stretch px-2 text-clef-stone-300/60 hover:text-clef-ivory focus-visible:text-clef-ivory {drag?.from === index ? 'cursor-grabbing' : 'cursor-grab'}"
+                style="touch-action: none"
+                aria-label="Move {label}: drag, or use the arrow keys"
+                title="Drag to reorder"
+              ><Icon name="grip" class="h-5 w-5" /></button>
             {/if}
             <span class="w-6 shrink-0 text-right text-sm tabular-nums text-clef-stone-300/70">{index + 1}</span>
             <div class="h-14 w-10 shrink-0 overflow-hidden rounded bg-clef-graphite-700">
@@ -323,14 +421,12 @@
               {/if}
             </div>
             {#if !dirty && entry.available}
-              <a href="/setlists/{setlist.id}/play?at={playPosition(entries, index)}" class="shrink-0 rounded px-2 py-1 text-xs text-clef-stone-300 hover:text-clef-ivory" aria-label="Play from {entry.title}">▶</a>
+              <a href="/setlists/{setlist.id}/play?at={playPosition(entries, index)}" class="shrink-0 rounded px-2 py-1 text-xs text-clef-stone-300 hover:text-clef-ivory" aria-label="Play from {entry.title}"><Icon name="play" /></a>
             {/if}
             {#if setlist.can_edit}
               <div class="flex shrink-0 items-center">
-                <button type="button" onclick={() => move(index, index - 1)} disabled={index === 0} class="rounded px-2 py-1 text-clef-stone-300 hover:text-clef-ivory disabled:opacity-30" aria-label="Move {label} up">↑</button>
-                <button type="button" onclick={() => move(index, index + 1)} disabled={index === entries.length - 1} class="rounded px-2 py-1 text-clef-stone-300 hover:text-clef-ivory disabled:opacity-30" aria-label="Move {label} down">↓</button>
                 {#if setlist.can_manage || entry.yours}
-                  <button type="button" onclick={() => remove(index)} class="rounded px-2 py-1 text-clef-stone-300/70 hover:text-clef-claret" aria-label="Remove {label} from the setlist">✕</button>
+                  <button type="button" onclick={() => remove(index)} class="rounded px-2 py-1 text-clef-stone-300/70 hover:text-clef-claret" aria-label="Remove {label} from the setlist"><Icon name="close" /></button>
                 {/if}
               </div>
             {/if}
