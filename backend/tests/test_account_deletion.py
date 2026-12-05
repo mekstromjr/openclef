@@ -12,8 +12,8 @@ from openclef.models.library import Arrangement, ArrangementTag, Part, Tag
 from openclef.models.setlist import Setlist, SetlistItem
 from openclef.models.sharing import Group, SetlistShare
 from openclef.models.user import User
+from tests.factories import make_part
 from openclef.services.uploads import thumbnail_key
-from tests.pdf_fixtures import make_pdf
 from tests.test_access import _login, _upload, _user
 from tests.test_groups import _add, _group
 from tests.test_groups import _share as _share_piece
@@ -281,14 +281,9 @@ async def test_parts_and_tags_on_others_pieces_stay(app_kit):
     await _login(app_kit, "bob")
     await _partner(app_kit, alice.id)
     piece, _ = await _upload(app_kit, "Bob's Anthem")
-    await _login(app_kit, "alice")
-    r = await app_kit.client.post(
-        f"/api/v1/arrangements/{piece}/parts",
-        files={"file": ("cello.pdf", make_pdf(pages=1), "application/pdf")},
-        data={"part_type": "Other", "instrument": "Cello"},
-    )
-    assert r.status_code == 201, r.text
+    # Only owners add parts and tags now; these predate that rule.
     async with app_kit.sessionmaker() as s:
+        await make_part(s, arrangement_id=uuid.UUID(piece), uploaded_by=alice.id)
         tag = Tag(name="hymn")
         s.add(tag)
         await s.flush()

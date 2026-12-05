@@ -61,7 +61,9 @@
   const activePart = $derived(
     arrangement?.parts.find((p) => p.id === activePartId) ?? arrangement?.parts[0] ?? null
   );
-  const canDelete = $derived(
+  // Editing, adding parts and deleting: the owner or an admin. Everyone
+  // else it's shared with views it (the server refuses them too).
+  const canManage = $derived(
     Boolean(arrangement && authState.user && (authState.user.role === 'admin' || authState.user.id === arrangement.owner_id))
   );
   const credits = $derived(
@@ -235,7 +237,7 @@
               {saving ? 'Saving…' : 'Save'}
             </button>
             <button type="button" onclick={() => (editing = false)} class="px-4 py-2 rounded text-clef-stone-300 hover:text-clef-ivory">Cancel</button>
-            {#if canDelete}
+            {#if canManage}
               <button type="button" onclick={deleteArrangement} class="ml-auto px-3 py-2 rounded text-clef-claret hover:bg-clef-claret/10">Delete piece</button>
             {/if}
           </div>
@@ -276,7 +278,9 @@
             {#if arrangement.parts.length}
               <button type="button" onclick={() => (addToSetlistOpen = true)} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret">Add to setlist</button>
             {/if}
-            <button type="button" onclick={() => (addPartOpen = true)} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret">Add part</button>
+            {#if canManage}
+              <button type="button" onclick={() => (addPartOpen = true)} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret">Add part</button>
+            {/if}
             <button
               type="button"
               onclick={() => (shareOpen = true)}
@@ -285,7 +289,9 @@
               class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret disabled:opacity-50"
               data-testid="share-button">{isOwner && shareCount ? `Shared · ${shareCount}` : 'Share'}</button
             >
-            <button type="button" onclick={startEditing} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret">Edit</button>
+            {#if canManage}
+              <button type="button" onclick={startEditing} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret">Edit</button>
+            {/if}
           </div>
         </div>
       {/if}
@@ -331,7 +337,7 @@
       {:else}
         <div class="h-full flex flex-col items-center justify-center gap-3 text-clef-stone-300">
           <p>This piece has no parts yet.</p>
-          <button type="button" onclick={() => (addPartOpen = true)} class="text-clef-claret hover:underline">Add one</button>
+          {#if canManage}<button type="button" onclick={() => (addPartOpen = true)} class="text-clef-claret hover:underline">Add one</button>{/if}
         </div>
       {/if}
     </section>

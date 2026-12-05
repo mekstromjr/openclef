@@ -73,12 +73,12 @@ export function describe(n: Notification): Described {
       return { text: `${who} left ${group}`, href: n.group?.id ? '/settings' : null };
     case 'setlist_shared':
       return {
-        text: `${who} shared the setlist ${quoted(n.setlist)} with ${n.group ? group : 'you'}${canAdd ? ' (you can add pieces)' : ''}`,
+        text: `${who} shared the setlist ${quoted(n.setlist)} with ${n.group ? group : 'you'}${canAdd ? ' (you can edit it)' : ''}`,
         href: linked('/setlists/', n.setlist)
       };
     case 'setlist_access_changed':
       return {
-        text: `${who} changed ${quoted(n.setlist)}${n.group ? ` for ${group}` : ''}: ${canAdd ? 'you can now add pieces' : 'view only now'}`,
+        text: `${who} changed ${quoted(n.setlist)}${n.group ? ` for ${group}` : ''}: ${canAdd ? 'you can now edit it' : 'view only now'}`,
         href: linked('/setlists/', n.setlist)
       };
     case 'setlist_unshared':

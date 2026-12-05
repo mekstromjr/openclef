@@ -33,7 +33,7 @@ describe('reasonText', () => {
     expect(reasonText(r('library'), 'alex', 'piece')).toBe('alex shares their whole library with you.');
     expect(reasonText(r('group', { name: 'Choir' }), 'alex', 'piece')).toBe('alex shared it with your group Choir.');
     expect(reasonText(r('direct', { permission: 'contribute' }), 'alex', 'setlist')).toBe(
-      'alex shared it with you. You can add pieces.'
+      'alex shared it with you. You can edit it.'
     );
     expect(reasonText(r('setlist', { name: 'Gig' }), 'alex', 'piece')).toBe('It\'s on the setlist “Gig” you can open.');
     expect(reasonText(r('owner'), 'me', 'setlist')).toBe('You own this setlist.');

@@ -195,15 +195,16 @@ async def test_writes_follow_the_access_rule(app_kit, name, relate, sees_piece, 
     client = kit.client
     manages = viewer.id == world.owner.id or role == UserRole.ADMIN
 
-    # Editing is open to anyone who can see the piece.
+    # Editing is for the owner or an admin: sharing gives view access only.
+    # Others get 403 if they can see the piece, 404 if they can't.
     edit = await client.patch(f"/api/v1/arrangements/{world.piece}", json={"notes": f"edited by {name}"})
-    assert edit.status_code == (200 if sees_piece else 404), edit.text
+    assert edit.status_code == (200 if manages else 403 if sees_piece else 404), edit.text
     add_part = await client.post(
         f"/api/v1/arrangements/{world.piece}/parts",
         files={"file": ("part.pdf", make_pdf(pages=1), "application/pdf")},
         data={"instrument": "Cello"},
     )
-    assert add_part.status_code == (201 if sees_piece else 404), add_part.text
+    assert add_part.status_code == (201 if manages else 403 if sees_piece else 404), add_part.text
 
     # Putting the piece on one's own setlist needs only that the viewer can see it.
     own = (await client.post("/api/v1/setlists", json={"name": "Mine"})).json()["id"]

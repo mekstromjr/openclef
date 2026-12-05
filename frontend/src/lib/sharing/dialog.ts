@@ -37,7 +37,7 @@ export function candidates(
 
 /** One sentence per way the viewer has access, naming the owner. */
 export function reasonText(reason: AccessReason, owner: string, what: 'piece' | 'setlist'): string {
-  const canAdd = reason.permission === 'contribute' ? ' You can add pieces.' : '';
+  const canAdd = reason.permission === 'contribute' ? ' You can edit it.' : '';
   switch (reason.kind) {
     case 'owner':
       return `You own this ${what}.`;
