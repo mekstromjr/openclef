@@ -49,6 +49,7 @@ from openclef.services.access import can_manage, in_library, visible_arrangement
 from openclef.services.library_search import FACETS, LibraryFilters, facet_queries, facet_query, order_by
 from openclef.services.pdf_meta import InvalidPdfError
 from openclef.services.setlist_entries import mark_entries_deleted
+from openclef.services.notifications import NotificationKind, group_members, notify
 from openclef.services.tags import set_tags, tag_suggestions
 from openclef.services.uploads import (
     CheckedUpload,
@@ -554,6 +555,23 @@ async def set_shares(
     )
     if wanted - mine:
         raise HTTPException(status_code=422, detail="group_not_found")
+    current = set(
+        (
+            await db.execute(
+                select(ArrangementShare.group_id).where(ArrangementShare.arrangement_id == arrangement.id)
+            )
+        ).scalars()
+    )
+    changed = wanted ^ current
+    names = (
+        dict((await db.execute(select(Group.id, Group.name).where(Group.id.in_(changed)))).all()) if changed else {}
+    )
+    for group_id in sorted(changed):
+        notify(
+            db, await group_members(db, group_id),
+            NotificationKind.PIECE_SHARED if group_id in wanted else NotificationKind.PIECE_UNSHARED,
+            actor=user, arrangement=(arrangement.id, arrangement.title), group=(group_id, names.get(group_id, "")),
+        )
     await db.execute(sql_delete(ArrangementShare).where(ArrangementShare.arrangement_id == arrangement.id))
     db.add_all([ArrangementShare(arrangement_id=arrangement.id, group_id=group_id) for group_id in wanted])
     try:
@@ -562,6 +580,34 @@ async def set_shares(
         # Another save of this piece's shares, or a group deleted meanwhile.
         raise HTTPException(status_code=409, detail="shares_changed") from None
     return await _detail(db, arrangement, user)
+
+
+async def _notify_setlist_owners(
+    db: AsyncSession, arrangement: Arrangement, user: User, setlist_ids: set[uuid.UUID]
+) -> None:
+    """Tell the owners of setlists holding a piece being deleted, if they
+    can see the piece (anyone else only ever saw an unavailable entry)."""
+    if not setlist_ids:
+        return
+    rows = (
+        await db.execute(
+            select(Setlist.id, Setlist.name, User)
+            .join(User, User.id == Setlist.owner_id)
+            .where(Setlist.id.in_(setlist_ids), Setlist.owner_id != user.id)
+            .order_by(Setlist.id)
+        )
+    ).all()
+    for setlist_id, name, owner in rows:
+        sees = (
+            await db.execute(
+                select(Arrangement.id).where(Arrangement.id == arrangement.id, visible_arrangements(owner))
+            )
+        ).first()
+        if sees:
+            notify(
+                db, [owner.id], NotificationKind.SETLIST_PIECE_DELETED,
+                actor=user, arrangement=(arrangement.id, arrangement.title), setlist=(setlist_id, name),
+            )
 
 
 @router.delete("/{arrangement_id}", status_code=204)
@@ -592,6 +638,7 @@ async def delete_arrangement(
     # once the row is gone (409 arrangement_not_found), instead of leaving an
     # entry the RESTRICT key would refuse.
     await db.execute(select(Arrangement.id).where(Arrangement.id == arrangement_id).with_for_update())
+    await _notify_setlist_owners(db, arrangement, user, locked)
     await mark_entries_deleted(db, [arrangement_id], deleted_by=user.id, locked_setlists=locked)
     keys = [
         key

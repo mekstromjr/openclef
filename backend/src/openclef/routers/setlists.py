@@ -38,11 +38,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from openclef.auth.deps import get_current_user
 from openclef.db import get_session
-from openclef.models.enums import UserRole
+from openclef.models.enums import SharePermission, UserRole
 from openclef.models.library import Arrangement, Part
 from openclef.models.setlist import Setlist, SetlistItem
 from openclef.models.sharing import Group, GroupMember, SetlistShare
 from openclef.models.user import User
+from openclef.services.notifications import NotificationKind, group_members, notify
 from openclef.routers.users import TOMBSTONE_USERNAME
 from openclef.schemas import (
     SETLIST_MAX_ITEMS,
@@ -608,7 +609,7 @@ async def add_share(
     """Share with one person or group. With `?dry_run=true` nothing changes:
     the answer lists the pieces this audience won't get, for the
     confirmation dialog."""
-    await _owned(db, setlist_id, user)
+    setlist = await _owned(db, setlist_id, user)
     await _check_target(db, payload, user)
     if dry_run:
         response.status_code = 200
@@ -622,12 +623,38 @@ async def add_share(
             setlist_id=setlist_id, user_id=payload.user_id, group_id=payload.group_id, permission=payload.permission
         )
     )
+    await _notify_audience(
+        db, setlist, payload.user_id, payload.group_id, NotificationKind.SETLIST_SHARED, user, payload.permission
+    )
     try:
         await db.commit()
     except IntegrityError:
         await db.rollback()
         raise HTTPException(status_code=409, detail="already_shared") from None
     return await _read_shares(db, setlist_id)
+
+
+async def _notify_audience(
+    db: AsyncSession,
+    setlist: Setlist,
+    user_id: uuid.UUID | None,
+    group_id: uuid.UUID | None,
+    kind: NotificationKind,
+    actor: User,
+    permission: SharePermission | None,
+) -> None:
+    """Notify whoever a setlist share reaches: one person, or a group's members."""
+    group = None
+    if group_id is not None:
+        name = (await db.execute(select(Group.name).where(Group.id == group_id))).scalar_one_or_none()
+        group = (group_id, name or "")
+        recipients = await group_members(db, group_id)
+    else:
+        recipients = [user_id] if user_id else []
+    notify(
+        db, recipients, kind, actor=actor, setlist=(setlist.id, setlist.name), group=group,
+        data={"permission": permission.value} if permission else None,
+    )
 
 
 async def _share(db: AsyncSession, setlist_id: uuid.UUID, share_id: uuid.UUID) -> SetlistShare:
@@ -641,8 +668,12 @@ async def _share(db: AsyncSession, setlist_id: uuid.UUID, share_id: uuid.UUID) -
 async def update_share(
     setlist_id: uuid.UUID, share_id: uuid.UUID, payload: SetlistShareUpdate, user: CurrentUser, db: DbSession
 ) -> list[SetlistShareRead]:
-    await _owned(db, setlist_id, user)
+    setlist = await _owned(db, setlist_id, user)
     share = await _share(db, setlist_id, share_id)
+    if share.permission != payload.permission:
+        await _notify_audience(
+            db, setlist, share.user_id, share.group_id, NotificationKind.SETLIST_ACCESS_CHANGED, user, payload.permission
+        )
     share.permission = payload.permission
     await db.commit()
     return await _read_shares(db, setlist_id)
@@ -652,7 +683,9 @@ async def update_share(
 async def remove_share(setlist_id: uuid.UUID, share_id: uuid.UUID, user: CurrentUser, db: DbSession) -> Response:
     """Stop sharing. The people it reached lose the setlist, and pieces they
     added stop passing on to anyone else (access rule 4)."""
-    await _owned(db, setlist_id, user)
-    await db.delete(await _share(db, setlist_id, share_id))
+    setlist = await _owned(db, setlist_id, user)
+    share = await _share(db, setlist_id, share_id)
+    await _notify_audience(db, setlist, share.user_id, share.group_id, NotificationKind.SETLIST_UNSHARED, user, None)
+    await db.delete(share)
     await db.commit()
     return Response(status_code=204)

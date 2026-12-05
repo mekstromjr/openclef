@@ -23,6 +23,7 @@ from openclef.models.setlist import Setlist
 from openclef.models.sharing import ArrangementShare, Group, GroupMember, Partnership, SetlistShare
 from openclef.models.user import User
 from openclef.routers.users import TOMBSTONE_USERNAME
+from openclef.services.notifications import NotificationKind, group_members, notify
 from openclef.schemas import (
     GroupCreate,
     GroupMemberCreate,
@@ -90,6 +91,7 @@ async def add_partner(body: PartnerCreate, user: CurrentUser, db: DbSession) -> 
     if partner is None or partner.username == TOMBSTONE_USERNAME:
         raise HTTPException(status_code=422, detail="user_not_found")
     db.add(Partnership(sharer_id=user.id, partner_id=partner.id))
+    notify(db, [partner.id], NotificationKind.LIBRARY_SHARED, actor=user)
     try:
         await db.commit()
     except IntegrityError:
@@ -106,6 +108,7 @@ async def remove_partner(user_id: uuid.UUID, user: CurrentUser, db: DbSession) -
     )
     if result.rowcount == 0:
         raise HTTPException(status_code=404, detail="partner_not_found")
+    notify(db, [user_id], NotificationKind.LIBRARY_UNSHARED, actor=user)
     await db.commit()
     return Response(status_code=204)
 
@@ -226,6 +229,10 @@ async def delete_group(group_id: uuid.UUID, user: CurrentUser, db: DbSession) ->
     """Delete the group. Its members and shares go with it (foreign-key
     cascades); the pieces stay with their owners."""
     group = await _owned_group(db, group_id, user)
+    notify(
+        db, await group_members(db, group.id), NotificationKind.GROUP_DELETED,
+        actor=user, group=(group.id, group.name),
+    )
     await db.execute(delete(Group).where(Group.id == group.id))
     await db.commit()
     return Response(status_code=204)
@@ -240,6 +247,7 @@ async def add_member(
     if member is None or member.username == TOMBSTONE_USERNAME:
         raise HTTPException(status_code=422, detail="user_not_found")
     db.add(GroupMember(group_id=group.id, user_id=member.id))
+    notify(db, [member.id], NotificationKind.GROUP_ADDED, actor=user, group=(group.id, group.name))
     try:
         await db.commit()
     except IntegrityError:
@@ -268,6 +276,10 @@ async def remove_member(
     )
     if result.rowcount == 0:
         raise HTTPException(status_code=404, detail="member_not_found")
+    if user_id == user.id:
+        notify(db, [group.owner_id], NotificationKind.GROUP_LEFT, actor=user, group=(group.id, group.name))
+    else:
+        notify(db, [user_id], NotificationKind.GROUP_REMOVED, actor=user, group=(group.id, group.name))
     await db.execute(
         delete(ArrangementShare).where(
             ArrangementShare.group_id == group.id,

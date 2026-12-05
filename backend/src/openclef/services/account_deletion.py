@@ -31,6 +31,7 @@ from openclef.models.library import Arrangement, ArrangementTag, Part
 from openclef.models.setlist import Setlist, SetlistItem
 from openclef.models.sharing import ArrangementShare, Group, GroupMember, Partnership, SetlistShare
 from openclef.models.user import User
+from openclef.services.notifications import NotificationKind, notify
 from openclef.services.access import adder_has_setlist
 from openclef.services.setlist_entries import mark_entries_deleted
 from openclef.services.uploads import thumbnail_key
@@ -275,6 +276,33 @@ async def _resolve(
     return result
 
 
+async def _notify_new_owners(
+    db: AsyncSession,
+    account: User,
+    admin: User,
+    tombstone_name: str,
+    pieces: dict[uuid.UUID, uuid.UUID],
+    setlists: dict[uuid.UUID, uuid.UUID],
+    groups: dict[uuid.UUID, uuid.UUID],
+) -> None:
+    """Tell everyone (but the admin doing it) what passed to them."""
+    counts: dict[uuid.UUID, dict[str, int]] = {}
+    for label, mapping in (("pieces", pieces), ("setlists", setlists), ("groups", groups)):
+        for new_owner in mapping.values():
+            counts.setdefault(new_owner, {"pieces": 0, "setlists": 0, "groups": 0})[label] += 1
+    if not counts:
+        return
+    real = set(
+        (
+            await db.execute(
+                select(User.id).where(User.id.in_(counts), User.id != admin.id, User.username != tombstone_name)
+            )
+        ).scalars()
+    )
+    for user_id in sorted(real):
+        notify(db, [user_id], NotificationKind.ITEMS_TRANSFERRED, actor_name=account.username, data=counts[user_id])
+
+
 async def delete_account(
     db: AsyncSession,
     account: User,
@@ -380,6 +408,8 @@ async def delete_account(
         )
         keys = [k for storage_key, pid, thumb in rows.all() for k in (storage_key, thumb or thumbnail_key(pid))]
         await db.execute(delete(Arrangement).where(Arrangement.id.in_(doomed)))
+
+    await _notify_new_owners(db, account, admin, tombstone_name, piece_owner, setlist_owner, group_owner)
 
     # Partnerships, memberships, shares, annotations and empty groups
     # cascade; entries it added of other people's pieces lose their adder.

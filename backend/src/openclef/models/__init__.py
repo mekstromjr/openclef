@@ -9,6 +9,7 @@ from __future__ import annotations
 from openclef.models.annotation import Annotation, AnnotationRevision  # noqa: F401
 from openclef.models.enrichment import EnrichmentJob  # noqa: F401
 from openclef.models.library import Arrangement, ArrangementTag, Part, Tag  # noqa: F401
+from openclef.models.notification import Notification  # noqa: F401
 from openclef.models.setlist import Setlist, SetlistItem  # noqa: F401
 from openclef.models.sharing import (  # noqa: F401
     ArrangementShare,

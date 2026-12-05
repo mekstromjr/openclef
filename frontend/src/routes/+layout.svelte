@@ -4,6 +4,7 @@
   import { page } from '$app/state';
   import '../app.css';
   import AccountDropdown from '$lib/components/AccountDropdown.svelte';
+  import NotificationBell from '$lib/components/NotificationBell.svelte';
   import OpenClefWordmark from '$lib/components/OpenClefWordmark.svelte';
   import { authState, bootstrap } from '$lib/stores/auth.svelte';
   import { reconnected, refreshWaiting, saveAllWaiting } from '$lib/annotations/waiting.svelte';
@@ -87,7 +88,10 @@
         {/if}
       {/if}
     </div>
-    <AccountDropdown />
+    <div class="flex items-center gap-1">
+      <NotificationBell />
+      <AccountDropdown />
+    </div>
   </header>
 
   <main class="flex-1">

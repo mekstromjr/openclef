@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { shellRoute } from './shell';
 
 const origin = 'https://openclef.example';
-const assets = new Set(['/_app/immutable/entry/start.js', '/favicon.png']);
+const assets = new Set(['/_app/immutable/entry/start.js', '/favicon.png', '/_app/version.json']);
 const route = (path: string, mode: RequestMode = 'cors', method = 'GET', at = origin) =>
   shellRoute(new URL(path, at), origin, mode, method, assets);
 
@@ -20,6 +20,9 @@ describe('shellRoute', () => {
     expect(route('/api/v1/auth/oidc/callback?code=x', 'navigate')).toBe('network');
     expect(route('/api/v1/auth/logout', 'navigate', 'POST')).toBe('network');
     expect(route('/health', 'navigate')).toBe('network');
+  });
+  it('always asks the server which release it runs, even though the build lists it', () => {
+    expect(route('/_app/version.json', 'cors')).toBe('network');
   });
   it('leaves other origins, other methods and unknown files alone', () => {
     expect(route('/_app/immutable/entry/start.js', 'cors', 'GET', 'https://elsewhere.example')).toBe('network');
