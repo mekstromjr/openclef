@@ -11,8 +11,12 @@
    *
    * Performance mode (openclef#57): a setlist saved on this device opens
    * from the saved copy when the server can't be reached, and its PDFs
-   * always come from the device. Perform goes fullscreen with no chrome,
-   * and the screen stays on; the menu (tap the top strip) has the rest.
+   * always come from the device.
+   *
+   * The score fills the window from the start (openclef#75), with no bar
+   * above it, and the screen stays on. The piece's name shows for a moment
+   * as it opens; the menu (tap the top strip) has the previous and next
+   * piece, the piece list, fullscreen and Leave.
    */
   import { replaceState } from '$app/navigation';
   import { page } from '$app/state';
@@ -31,7 +35,6 @@
   let preloaded = $state<Promise<ArrayBuffer> | null>(null);
   // Opened from the copy saved on this device: the server can't be reached.
   let fromDevice = $state(false);
-  let viewer = $state<ReturnType<typeof PdfViewer> | null>(null);
 
   // Prefetched PDFs by part id. Only the upcoming piece is kept.
   const prefetched = new Map<string, Promise<ArrayBuffer>>();
@@ -141,27 +144,12 @@
   </div>
 {:else if setlist && entry}
   <div class="flex flex-col h-[calc(100dvh-3.5rem)]">
-    <header class="flex items-center gap-2 px-3 sm:px-5 py-2 border-b border-clef-graphite-500 text-sm">
-      <a href="/setlists/{setlist.id}" class="shrink-0 text-clef-stone-300/70 hover:text-clef-ivory" aria-label="Back to {setlist.name}">←</a>
-      <button type="button" onclick={() => goTo(index - 1, 'first')} disabled={index === 0} class="shrink-0 rounded px-2 py-1 text-clef-stone-300 hover:text-clef-ivory disabled:opacity-30" aria-label="Previous piece"><Icon name="previous" /></button>
-      <div class="min-w-0 flex-1 text-center">
-        <p class="truncate font-medium">{entry.title}</p>
-        <p class="truncate text-xs text-clef-stone-300/70">
-          {index + 1} of {setlist.items.length} · {setlist.name}{entry.part_label ? ` · ${entry.part_label}` : ''}{fromDevice ? ' · saved copy' : ''}
-        </p>
-      </div>
-      <button type="button" onclick={() => goTo(index + 1, 'first')} disabled={!upcoming} class="shrink-0 rounded px-2 py-1 text-clef-stone-300 hover:text-clef-ivory disabled:opacity-30" aria-label="Next piece"><Icon name="next" /></button>
-      {#if entry.effective_part_id}
-        <button type="button" onclick={() => viewer?.toggleFullscreen()} class="shrink-0 rounded px-3 py-1 bg-clef-claret text-clef-ivory font-medium hover:bg-clef-claret/90">Perform</button>
-      {/if}
-    </header>
 
     <section class="flex-1 min-h-[60vh]">
       {#if entry.effective_part_id}
         <!-- The fragment makes consecutive repeats of one part distinct URLs,
              so the viewer reopens it at page 1 instead of staying put. -->
         <PdfViewer
-          bind:this={viewer}
           url={`${fileUrl(entry.effective_part_id)}#${index}`}
           downloadUrl={`${fileUrl(entry.effective_part_id)}?download=1`}
           {startAt}
@@ -169,6 +157,15 @@
           partId={entry.effective_part_id}
           title={[entry.title ?? 'Untitled', entry.part_label].filter(Boolean).join(' · ')}
           {endLabel}
+          alwaysFill
+          heading={[
+            entry.title,
+            `${index + 1} of ${setlist.items.length}`,
+            entry.part_label,
+            fromDevice ? 'saved copy' : null
+          ]
+            .filter(Boolean)
+            .join(' · ')}
           onEnd={() => goTo(index + 1, 'first')}
           onStart={() => goTo(index - 1, 'last')}
         >
@@ -197,6 +194,7 @@
         <div class="h-full flex flex-col items-center justify-center gap-3 text-clef-stone-300">
           <p>“{entry.title}” has no parts to show.</p>
           {#if upcoming}<button type="button" onclick={() => goTo(index + 1)} class="text-clef-claret hover:underline">Skip to {upcoming.title}</button>{/if}
+          <a href="/setlists/{setlist.id}" class="text-sm text-clef-stone-300/70 hover:text-clef-ivory">Back to {setlist.name}</a>
         </div>
       {/if}
     </section>
