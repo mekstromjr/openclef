@@ -7,8 +7,10 @@
   import UploadDialog from '$lib/components/library/UploadDialog.svelte';
 
   const PAGE_SIZE = 24;
-  // Filters that hold one value at a time; `instrument` can repeat ("has all").
-  const SINGLE_VALUE: FacetName[] = ['composer', 'key', 'period', 'difficulty', 'tag'];
+  // Filters that hold one value at a time; `instrument` and `tag` can
+  // repeat ("has all of these").
+  const SINGLE_VALUE: FacetName[] = ['composer', 'key', 'period', 'difficulty'];
+  const REPEATING: FacetName[] = ['instrument', 'tag'];
 
   let result = $state<ArrangementList | null>(null);
   let error = $state<string | null>(null);
@@ -30,7 +32,7 @@
   const filtered = $derived(
     Boolean(params.get('q')) ||
       onlyMine ||
-      params.has('instrument') ||
+      REPEATING.some((name) => params.has(name)) ||
       SINGLE_VALUE.some((name) => params.has(name))
   );
   // The heading's name. From /people, not /partners: someone you know only
@@ -59,7 +61,7 @@
   });
   const pages = $derived(result ? Math.max(1, Math.ceil(result.total / PAGE_SIZE)) : 1);
   const activeFilterCount = $derived(
-    params.getAll('instrument').length + SINGLE_VALUE.filter((name) => params.has(name)).length
+    REPEATING.reduce((sum, name) => sum + params.getAll(name).length, 0) + SINGLE_VALUE.filter((name) => params.has(name)).length
   );
 
   let pollTimer: ReturnType<typeof setTimeout> | undefined;
@@ -119,7 +121,7 @@
     const next = new URLSearchParams(params);
     const current = next.getAll(name);
     next.delete(name);
-    if (name === 'instrument') {
+    if (REPEATING.includes(name)) {
       const values = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
       values.forEach((v) => next.append(name, v));
     } else if (!current.includes(value)) {

@@ -16,6 +16,7 @@
   import AddPartDialog from '$lib/components/library/AddPartDialog.svelte';
   import Difficulty from '$lib/components/library/Difficulty.svelte';
   import ShareWithGroups from '$lib/components/library/ShareWithGroups.svelte';
+  import TagInput from '$lib/components/library/TagInput.svelte';
   import AddToSetlistDialog from '$lib/components/setlists/AddToSetlistDialog.svelte';
   import PdfViewer from '$lib/components/viewer/PdfViewer.svelte';
   import { authState } from '$lib/stores/auth.svelte';
@@ -37,6 +38,7 @@
     title: '', subtitle: '', composer: '', arranger: '', instruments: '',
     key: '', period: '', difficulty: '', notes: ''
   });
+  let formTags = $state<string[]>([]);
 
   const activePart = $derived(
     arrangement?.parts.find((p) => p.id === activePartId) ?? arrangement?.parts[0] ?? null
@@ -79,6 +81,7 @@
       difficulty: arrangement.difficulty ? String(arrangement.difficulty) : '',
       notes: arrangement.notes ?? ''
     };
+    formTags = [...arrangement.tags];
     saveError = null;
     editing = true;
   }
@@ -101,7 +104,8 @@
       key_signature: form.key || null,
       period: form.period || null,
       difficulty: form.difficulty ? Number(form.difficulty) : null,
-      notes: form.notes.trim() || null
+      notes: form.notes.trim() || null,
+      tags: formTags
     };
     try {
       arrangement = await api.patch<ArrangementDetail>(`/api/v1/arrangements/${arrangement.id}`, patch);
@@ -187,6 +191,10 @@
               <option value="">—</option>
               {#each [1, 2, 3, 4, 5] as level (level)}<option value={String(level)}>{'★'.repeat(level)}</option>{/each}
             </select></label>
+          <div class="sm:col-span-6">
+            <label for="edit-tags" class="text-clef-stone-300">Tags</label>
+            <TagInput id="edit-tags" bind:tags={formTags} placeholder="e.g. Hymns, Choral, Movie Soundtrack" />
+          </div>
           <label class="sm:col-span-6"><span class="text-clef-stone-300">Notes</span>
             <textarea bind:value={form.notes} rows="2" class="oc-field"></textarea></label>
 
@@ -231,6 +239,20 @@
               {/each}
               <Difficulty value={arrangement.difficulty} />
             </div>
+            {#if arrangement.tags.length}
+              <ul class="flex flex-wrap items-center gap-1.5 pt-1 text-xs" aria-label="Tags">
+                {#each arrangement.tags as tag (tag)}
+                  <li>
+                    <a
+                      href="/?{new URLSearchParams({ tag })}"
+                      class="block px-2 py-0.5 rounded-full border border-clef-graphite-500 text-clef-stone-300 hover:border-clef-claret hover:text-clef-ivory"
+                      title="Show pieces tagged {tag}"
+                      data-testid="piece-tag">#{tag}</a
+                    >
+                  </li>
+                {/each}
+              </ul>
+            {/if}
           </div>
           <div class="flex flex-wrap gap-2 text-sm">
             {#if arrangement.parts.length}
