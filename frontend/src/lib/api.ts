@@ -130,7 +130,7 @@ export function formatKey(key: string): string {
 }
 
 export const PART_TYPES = [
-  'Full Score', 'Conductor Score', 'Piano Reduction', 'Vocal Score', 'Other'
+  'Full Score', 'Conductor Score', 'Piano Reduction', 'Vocal Score', 'Part', 'Other'
 ] as const;
 
 export type PartType = (typeof PART_TYPES)[number];

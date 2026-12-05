@@ -107,6 +107,26 @@ async def test_user_metadata_wins_over_pdf(app_kit):
     assert body["part"]["label"] == "Piano"
 
 
+async def test_part_type_part(app_kit):
+    """A piece can be uploaded as one player's part, and a part added to
+    it can still be saved as Other (openclef#72)."""
+    await _signed_in(app_kit)
+    r = await _upload(app_kit, make_pdf(title="Still, Still, Still"), part_type="Part")
+    assert r.status_code == 201, r.text
+    assert r.json()["part"]["part_type"] == "Part"
+    assert r.json()["part"]["label"] == "Part"
+    arrangement_id = r.json()["arrangement"]["id"]
+    r = await app_kit.client.post(
+        f"/api/v1/arrangements/{arrangement_id}/parts",
+        files={"file": ("notes.pdf", make_pdf(), "application/pdf")},
+        data={"part_type": "Other", "label": "Rehearsal notes"},
+    )
+    assert r.status_code == 201, r.text
+    assert r.json()["part_type"] == "Other"
+    r = await app_kit.client.get(f"/api/v1/arrangements/{arrangement_id}")
+    assert [part["part_type"] for part in r.json()["parts"]] == ["Part", "Other"]
+
+
 async def test_title_falls_back_to_filename(app_kit):
     await _signed_in(app_kit)
     r = await _upload(app_kit, make_pdf(), filename="Carol of the Bells.pdf")
@@ -167,7 +187,8 @@ async def test_add_part_to_existing_arrangement(app_kit):
     assert r.status_code == 201, r.text
     part = r.json()
     assert part["arrangement_id"] == arrangement_id
-    assert part["part_type"] == "Other"
+    # One player's part is the default when adding (openclef#72).
+    assert part["part_type"] == "Part"
     assert part["label"] == "Cello"
     assert part["page_count"] == 2
     assert _queued_thumbnail_jobs() == [first["part"]["id"], part["id"]]
