@@ -31,6 +31,13 @@
    * In Pencil mode (openclef#68) a stylus draws at any time and fingers
    * keep turning pages; Annotate only opens the tools ($lib/viewer/pencil).
    *
+   * Full size (openclef#75): the viewer can fill the window, covering the
+   * app's navigation and the page around it (`filled`). The setlist player
+   * always fills (`alwaysFill`); a piece's page switches it from the menu,
+   * the corner button or F. Browser fullscreen is a step further, hiding
+   * the browser's own bars. The page counter, the title and the corner
+   * button show for a moment after each turn, then fade.
+   *
    * Inside a setlist the player passes `onEnd` / `onStart`: turning past
    * the last page (or before the first) moves to the next (or previous)
    * piece instead of stopping. The component stays mounted across pieces,
@@ -54,6 +61,7 @@
   import AnnotationOverlay from './AnnotationOverlay.svelte';
   import AnnotationToolbar from './AnnotationToolbar.svelte';
   import ExportNotes from './ExportNotes.svelte';
+  import Icon from '$lib/components/Icon.svelte';
 
   let {
     url,
@@ -65,6 +73,8 @@
     preloaded = null,
     partId = null,
     title = null,
+    heading = null,
+    alwaysFill = false,
     menu
   }: {
     url: string;
@@ -85,6 +95,11 @@
     title?: string | null;
     /** Extra controls for the top menu. */
     menu?: Snippet<[{ close: () => void }]>;
+    /** Shown for a moment when a document opens, e.g. the piece and its
+     * place in the setlist. */
+    heading?: string | null;
+    /** Always fill the window (the setlist player). */
+    alwaysFill?: boolean;
   } = $props();
 
   let container: HTMLDivElement;
@@ -100,12 +115,45 @@
   let menuOpen = $state(false);
   // Download with notes (openclef#67).
   let exportOpen = $state(false);
-  let immersive = $state(false);
+  /** Covering the window, app navigation included (not browser fullscreen). */
+  let filled = $state(untrack(() => alwaysFill));
+  /** Filling only because browser fullscreen isn't available or didn't
+   * answer: Exit fullscreen undoes it. */
+  let fillInstead = $state(false);
   let fullscreen = $state(false);
   let wake = $state<WakeState>('off');
   // Performing: fullscreen, or the overlay that stands in for it. The
   // screen stays on for as long as it lasts.
-  const performing = $derived(fullscreen || immersive);
+  const performing = $derived(fullscreen || filled);
+
+  // What sits over the page (counter, title, corner button) shows after a
+  // turn and fades, so nothing covers the music while playing.
+  const HUD_MS = 2500;
+  let hud = $state(true);
+  let hudTimer: ReturnType<typeof setTimeout> | undefined;
+  let headingShown = $state(false);
+  let headingTimer: ReturnType<typeof setTimeout> | undefined;
+  function showHud() {
+    hud = true;
+    clearTimeout(hudTimer);
+    hudTimer = setTimeout(() => (hud = false), HUD_MS);
+  }
+  function showHeading() {
+    headingShown = true;
+    clearTimeout(headingTimer);
+    headingTimer = setTimeout(() => (headingShown = false), HUD_MS);
+  }
+  onDestroy(() => {
+    clearTimeout(hudTimer);
+    clearTimeout(headingTimer);
+  });
+
+  /** Fill the window, or stop. The player always fills. */
+  export function toggleFill() {
+    menuOpen = false;
+    if (alwaysFill) return;
+    filled = !filled;
+  }
   $effect(() => {
     if (!performing) return;
     const release = keepAwake((state) => (wake = state));
@@ -226,6 +274,7 @@
       cache.clear();
       pageCount = loaded.numPages;
       status = 'ready';
+      showHeading();
       await show(openAt === 'last' ? loaded.numPages : 1);
       // Every page's size, in the background: a fast run of presses must
       // not reach a page that hasn't been measured, or it turns whole.
@@ -294,6 +343,7 @@
 
   async function show(number: number, asSplit = false) {
     if (!doc) return;
+    showHud();
     const shown = doc;
     // Each call supersedes the last: a slow render must not paint over a
     // later turn, and a half step leaves `page` the same.
@@ -423,9 +473,15 @@
       // A held pedal turns once; swallow the repeats.
     } else if (event.key === 'Home') void show(1);
     else if (event.key === 'End') void show(pageCount);
-    else if (event.key === 'f' || event.key === 'F') void toggleFullscreen();
+    else if (event.key === 'f' || event.key === 'F') {
+      // F makes the score bigger: fill the window, or (already filling)
+      // go fullscreen.
+      if (filled && !fullscreen) void toggleFullscreen();
+      else if (!filled) toggleFill();
+      else void toggleFullscreen();
+    }
     else if (event.key === 'Escape' && annotator.drawing) stopDrawing();
-    else if (event.key === 'Escape' && immersive && !document.fullscreenElement) immersive = false;
+    else if (event.key === 'Escape' && filled && !alwaysFill && !document.fullscreenElement) filled = false;
     else return;
     event.preventDefault();
   }
@@ -438,8 +494,11 @@
       await document.exitFullscreen();
       return;
     }
-    if (immersive) {
-      immersive = false;
+    // Without fullscreen, the fill was standing in for it: stop filling
+    // (the player keeps filling).
+    if (filled && !alwaysFill && fillInstead) {
+      filled = false;
+      fillInstead = false;
       return;
     }
     // Real fullscreen where allowed; otherwise a viewport-filling overlay.
@@ -447,7 +506,7 @@
     // and some embedded ones never answer: give it a second, then overlay.
     const target = container.parentElement;
     if (!target || typeof target.requestFullscreen !== 'function') {
-      immersive = true;
+      filled = fillInstead = true;
       return;
     }
     const entered = await Promise.race([
@@ -457,7 +516,7 @@
       ),
       new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 1000))
     ]);
-    if (!entered && !document.fullscreenElement) immersive = true;
+    if (!entered && !document.fullscreenElement && !filled) filled = fillInstead = true;
   }
 
   function jump(event: SubmitEvent) {
@@ -488,14 +547,20 @@
   onfullscreenchange={() => {
     fullscreen = document.fullscreenElement !== null && document.fullscreenElement === container.parentElement;
     // Fullscreen arrived after the overlay took over: one is enough.
-    if (fullscreen) immersive = false;
+    if (fullscreen && fillInstead) {
+      filled = alwaysFill;
+      fillInstead = false;
+    }
     if (status === 'ready') void show(page, split);
   }}
 />
 
+<!-- Pointer movement only shows the page counter and corner button. -->
+<!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
-  class="viewer bg-clef-charcoal select-none {immersive ? 'fixed inset-0 z-50' : 'relative h-full w-full'}"
+  class="viewer bg-clef-charcoal select-none {filled ? 'fixed inset-0 z-50' : 'relative h-full w-full'}"
   aria-label="Score viewer"
+  onpointermove={(event) => event.pointerType === 'mouse' && showHud()}
 >
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <!-- touch-action pan-y: the browser may scroll the page up and down, but
@@ -544,12 +609,31 @@
   </div>
 
   {#if status === 'ready'}
-    <div class="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-xs tabular-nums text-clef-stone-100">
+    {#if heading}
+      <div
+        class="pointer-events-none absolute top-3 left-1/2 max-w-[80%] -translate-x-1/2 truncate rounded-full bg-black/70 px-4 py-1.5 text-sm text-clef-stone-100 transition-opacity duration-500 {headingShown ? 'opacity-100' : 'opacity-0'}"
+        data-testid="viewer-heading"
+      >
+        {heading}
+      </div>
+    {/if}
+    {#if !alwaysFill}
+      <!-- Outside the page's gesture area, so a tap here doesn't turn. -->
+      <button
+        type="button"
+        onclick={toggleFill}
+        class="absolute top-3 right-3 rounded-full bg-black/60 p-2 text-clef-stone-100 transition-opacity duration-500 hover:bg-black/80 {hud ? 'opacity-100' : 'pointer-events-none opacity-0'}"
+        aria-label={filled ? 'Leave fill screen' : 'Fill screen'}
+        title={filled ? 'Leave fill screen (Esc)' : 'Fill screen (F)'}
+        data-testid="fill-button"
+      ><Icon name={filled ? 'shrink' : 'expand'} /></button>
+    {/if}
+    <div class="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-xs tabular-nums text-clef-stone-100 transition-opacity duration-500 {hud ? 'opacity-100' : 'opacity-0'}" data-testid="page-counter">
       {split ? `${page}–${page + 1}` : page} / {pageCount}
     </div>
     {#if look === 'filter'}
       <div
-        class="pointer-events-none absolute bottom-3 left-3 rounded-full bg-black/60 px-3 py-1 text-xs text-clef-stone-300"
+        class="pointer-events-none absolute bottom-3 left-3 rounded-full bg-black/60 px-3 py-1 text-xs text-clef-stone-300 transition-opacity duration-500 {hud ? 'opacity-100' : 'opacity-0'}"
         title="This device was slow to darken pages, so a simpler filter is used: colours may shift a little."
         data-testid="dark-filter-badge"
       >
@@ -557,7 +641,7 @@
       </div>
     {/if}
     {#if endLabel && page === pageCount && !split}
-      <div class="pointer-events-none absolute bottom-3 right-3 max-w-[45%] truncate rounded-full bg-clef-claret/90 px-3 py-1 text-xs text-clef-ivory">
+      <div class="pointer-events-none absolute bottom-3 right-3 max-w-[45%] truncate rounded-full bg-clef-claret/90 px-3 py-1 text-xs text-clef-ivory transition-opacity duration-500 {hud ? 'opacity-100' : 'opacity-0'}">
         {endLabel} →
       </div>
     {/if}
@@ -600,12 +684,15 @@
           {annotator.prefs.visible ? 'Hide notes' : 'Show notes'}
         </button>
       {/if}
-      <button type="button" onclick={toggleFullscreen} class="rounded px-2 py-1 hover:bg-clef-graphite-700">{performing ? 'Exit fullscreen' : 'Fullscreen'}</button>
+      {#if !alwaysFill}
+        <button type="button" onclick={toggleFill} class="rounded px-2 py-1 hover:bg-clef-graphite-700" data-testid="fill-toggle">{filled && !fillInstead ? 'Leave fill screen' : 'Fill screen'}</button>
+      {/if}
+      <button type="button" onclick={toggleFullscreen} class="rounded px-2 py-1 hover:bg-clef-graphite-700">{fullscreen || fillInstead ? 'Exit fullscreen' : 'Fullscreen'}</button>
       <a href={downloadUrl} class="rounded px-2 py-1 hover:bg-clef-graphite-700">Download</a>
       {#if partId && annotator.online}
         <button type="button" onclick={() => ((menuOpen = false), (exportOpen = true))} class="rounded px-2 py-1 hover:bg-clef-graphite-700" data-testid="download-with-notes">Download with notes</button>
       {/if}
-      <button type="button" onclick={() => (menuOpen = false)} class="rounded px-2 py-1 text-clef-stone-300 hover:bg-clef-graphite-700" aria-label="Close menu">✕</button>
+      <button type="button" onclick={() => (menuOpen = false)} class="rounded px-2 py-1 text-clef-stone-300 hover:bg-clef-graphite-700" aria-label="Close menu"><Icon name="close" /></button>
       {#if partId && annotator.editable && !annotator.reachable}
         <p class="w-full text-xs text-clef-stone-300/70" data-testid="notes-offline">Offline: new notes are kept on this device and saved once the server can be reached.</p>
       {/if}

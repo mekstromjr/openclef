@@ -56,7 +56,7 @@ Everyone else's notes show for you the same way. Notes for everyone show only wh
 
 ## On stage and offline
 
-Notes show in Perform, fullscreen, the same as anywhere else.
+Notes show while playing a setlist, and in fullscreen, the same as anywhere else.
 
 When you [prepare a setlist](/docs/guides/setlists#performing-without-a-network), its notes are saved on the device with the music, and they show without a network.
 
