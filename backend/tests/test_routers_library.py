@@ -175,3 +175,73 @@ async def test_cover_part_is_first_upload_with_thumbnail_flag(app_kit):
 
     moonlight = (await _list(app_kit, q="moonlight"))["items"][0]
     assert moonlight["part_count"] == 0 and moonlight["cover_part_id"] is None
+
+
+# --- Filter panel (openclef#78) ---------------------------------------
+
+
+async def _facets(kit, **params):
+    r = await kit.client.get("/api/v1/arrangements/facets", params=params)
+    assert r.status_code == 200, r.text
+    return [(m["facet"], m["value"], m["count"]) for m in r.json()]
+
+
+async def test_several_composers_mean_any_of_them(app_kit):
+    user = await _sign_in(app_kit)
+    await _seed_library(app_kit, user)
+    body = await _list(app_kit, composer=["Saint-Saëns, Camille", "Leontovych, Mykola"], sort="title")
+    assert _titles(body) == ["Carol of the Bells", "The Swan"]
+    # The composer facet still offers the others: choosing one widens.
+    assert _facet(body, "composer")["Beethoven, Ludwig van"] == 1
+
+
+async def test_instrument_facet_counts_within_chosen_instruments(app_kit):
+    user = await _sign_in(app_kit)
+    await _seed_library(app_kit, user)
+    # Instruments combine as "has all", so the facet counts inside the
+    # choice: adding Violin to Cello leaves 1 piece, and it says 1.
+    body = await _list(app_kit, instrument="Cello")
+    assert _facet(body, "instrument") == {"Cello": 2, "Piano": 2, "Violin": 1}
+
+
+async def test_filter_search_finds_values_in_every_facet(app_kit):
+    user = await _sign_in(app_kit)
+    await _seed_library(app_kit, user)
+    assert await _facets(app_kit, match="ol") == [
+        ("composer", "Leontovych, Mykola", 1),
+        ("instrument", "Violin", 1),
+        ("tag", "holiday", 1),
+    ]
+    assert await _facets(app_kit, match="C# MIN") == [("key", "C# minor", 1)]
+    assert await _facets(app_kit, match="roman") == [("period", "Romantic", 1)]
+    assert await _facets(app_kit, match="%") == []
+
+
+async def test_filter_search_follows_the_current_filters(app_kit):
+    user = await _sign_in(app_kit)
+    await _seed_library(app_kit, user)
+    # Within the Romantic pieces, "ce" finds only what they hold.
+    assert await _facets(app_kit, match="ce", period="Romantic") == [("instrument", "Cello", 1)]
+
+
+async def test_show_all_lists_a_facet_past_the_listing_cut(app_kit):
+    user = await _sign_in(app_kit)
+    async with app_kit.sessionmaker() as s:
+        for n in range(35):
+            await make_arrangement(s, owner_id=user.id, title=f"Piece {n}", composer=[f"Composer {n:02}"])
+        await s.commit()
+    body = await _list(app_kit)
+    assert len(body["facets"]["composer"]) == 30
+    everything = await _facets(app_kit, facet="composer", limit=200)
+    assert len(everything) == 35
+
+
+async def test_filter_search_hides_what_the_viewer_cannot_see(app_kit):
+    async with app_kit.sessionmaker() as s:
+        stranger = User(username="stranger", password_hash=hash_password(PASSWORD))
+        s.add(stranger)
+        await s.flush()
+        await make_arrangement(s, owner_id=stranger.id, title="Private", composer=["Hidden, Person"])
+        await s.commit()
+    await _sign_in(app_kit)
+    assert await _facets(app_kit, match="hidden") == []

@@ -39,13 +39,14 @@ from openclef.schemas import (
     ArrangementUpdate,
     ArrangementUploadMetadata,
     FacetCount,
+    FacetMatch,
     GroupRef,
     PartRead,
     SetlistRef,
     UploadResponse,
 )
 from openclef.services.access import can_manage, in_library, visible_arrangements, visible_setlists
-from openclef.services.library_search import LibraryFilters, facet_queries, order_by
+from openclef.services.library_search import FACETS, LibraryFilters, facet_queries, facet_query, order_by
 from openclef.services.pdf_meta import InvalidPdfError
 from openclef.services.setlist_entries import mark_entries_deleted
 from openclef.services.tags import set_tags, tag_suggestions
@@ -130,13 +131,11 @@ def _facet_value(value: object) -> str:
     return value.value if isinstance(value, Enum) else str(value)
 
 
-@router.get("", response_model=ArrangementList)
-async def list_arrangements(
+def library_filters(
     user: CurrentUser,
-    db: DbSession,
     q: Annotated[str | None, Query(max_length=200)] = None,
     instrument: Annotated[list[str], Query()] = [],  # noqa: B006 (FastAPI copies it)
-    composer: str | None = None,
+    composer: Annotated[list[str], Query()] = [],  # noqa: B006
     key: KeySignature | None = None,
     period: Period | None = None,
     difficulty: Annotated[int | None, Query(ge=1, le=5)] = None,
@@ -144,22 +143,35 @@ async def list_arrangements(
     scope: Literal["all", "mine"] = "all",
     shared_by: uuid.UUID | None = None,
     group: uuid.UUID | None = None,
-    sort: Literal["relevance", "title", "recent"] = "relevance",
-    page: Annotated[int, Query(ge=1)] = 1,
-    page_size: Annotated[int, Query(ge=1, le=100)] = 24,
-) -> ArrangementList:
-    """The library: search, filter, and facet counts for the sidebar.
-    Default order is search relevance when searching, newest otherwise.
+) -> LibraryFilters:
+    """The library's search and filters, shared by the listing and the
+    filter search. Repeated `instrument` and `tag` mean "has all of these",
+    repeated `composer` "by any of these".
 
     `scope=mine` lists only the viewer's own pieces; `shared_by` lists what
     one partner shares with them, even with "Show in my library" off;
     `group` lists what is shared with one group the viewer is in.
     Facets follow the same listing rule (services.access.in_library)."""
-    filters = LibraryFilters(
+    return LibraryFilters(
         visible=in_library(user, scope=scope, shared_by=shared_by, group=group),
         q=q, instrument=instrument, composer=composer, key=key,
         period=period, difficulty=difficulty, tag=tag,
     )
+
+
+Filters = Annotated[LibraryFilters, Depends(library_filters)]
+
+
+@router.get("", response_model=ArrangementList)
+async def list_arrangements(
+    db: DbSession,
+    filters: Filters,
+    sort: Literal["relevance", "title", "recent"] = "relevance",
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 24,
+) -> ArrangementList:
+    """The library: search, filter, and facet counts for the sidebar.
+    Default order is search relevance when searching, newest otherwise."""
     where = and_(True, *filters.conditions())
     total = (await db.execute(select(func.count()).select_from(Arrangement).where(where))).scalar_one()
     rows = (
@@ -207,6 +219,29 @@ async def list_arrangements(
             for value, count in (await db.execute(query)).all()
         ]
     return ArrangementList(items=items, total=total, page=page, page_size=page_size, facets=facets)
+
+
+@router.get("/facets", response_model=list[FacetMatch])
+async def search_facets(
+    db: DbSession,
+    filters: Filters,
+    match: Annotated[str | None, Query(max_length=100)] = None,
+    facet: Literal["instrument", "composer", "key", "period", "difficulty", "tag"] | None = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 20,
+) -> list[FacetMatch]:
+    """Filter values for the filter panel (openclef#78): those containing
+    `match`, across every facet or just `facet`, counted like the
+    listing's facets under the same filters. Most used first. Without
+    `match` and with a `facet`, it is that facet's full list ("Show all"),
+    which the listing cuts at its first few values."""
+    names = [facet] if facet else [name for name in FACETS if name != "difficulty"]
+    found = [
+        FacetMatch(facet=name, value=_facet_value(value), count=count)
+        for name in names
+        for value, count in (await db.execute(facet_query(filters, name, match, limit))).all()
+    ]
+    found.sort(key=lambda m: (-m.count, m.facet, m.value.casefold()))
+    return found[:limit]
 
 
 @router.get("/tags", response_model=list[FacetCount])
