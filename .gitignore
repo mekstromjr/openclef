@@ -16,6 +16,8 @@ build/
 dist/
 .vite/
 *.log
+# Copied from pdfjs-dist by frontend/scripts/pdfjs-assets.mjs
+frontend/static/pdfjs/
 
 # --- Editors / OS ---
 .vscode/

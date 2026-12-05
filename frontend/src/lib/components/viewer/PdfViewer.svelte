@@ -53,7 +53,7 @@
    */
   import type { PDFDocumentProxy } from 'pdfjs-dist';
   import { onDestroy, untrack, type Snippet } from 'svelte';
-  import { loadPdfjs } from '$lib/pdf/pdfjs';
+  import { DOCUMENT_OPTIONS, loadPdfjs } from '$lib/pdf/pdfjs';
   import { keepAwake, type WakeState } from '$lib/viewer/wake-lock';
   import { pageTurn } from '$lib/viewer/page-keys';
   import { pedal } from '$lib/viewer/pedal.svelte';
@@ -297,7 +297,7 @@
       const lib = await loadPdfjs();
       // pdf.js hands the buffer to its worker, so each preload opens once.
       const data = bytes ? await bytes.then((b) => new Uint8Array(b), () => null) : null;
-      const loaded = await lib.getDocument(data ? { data } : { url: source, withCredentials: true }).promise;
+      const loaded = await lib.getDocument({ ...DOCUMENT_OPTIONS, ...(data ? { data } : { url: source, withCredentials: true }) }).promise;
       if (token !== loadToken) return void loaded.loadingTask.destroy();
       void doc?.loadingTask.destroy();
       doc = loaded;
