@@ -51,6 +51,11 @@ describe('beatsDue', () => {
     expect(next).toEqual({ time: 2.5, index: 2 });
   });
 
+  it('leaves a beat exactly at the window end for the next pass', () => {
+    // Booked twice otherwise: once now, and again as the next window's first.
+    expect(beatsDue({ time: 2, index: 0 }, 2, 60, 4).due).toEqual([]);
+  });
+
   it('lists nothing before the next beat is due', () => {
     expect(beatsDue({ time: 5, index: 0 }, 4.9, 60, 4).due).toEqual([]);
   });
