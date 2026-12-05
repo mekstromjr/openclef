@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from sqlalchemy import Select, and_, func, literal_column, select
+from sqlalchemy import Select, String, and_, cast, func, literal_column, select
 from sqlalchemy.sql.elements import ColumnElement
 
 from openclef.models.enums import KeySignature, Period
@@ -35,7 +35,9 @@ class LibraryFilters:
     visible: ColumnElement[bool]
     q: str | None = None
     instrument: list[str] = field(default_factory=list)
-    composer: str | None = None
+    # Any of these composers (a piece rarely has two, so "all" would
+    # almost always find nothing).
+    composer: list[str] = field(default_factory=list)
     key: KeySignature | None = None
     period: Period | None = None
     difficulty: int | None = None
@@ -53,7 +55,7 @@ class LibraryFilters:
         if self.instrument and skip != "instrument":
             clauses.append(Arrangement.instrumentation.contains(self.instrument))
         if self.composer and skip != "composer":
-            clauses.append(Arrangement.composer.contains([self.composer]))
+            clauses.append(Arrangement.composer.overlap(self.composer))
         if self.key and skip != "key":
             clauses.append(Arrangement.key_signature == self.key)
         if self.period and skip != "period":
@@ -71,51 +73,80 @@ class LibraryFilters:
         return clauses
 
 
-def _array_facet(column, filters: LibraryFilters, name: str) -> Select:
+# Facets whose values combine as "has all of these". Their counts keep
+# their own filter, so every value offered narrows to the count shown;
+# the others ("any of", or one value at a time) count without it, so the
+# alternatives to a chosen value still show.
+ALL_OF = frozenset({"instrument", "tag"})
+
+
+def _own(filters: LibraryFilters, name: str) -> list[ColumnElement[bool]]:
+    return filters.conditions(skip=None if name in ALL_OF else name)
+
+
+def _matching(value, match: str | None):
+    """Only values containing `match`, case ignored, wildcards literal."""
+    if not match or not match.strip():
+        return True
+    return cast(value, String).icontains(match.strip(), autoescape=True)
+
+
+def _array_facet(column, filters: LibraryFilters, name: str, match=None, limit=FACET_LIMIT) -> Select:
     value = func.unnest(column).label("value")
-    inner = select(value).where(and_(True, *filters.conditions(skip=name))).subquery()
+    inner = select(value).where(and_(True, *_own(filters, name))).subquery()
     return (
         select(inner.c.value, func.count().label("count"))
+        .where(_matching(inner.c.value, match))
         .group_by(inner.c.value)
         .order_by(func.count().desc(), inner.c.value)
-        .limit(FACET_LIMIT)
+        .limit(limit)
     )
 
 
-def _scalar_facet(column, filters: LibraryFilters, name: str) -> Select:
+def _scalar_facet(column, filters: LibraryFilters, name: str, match=None, limit=FACET_LIMIT) -> Select:
     return (
         select(column.label("value"), func.count().label("count"))
-        .where(column.is_not(None), *filters.conditions(skip=name))
+        .where(column.is_not(None), _matching(column, match), *_own(filters, name))
         .group_by(column)
         .order_by(func.count().desc(), column)
-        .limit(FACET_LIMIT)
+        .limit(limit)
     )
 
 
-def _tag_facet(filters: LibraryFilters) -> Select:
+def _tag_facet(filters: LibraryFilters, match=None, limit=FACET_LIMIT) -> Select:
     return (
         select(Tag.name.label("value"), func.count().label("count"))
         .join(ArrangementTag, ArrangementTag.tag_id == Tag.id)
         .join(Arrangement, Arrangement.id == ArrangementTag.arrangement_id)
-        # Not skip="tag": tags combine as "has all", so each count must
-        # already include the tags chosen, or a second tag could promise
-        # pieces that clicking it then hides.
-        .where(and_(True, *filters.conditions()))
+        .where(_matching(Tag.name, match), *_own(filters, "tag"))
         .group_by(Tag.name)
         .order_by(func.count().desc(), Tag.name)
-        .limit(FACET_LIMIT)
+        .limit(limit)
     )
 
 
+def facet_query(filters: LibraryFilters, name: str, match: str | None = None, limit: int = FACET_LIMIT) -> Select:
+    """One facet's values and counts, optionally only those containing `match`."""
+    if name == "instrument":
+        return _array_facet(Arrangement.instrumentation, filters, name, match, limit)
+    if name == "composer":
+        return _array_facet(Arrangement.composer, filters, name, match, limit)
+    if name == "key":
+        return _scalar_facet(Arrangement.key_signature, filters, name, match, limit)
+    if name == "period":
+        return _scalar_facet(Arrangement.period, filters, name, match, limit)
+    if name == "difficulty":
+        return _scalar_facet(Arrangement.difficulty, filters, name, match, limit)
+    if name == "tag":
+        return _tag_facet(filters, match, limit)
+    raise ValueError(name)
+
+
+FACETS = ("instrument", "composer", "key", "period", "difficulty", "tag")
+
+
 def facet_queries(filters: LibraryFilters) -> dict[str, Select]:
-    return {
-        "instrument": _array_facet(Arrangement.instrumentation, filters, "instrument"),
-        "composer": _array_facet(Arrangement.composer, filters, "composer"),
-        "key": _scalar_facet(Arrangement.key_signature, filters, "key"),
-        "period": _scalar_facet(Arrangement.period, filters, "period"),
-        "difficulty": _scalar_facet(Arrangement.difficulty, filters, "difficulty"),
-        "tag": _tag_facet(filters),
-    }
+    return {name: facet_query(filters, name) for name in FACETS}
 
 
 def order_by(filters: LibraryFilters, sort: str):

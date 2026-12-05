@@ -1,16 +1,13 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { api, type ArrangementList, type FacetName, type Group, type Person } from '$lib/api';
+  import { api, type ArrangementList, type Group, type Person } from '$lib/api';
   import ArrangementCard from '$lib/components/library/ArrangementCard.svelte';
   import FacetSidebar from '$lib/components/library/FacetSidebar.svelte';
+  import { activeFilters, FACET_NAMES } from '$lib/library/filters';
   import UploadDialog from '$lib/components/library/UploadDialog.svelte';
 
   const PAGE_SIZE = 24;
-  // Filters that hold one value at a time; `instrument` and `tag` can
-  // repeat ("has all of these").
-  const SINGLE_VALUE: FacetName[] = ['composer', 'key', 'period', 'difficulty'];
-  const REPEATING: FacetName[] = ['instrument', 'tag'];
 
   let result = $state<ArrangementList | null>(null);
   let error = $state<string | null>(null);
@@ -32,8 +29,7 @@
   const filtered = $derived(
     Boolean(params.get('q')) ||
       onlyMine ||
-      REPEATING.some((name) => params.has(name)) ||
-      SINGLE_VALUE.some((name) => params.has(name))
+      FACET_NAMES.some((name) => params.has(name))
   );
   // The heading's name. From /people, not /partners: someone you know only
   // through a group shares with you too.
@@ -60,9 +56,7 @@
     }
   });
   const pages = $derived(result ? Math.max(1, Math.ceil(result.total / PAGE_SIZE)) : 1);
-  const activeFilterCount = $derived(
-    REPEATING.reduce((sum, name) => sum + params.getAll(name).length, 0) + SINGLE_VALUE.filter((name) => params.has(name)).length
-  );
+  const activeFilterCount = $derived(activeFilters(params).length);
 
   let pollTimer: ReturnType<typeof setTimeout> | undefined;
   let pollsLeft = 0;
@@ -111,24 +105,6 @@
       next.delete('page');
       navigate(next);
     }, 250);
-  }
-
-  function isActive(name: FacetName, value: string): boolean {
-    return params.getAll(name).includes(value);
-  }
-
-  function toggleFacet(name: FacetName, value: string) {
-    const next = new URLSearchParams(params);
-    const current = next.getAll(name);
-    next.delete(name);
-    if (REPEATING.includes(name)) {
-      const values = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
-      values.forEach((v) => next.append(name, v));
-    } else if (!current.includes(value)) {
-      next.set(name, value);
-    }
-    next.delete('page');
-    navigate(next);
   }
 
   function clearFilters() {
@@ -230,11 +206,11 @@
           Filters{activeFilterCount ? ` (${activeFilterCount})` : ''}
         </summary>
         <div class="pt-3">
-          <FacetSidebar facets={result.facets} {isActive} onToggle={toggleFacet} />
+          <FacetSidebar facets={result.facets} {params} onNavigate={navigate} idPrefix="filters-phone" />
         </div>
       </details>
       <aside class="hidden md:block md:sticky md:top-4 md:self-start">
-        <FacetSidebar facets={result.facets} {isActive} onToggle={toggleFacet} />
+        <FacetSidebar facets={result.facets} {params} onNavigate={navigate} idPrefix="filters-wide" />
       </aside>
 
       <section aria-live="polite" class="space-y-4 {loading ? 'opacity-60' : ''}">

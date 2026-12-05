@@ -276,6 +276,12 @@ class FacetCount(BaseModel):
     count: int
 
 
+class FacetMatch(FacetCount):
+    """A filter value found by the filter panel's search box (openclef#78)."""
+
+    facet: str
+
+
 class ArrangementList(BaseModel):
     items: list[ArrangementSummary]
     total: int
