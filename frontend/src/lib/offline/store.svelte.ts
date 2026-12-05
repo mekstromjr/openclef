@@ -122,7 +122,10 @@ export async function prepareSetlist(
   // Ask the browser not to clear this storage when space runs low or the
   // site goes unused for a while (Safari clears it after about a week).
   void navigator.storage?.persist?.().catch(() => false);
-  const setlist = playable(await api.get<SetlistDetail>(setlistUrl(setlistId)));
+  // The whole setlist is saved, entries this viewer can't open included,
+  // so the player's piece list numbers it as online (openclef#79).
+  const whole = await api.get<SetlistDetail>(setlistUrl(setlistId));
+  const setlist = playable(whole);
   const cache = await caches.open(CACHE);
   const parts = partsOf(setlist);
   const saved: Record<string, number> = {};
@@ -144,7 +147,7 @@ export async function prepareSetlist(
     }
     onProgress?.(++done, parts.length);
   }
-  await cache.put(setlistUrl(setlist.id), jsonResponse(setlist));
+  await cache.put(setlistUrl(setlist.id), jsonResponse(whole));
   const { manifest, unused } = withPrepared(offline.manifest, setlist, user, saved, new Date());
   save(manifest);
   await Promise.all(unused.map((part) => forgetPart(cache, part)));

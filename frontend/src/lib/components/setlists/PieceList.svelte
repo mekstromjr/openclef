@@ -51,7 +51,7 @@
   role="dialog"
   aria-modal="true"
   aria-label="Pieces in {name}"
-  class="fixed inset-y-0 left-0 z-[61] flex w-80 max-w-[85vw] flex-col border-r border-clef-graphite-500 bg-clef-charcoal/95 text-clef-stone-100 shadow-2xl"
+  class="fixed inset-y-0 left-0 z-[61] flex w-80 max-w-[85vw] flex-col border-r border-clef-graphite-500 bg-clef-charcoal text-clef-stone-100 shadow-2xl"
   transition:fly={{ x: -320, duration: motion(200), opacity: 1 }}
   data-testid="piece-list"
 >
