@@ -60,12 +60,14 @@
     return query;
   }
 
-  // A new filter or search changes every count: drop the full lists fetched
-  // for "Show all" and look the search box up again.
+  // A new filter or search changes every count: fetch the full lists of
+  // expanded sections again (the listing's own list may now miss values,
+  // even the one just chosen) and look the search box up again.
   $effect(() => {
     void params.toString();
-    fullLists = {};
     untrack(() => {
+      fullLists = {};
+      for (const name of expanded) void fetchFull(name);
       if (findText.trim()) find();
     });
   });
@@ -95,24 +97,33 @@
     }
   }
 
-  async function showAll(name: FacetName, entries: FacetCount[]) {
-    expanded = new Set([...expanded, name]);
-    if (entries.length < LISTING_LIMIT) return;
+  // One counter per facet, so an older answer can't replace a newer one.
+  const fullRuns: Partial<Record<FacetName, number>> = {};
+
+  async function fetchFull(name: FacetName) {
+    const run = (fullRuns[name] = (fullRuns[name] ?? 0) + 1);
     const query = filterQuery();
     query.set('facet', name);
     query.set('limit', '200');
     try {
       const rows = await api.get<Match[]>(`/api/v1/arrangements/facets?${query}`);
-      fullLists = { ...fullLists, [name]: rows };
+      if (run === fullRuns[name] && expanded.has(name)) fullLists = { ...fullLists, [name]: rows };
     } catch {
-      // Keep the first 30; better than nothing.
+      // Keep the listing's first 30; better than nothing.
     }
+  }
+
+  function showAll(name: FacetName, entries: FacetCount[]) {
+    expanded = new Set([...expanded, name]);
+    if (entries.length >= LISTING_LIMIT) void fetchFull(name);
   }
 
   function showFewer(name: FacetName) {
     const next = new Set(expanded);
     next.delete(name);
     expanded = next;
+    const { [name]: _dropped, ...rest } = fullLists;
+    fullLists = rest;
   }
 
   function find() {
