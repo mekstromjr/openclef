@@ -23,6 +23,8 @@ export const partUrl = (partId: string) => `/api/v1/parts/${partId}/file`;
 /** A part's annotation layers (openclef#59), saved with the part so the
  * markings show offline. */
 export const annotationsUrl = (partId: string) => `/api/v1/parts/${partId}/annotations`;
+/** Your page flow for a part (openclef#86). */
+export const flowUrl = (partId: string) => `/api/v1/parts/${partId}/flow`;
 const setlistUrl = (setlistId: string) => `/api/v1/setlists/${setlistId}`;
 
 /** Cache Storage exists only in a secure context (https, or localhost). */
@@ -141,6 +143,7 @@ export async function prepareSetlist(
         saved[part] = await savePart(cache, part);
       }
       await saveAnnotationsFor(cache, part);
+      await saveFlowFor(cache, part);
     } catch {
       const titles = setlist.items.filter((item) => item.effective_part_id === part).map((item) => item.title ?? 'Untitled');
       failed.push(...new Set(titles));
@@ -168,7 +171,11 @@ async function savePart(cache: Cache, partId: string): Promise<number> {
 }
 
 function forgetPart(cache: Cache, partId: string) {
-  return Promise.all([cache.delete(partUrl(partId)), cache.delete(annotationsUrl(partId))]);
+  return Promise.all([
+    cache.delete(partUrl(partId)),
+    cache.delete(annotationsUrl(partId)),
+    cache.delete(flowUrl(partId))
+  ]);
 }
 
 /** Save a part's annotations with it. The score plays without them, so a
@@ -179,6 +186,38 @@ async function saveAnnotationsFor(cache: Cache, partId: string): Promise<void> {
     await cache.put(annotationsUrl(partId), jsonResponse(layers));
   } catch {
     // Kept from an earlier save, if there was one.
+  }
+}
+
+/** Save your page flow for a part with it (openclef#86). Like notes, the
+ * score plays without it, so a failure doesn't fail the part. */
+async function saveFlowFor(cache: Cache, partId: string): Promise<void> {
+  try {
+    await cache.put(flowUrl(partId), jsonResponse(await api.get<unknown>(flowUrl(partId))));
+  } catch {
+    // Kept from an earlier save, if there was one.
+  }
+}
+
+/** Keep the device's copy of a flow in step, for parts saved here. */
+export async function keepFlow(partId: string, flow: unknown): Promise<void> {
+  if (!hasSavedPdf(partId)) return;
+  try {
+    const cache = await caches.open(CACHE);
+    await cache.put(flowUrl(partId), jsonResponse(flow));
+  } catch {
+    // The saved copy stays as it was.
+  }
+}
+
+/** Your flow for a part as saved on this device, or null. */
+export async function savedFlow<T>(partId: string): Promise<T | null> {
+  if (!hasSavedPdf(partId)) return null;
+  try {
+    const response = await caches.match(flowUrl(partId), { cacheName: CACHE });
+    return response ? ((await response.json()) as T) : null;
+  } catch {
+    return null;
   }
 }
 

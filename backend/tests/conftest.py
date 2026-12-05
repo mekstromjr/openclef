@@ -304,6 +304,7 @@ async def app_kit(
         "enrichment_jobs",
         "setlist_items",
         "setlists",
+        "part_flows",
         "parts",
         "tags",
         "arrangements",

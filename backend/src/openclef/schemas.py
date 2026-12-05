@@ -756,3 +756,23 @@ class ShareRequestApprove(BaseModel):
     # Setlists only: what the person gets.
     permission: SharePermission = SharePermission.VIEW
 
+
+# --- Page flows (openclef#86) ---------------------------------------------
+
+# A page range, 1-based and inclusive: [first, last].
+PageRange = Annotated[list[Annotated[int, Field(ge=1)]], Field(min_length=2, max_length=2)]
+
+
+class PartFlowWrite(BaseModel):
+    """Your play order for a part, as page ranges. [] goes back to page
+    order. Up to 200 ranges: room for a long piece with many repeats."""
+
+    model_config = _WRITE_CONFIG
+
+    segments: list[PageRange] = Field(max_length=200)
+
+
+class PartFlowRead(BaseModel):
+    segments: list[list[int]]
+    updated_at: datetime | None
+

@@ -19,6 +19,7 @@ from openclef.routers import annotations as annotations_router
 from openclef.routers import parts as parts_router
 from openclef.routers import setlists as setlists_router
 from openclef.routers import setup as setup_router
+from openclef.routers import flows as flows_router
 from openclef.routers import notifications as notifications_router
 from openclef.routers import share_requests as share_requests_router
 from openclef.routers import sharing as sharing_router
@@ -111,6 +112,7 @@ app.include_router(setlists_router.router)
 app.include_router(sharing_router.router)
 app.include_router(notifications_router.router)
 app.include_router(share_requests_router.router)
+app.include_router(flows_router.router)
 
 
 async def _check_db() -> bool:

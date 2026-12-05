@@ -98,6 +98,24 @@ Turn on **Two pages side by side** in the same section of **Settings** to see a 
 - Half-page turns don't apply while two pages show. Turn the screen upright, and pages show one at a time again, with half-page turns if they're on.
 - Like the other settings here, it is kept on each device.
 
+## Page flows
+
+A page flow is your own play order for a piece: next page follows it instead of counting up. Use it for a D.C. or D.S. al Coda, a hymn with several verses on the same page, or skipping a section in a performance.
+
+1. Open the piece (or play it in a setlist), tap the top of the score for the menu, and choose **Page flow**.
+2. Write the order as page ranges, separated by commas, or use **Repeat pages**, **Skip pages** or **Go back (D.C., D.S.)** to build it. The preview shows the pages in order, with ↪ at each jump.
+3. Choose **Save**. The menu then says **Page flow (on)**.
+
+Examples, for an 8-page piece:
+
+- D.C. al Coda, back to page 1 after page 4, then from the coda sign on page 2 to the coda on page 5: `1-4, 1-2, 5-8`
+- A hymn whose verse is on pages 2-3, sung four times: `1-3, 2-3, 2-3, 2-3, 4-8`
+- Skipping pages 3 and 4: `1-2, 5-8`
+
+While you play, every way of turning (tap, swipe, keys, a pedal) follows the flow, and **Previous** goes back the same way. The page counter shows which time through a page you are ("2nd time") and, on the page before a jump, where the next turn goes ("next: page 1"). At the end of the flow a setlist moves on to the next piece. **Go to page** finds that page in the flow.
+
+A flow is yours alone, kept with the piece's part, and comes with you in setlists saved for offline use (offline it plays but can't be changed). Half-page turns happen only between pages that follow each other in the flow; a jump is a whole turn. A piece with a flow shows one page at a time, even with two pages side by side turned on. **Back to page order** in the panel removes the flow.
+
 ## Dark scores
 
 For a dim room or a dark stage, scores can show white notes on black paper. Choose **Dark** under **Scores** in the account menu (your name, top right), or in **Settings**. **Follow system** goes dark whenever the device's own appearance is dark, and switches with it, even mid-piece. **Light** shows scores as printed.
@@ -114,14 +132,9 @@ Deleting a setlist never deletes the pieces in it.
 
 A piece can be deleted from the library while it is on setlists. Its entry stays in each one as "*Title* was deleted by *name*", so the gap in the running order is visible. Before you delete, the piece's page asks for confirmation and says how many setlists it is on.
 
-## Pieces you can't open
+## Deleted pieces
 
-An entry can stay on a setlist after you lose the piece:
-
-- **Deleted:** "*Title* was deleted by *name*".
-- **No longer shared:** "*Title* is no longer shared with you by *name*", when the piece's owner stops sharing it. If they share it again, the entry works again.
-
-You see the title only if you could see the piece before. Anyone else sees "A piece that isn't shared with you" in its place. **Play** skips all of these entries. The setlist's owner can move them or remove them with ✕, and saving the order keeps them as they are.
+When an admin deletes a piece, its entries stay on setlists as "*Title* was deleted by *name*". **Play** skips them. The setlist's owner can move them or remove them with ✕, and saving the order keeps them as they are.
 
 ## When two people edit at once
 

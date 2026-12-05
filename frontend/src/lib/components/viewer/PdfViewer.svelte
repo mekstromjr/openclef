@@ -57,7 +57,7 @@
   import { keepAwake, type WakeState } from '$lib/viewer/wake-lock';
   import { pageTurn } from '$lib/viewer/page-keys';
   import { pedal } from '$lib/viewer/pedal.svelte';
-  import { back, forward, sameShape, type PageShape } from '$lib/viewer/half-turn';
+  import { sameShape, type PageShape } from '$lib/viewer/half-turn';
   import { halfTurns } from '$lib/viewer/half-turns.svelte';
   import { fitSpread, nextPair, pairStart, pairing, partner, previousPair } from '$lib/viewer/two-page';
   import { twoPages } from '$lib/viewer/two-pages.svelte';
@@ -71,6 +71,21 @@
   import AnnotationOverlay from './AnnotationOverlay.svelte';
   import AnnotationToolbar from './AnnotationToolbar.svelte';
   import ExportNotes from './ExportNotes.svelte';
+  import FlowEditor from './FlowEditor.svelte';
+  import { api } from '$lib/api';
+  import { isUnreachable } from '$lib/offline/prepared';
+  import { fallbackTimeout, hasSavedPdf, keepFlow, savedFlow } from '$lib/offline/store.svelte';
+  import {
+    backStep,
+    forwardStep,
+    isPlain,
+    jumpsAfter,
+    ordinal,
+    sequence,
+    stepOf,
+    timeThrough,
+    type Segment
+  } from '$lib/viewer/flow';
   import MusicTools from './MusicTools.svelte';
   import { tools, viewerMounted, viewerUnmounted } from '$lib/tools/tools.svelte';
   import Icon from '$lib/components/Icon.svelte';
@@ -128,6 +143,13 @@
   let doc = $state<PDFDocumentProxy | null>(null);
   let pageCount = $state(0);
   let page = $state(1);
+  // Your page flow for this part (openclef#86): the order pages play in.
+  // `step` is the place in it; with no flow the order is every page.
+  let flowSegments = $state<Segment[]>([]);
+  const order = $derived(sequence(flowSegments, pageCount));
+  const hasFlow = $derived(pageCount > 0 && flowSegments.length > 0 && !isPlain(flowSegments, pageCount));
+  let step = $state(0);
+  let flowOpen = $state(false);
   /** Showing the top half of `page + 1` over the bottom half of `page`. */
   let split = $state(false);
   /** Where the screen splits, as fractions of the page height. */
@@ -238,7 +260,7 @@
     menuOpen = false;
     // Fingers will draw, and their strokes belong to one page: finish a
     // half turn first. In Pencil mode the stylus draws on either half.
-    if (split && !pencil.on) void show(page + 1);
+    if (split && !pencil.on) void goStep(step + 1);
     annotator.setPreference('visible', true);
     annotator.drawing = true;
   }
@@ -290,7 +312,9 @@
     cache.clear();
     shapes.clear();
     page = 1;
+    step = 0;
     split = false;
+    const flowLoading = loadFlow(untrack(() => partId));
     // Read once per document, without making them dependencies of the effect.
     const [bytes, openAt] = untrack(() => [preloaded, startAt] as const);
     try {
@@ -305,9 +329,11 @@
       // since open() started (renderPage won't cache it, but be certain).
       cache.clear();
       pageCount = loaded.numPages;
+      flowSegments = await flowLoading;
+      if (token !== loadToken) return;
       status = 'ready';
       showHeading();
-      await show(openAt === 'last' ? loaded.numPages : 1);
+      await goStep(openAt === 'last' ? order.length - 1 : 0);
       // Every page's size, in the background: a fast run of presses must
       // not reach a page that hasn't been measured, or it turns whole.
       for (let number = 1; number <= loaded.numPages && token === loadToken; number++) {
@@ -316,6 +342,31 @@
     } catch {
       if (token === loadToken) status = 'failed';
     }
+  }
+
+  /** Your flow for a part, from the server, or this device's saved copy
+   * when the server can't be reached. None: page order. */
+  async function loadFlow(id: string | null): Promise<Segment[]> {
+    if (!id) return [];
+    try {
+      // A saved part doesn't wait on a network that never answers.
+      const flow = await api.get<{ segments: Segment[] }>(`/api/v1/parts/${id}/flow`, hasSavedPdf(id) ? fallbackTimeout() : {});
+      void keepFlow(id, flow);
+      return flow.segments;
+    } catch (error) {
+      if (!isUnreachable(error)) return [];
+      return (await savedFlow<{ segments: Segment[] }>(id))?.segments ?? [];
+    }
+  }
+
+  /** Show a place in the order (the flow, or page order). */
+  function goStep(target: number, asSplit = false) {
+    step = Math.min(Math.max(0, target), Math.max(0, order.length - 1));
+    const shown = show(order[step] ?? 1, asSplit);
+    // A jump's destination isn't page + 1: render it ahead too.
+    const upcoming = order[step + 1];
+    if (upcoming && upcoming !== order[step] + 1) void renderPage(upcoming).catch(() => {});
+    return shown;
   }
 
   /** Size the page should render at: fit inside the container, HiDPI-aware. */
@@ -427,7 +478,8 @@
     // Each call supersedes the last: a slow render must not paint over a
     // later turn, and a half step leaves `page` the same.
     const token = ++showToken;
-    paired = pairing(twoPages.on, container.clientWidth, container.clientHeight);
+    // A flow shows one page at a time: pairs go by page number (1-2, 3-4).
+    paired = !hasFlow && pairing(twoPages.on, container.clientWidth, container.clientHeight);
     if (paired) return showPair(number, token, shown);
     pair = null;
     const target = Math.min(Math.max(1, number), pageCount);
@@ -483,21 +535,21 @@
   function next() {
     if (paired) {
       const to = nextPair(page, pageCount);
-      return to === 'end' ? onEnd?.() : show(to);
+      return to === 'end' ? onEnd?.() : goStep(to - 1);
     }
-    const to = forward({ page, split }, pageCount, halving(), canSplit);
+    const to = forwardStep({ step, split }, order, halving(), canSplit);
     if (to === 'end') return onEnd?.();
-    return show(to.page, to.split);
+    return goStep(to.step, to.split);
   }
 
   function previous() {
     if (paired) {
       const to = previousPair(page);
-      return to === 'start' ? onStart?.() : show(to);
+      return to === 'start' ? onStart?.() : goStep(to - 1);
     }
-    const to = back({ page, split }, halving(), canSplit);
+    const to = backStep({ step, split }, order, halving(), canSplit);
     if (to === 'start') return onStart?.();
-    return show(to.page, to.split);
+    return goStep(to.step, to.split);
   }
 
   // --- Input --------------------------------------------------------------
@@ -559,7 +611,12 @@
       event.preventDefault();
       return;
     }
-    if ((menuOpen || exportOpen) && target?.closest('[data-viewer-menu]')) return;
+    if (flowOpen && event.key === 'Escape') {
+      flowOpen = false;
+      event.preventDefault();
+      return;
+    }
+    if ((menuOpen || exportOpen || flowOpen) && target?.closest('[data-viewer-menu]')) return;
     if (exportOpen && event.key === 'Escape') {
       exportOpen = false;
       event.preventDefault();
@@ -570,8 +627,8 @@
     else if (turn === 'previous') void previous();
     else if (turn === 'held') {
       // A held pedal turns once; swallow the repeats.
-    } else if (event.key === 'Home') void show(1);
-    else if (event.key === 'End') void show(pageCount);
+    } else if (event.key === 'Home') void goStep(0);
+    else if (event.key === 'End') void goStep(order.length - 1);
     else if (event.key === 'f' || event.key === 'F') {
       // F makes the score bigger: fill the window, or (already filling)
       // go fullscreen.
@@ -621,7 +678,7 @@
   function jump(event: SubmitEvent) {
     event.preventDefault();
     const number = Number(jumpTo);
-    if (Number.isInteger(number) && number >= 1 && number <= pageCount) void show(number);
+    if (Number.isInteger(number) && number >= 1 && number <= pageCount) void goStep(stepOf(order, number, step));
     jumpTo = '';
     menuOpen = false;
   }
@@ -738,7 +795,7 @@
       ><Icon name={filled ? 'shrink' : 'expand'} /></button>
     {/if}
     <div class="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-xs tabular-nums text-clef-stone-100 transition-opacity duration-500 {hud ? 'opacity-100' : 'opacity-0'}" data-testid="page-counter">
-      {split || pairRight ? `${page}–${page + 1}` : page} / {pageCount}
+      {split || pairRight ? `${page}–${page + 1}` : page} / {pageCount}{#if hasFlow && timeThrough(order, step) > 1}{` · ${ordinal(timeThrough(order, step))} time`}{/if}{#if hasFlow && jumpsAfter(order, step) && !split}{` · next: page ${order[step + 1]}`}{/if}
     </div>
     {#if look === 'filter'}
       <div
@@ -749,7 +806,7 @@
         Quick dark
       </div>
     {/if}
-    {#if endLabel && (page === pageCount || pairRight === pageCount) && !split}
+    {#if endLabel && (hasFlow ? step === order.length - 1 : page === pageCount || pairRight === pageCount) && !split}
       <div class="pointer-events-none absolute bottom-3 right-3 max-w-[45%] truncate rounded-full bg-clef-claret/90 px-3 py-1 text-xs text-clef-ivory transition-opacity duration-500 {hud ? 'opacity-100' : 'opacity-0'}">
         {endLabel} →
       </div>
@@ -769,6 +826,21 @@
 
   {#if exportOpen && partId && annotator.online}
     <ExportNotes {annotator} {partId} onClose={() => (exportOpen = false)} />
+  {/if}
+
+  {#if flowOpen && partId}
+    <FlowEditor
+      {partId}
+      {pageCount}
+      segments={flowSegments}
+      online={annotator.online}
+      onSaved={(saved) => {
+        flowSegments = saved;
+        // Stay on the page you're looking at, in the new order.
+        void goStep(stepOf(order, page, 0));
+      }}
+      onClose={() => (flowOpen = false)}
+    />
   {/if}
 
   {#if menuOpen}
@@ -795,6 +867,9 @@
       {/if}
       {#if !alwaysFill}
         <button type="button" onclick={toggleFill} class="rounded px-2 py-1 hover:bg-clef-graphite-700" data-testid="fill-toggle">{filled && !fillInstead ? 'Leave fill screen' : 'Fill screen'}</button>
+      {/if}
+      {#if partId}
+        <button type="button" onclick={() => ((menuOpen = false), (flowOpen = true))} class="rounded px-2 py-1 hover:bg-clef-graphite-700" data-testid="flow-open">{hasFlow ? 'Page flow (on)' : 'Page flow'}</button>
       {/if}
       <button type="button" onclick={toggleFullscreen} class="rounded px-2 py-1 hover:bg-clef-graphite-700">{fullscreen || fillInstead ? 'Exit fullscreen' : 'Fullscreen'}</button>
       <button type="button" onclick={() => ((menuOpen = false), (toolsOpen = true))} class="rounded px-2 py-1 hover:bg-clef-graphite-700" data-testid="tools-open">Tools</button>
