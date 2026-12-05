@@ -210,6 +210,8 @@ export interface ArrangementDetail {
   owner_username: string | null;
   /** Groups the piece is shared with. Filled for its owner only. */
   groups: GroupRef[];
+  /** People it is shared with one by one (openclef#84). Owner only. */
+  people: Person[];
 }
 
 // --- Sharing (openclef#62) ---
@@ -413,6 +415,27 @@ export interface SetlistItemKeep {
 }
 
 export type SharePermission = 'view' | 'contribute';
+
+/** How the viewer reaches an item (openclef#84): their own routes only. */
+export interface AccessReason {
+  kind: 'owner' | 'library' | 'group' | 'direct' | 'setlist' | 'admin';
+  id: string | null;
+  name: string | null;
+  permission: SharePermission | null;
+}
+
+export interface AccessInfo {
+  owner: Person;
+  reasons: AccessReason[];
+}
+
+/** Someone asked the owner to share an item with another person. */
+export interface ShareRequest {
+  id: string;
+  requester: Person;
+  target: Person;
+  created_at: string;
+}
 
 export interface SetlistShare {
   id: string;

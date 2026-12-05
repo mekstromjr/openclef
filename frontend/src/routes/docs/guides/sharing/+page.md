@@ -8,7 +8,21 @@ description: Share your whole library with someone or chosen pieces with a group
 Your library is private until you share it. There are two ways:
 
 - **Share your library** with a person, like a photo app's partner sharing: they see all of your music.
-- **Share chosen pieces with a group**, such as a choir or a band: its members see those pieces and nothing else of yours.
+- **Share one piece or setlist** with people or groups, from the **Share** button at the top of its page.
+
+## The Share button
+
+Every piece and setlist has a **Share** button at the top of its page, next to **Edit**.
+
+If it's yours, **Share** opens a list of who has access:
+
+- Type a name in **Add people or groups** and pick a person or one of your groups. For a setlist, first choose **Can view** or **Can add pieces**.
+- **Remove** stops sharing with that person or group. For a setlist, the menu next to a name changes what they can do.
+- **Requests** lists people others have asked you to share it with: **Approve** or **Decline**.
+
+The button reads **Shared** (with a count for pieces) once it's shared with someone. People you share your whole library with already see everything, so they aren't listed.
+
+If it isn't yours, **Share** shows who owns it and how it reached you: their whole library, a group you're in, shared with you directly, or a setlist you can open. It never shows who else has it. To ask the owner to share it with someone else, type their name and pick them: the owner gets a notification, and you get one when they answer. Shared pieces are view-only for others, though anyone who can open a piece can fix its details.
 
 ## Sharing your library
 
@@ -31,7 +45,7 @@ Anyone can create a group:
 
 You run the groups you create: you can rename them, add and remove people, and delete them. If someone else runs a group you're in, you can **Leave** it.
 
-To share a piece with a group, open the piece and tick the group next to **Share with**. Only the piece's owner sees these boxes, and only for groups they're in. Untick to stop sharing it.
+To share a piece with a group, open the piece, choose **Share**, and pick the group. You can only share into groups you're in.
 
 Members can find, play and edit what's shared with the group, and put it on their setlists. Each group's name in Settings opens its page: everything shared with it, with the library's search and filters.
 
@@ -39,7 +53,7 @@ When someone leaves or is removed, the group's music disappears for them, and th
 
 ## Sharing a setlist
 
-A setlist can be shared with people or groups, to view or to add their own pieces. Whoever sees it gets only the pieces on it that the person who added them owns, so a setlist never hands on music someone shared with you. See [Setlists](/docs/guides/setlists#sharing-a-setlist).
+A setlist can be shared with people or groups from its **Share** button, to view or to add their own pieces. Whoever sees it gets only the pieces on it that the person who added them owns, so a setlist never hands on music someone shared with you. See [Setlists](/docs/guides/setlists#sharing-a-setlist).
 
 ## Music shared with you
 

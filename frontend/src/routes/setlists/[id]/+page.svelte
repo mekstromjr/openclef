@@ -16,7 +16,7 @@
   import Icon from '$lib/components/Icon.svelte';
   import { edgeScroll, landingIndex, slide, type Row } from '$lib/setlists/drag';
   import OfflineCopy from '$lib/components/setlists/OfflineCopy.svelte';
-  import SetlistSharing from '$lib/components/setlists/SetlistSharing.svelte';
+  import ShareDialog from '$lib/components/ShareDialog.svelte';
   import { OFFLINE_TIMEOUT_MS, isUnreachable } from '$lib/offline/prepared';
   import { offline } from '$lib/offline/store.svelte';
   import { authState } from '$lib/stores/auth.svelte';
@@ -52,6 +52,9 @@
   let partsByArrangement = $state<Record<string, Part[]>>({});
 
   const isOwner = $derived(Boolean(setlist && authState.user?.id === setlist.owner_id));
+  // The Share dialog (openclef#84); `?share` opens it, as a request's
+  // notification does.
+  let shareOpen = $state(page.url.searchParams.has('share'));
 
   /** Sharing changed: take the new `shared` flag without touching unsaved edits. */
   async function refreshShared() {
@@ -329,6 +332,14 @@
         {#if entries.some((entry) => entry.available) && !dirty}
           <a href="/setlists/{setlist.id}/play" class="px-4 py-1.5 rounded bg-clef-claret text-clef-ivory font-medium hover:bg-clef-claret/90">Play</a>
         {/if}
+        <button
+          type="button"
+          onclick={() => (shareOpen = true)}
+          disabled={authState.offline}
+          title={authState.offline ? 'Sharing needs the server' : undefined}
+          class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret disabled:opacity-50"
+          data-testid="share-button">{isOwner && setlist.shared ? 'Shared' : 'Share'}</button
+        >
         {#if setlist.can_edit && !renaming}
           <button type="button" onclick={() => (addOpen = true)} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret">Add pieces</button>
           {#if setlist.can_manage}
@@ -435,9 +446,7 @@
       </ol>
     {/if}
 
-    {#if isOwner}
-      <SetlistSharing setlistId={setlist.id} onChanged={refreshShared} />
-    {/if}
+    <ShareDialog bind:open={shareOpen} kind="setlist" itemId={setlist.id} name={setlist.name} ownerId={setlist.owner_id} onChanged={refreshShared} />
 
     {#if setlist.can_manage}
       <div class="pt-4">
