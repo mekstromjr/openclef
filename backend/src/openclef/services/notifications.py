@@ -33,6 +33,9 @@ class NotificationKind(StrEnum):
     SETLIST_UNSHARED = "setlist_unshared"
     SETLIST_PIECE_DELETED = "setlist_piece_deleted"
     ITEMS_TRANSFERRED = "items_transferred"
+    SHARE_REQUESTED = "share_requested"
+    SHARE_REQUEST_APPROVED = "share_request_approved"
+    SHARE_REQUEST_DECLINED = "share_request_declined"
 
 
 Named = tuple[uuid.UUID, str] | None

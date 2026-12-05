@@ -27,7 +27,7 @@ from openclef.models.enrichment import EnrichmentJob
 from openclef.models.enums import EnrichmentJobStatus, KeySignature, PartType, Period
 from openclef.models.library import Arrangement, ArrangementTag, Part, Tag
 from openclef.models.setlist import Setlist, SetlistItem
-from openclef.models.sharing import ArrangementShare, Group, GroupMember
+from openclef.models.sharing import ArrangementShare, ArrangementUserShare, Group, GroupMember
 from openclef.models.user import User, UserSettings
 from openclef.routers._deps import get_storage
 from openclef.schemas import (
@@ -36,12 +36,14 @@ from openclef.schemas import (
     ArrangementRead,
     ArrangementSharesUpdate,
     ArrangementSummary,
+    AccessInfo,
     ArrangementUpdate,
     ArrangementUploadMetadata,
     FacetCount,
     FacetMatch,
     GroupRef,
     PartRead,
+    Person,
     SetlistRef,
     UploadResponse,
 )
@@ -50,6 +52,8 @@ from openclef.services.library_search import FACETS, LibraryFilters, facet_queri
 from openclef.services.pdf_meta import InvalidPdfError
 from openclef.services.setlist_entries import mark_entries_deleted
 from openclef.services.notifications import NotificationKind, group_members, notify
+from openclef.services.access_reasons import piece_access
+from openclef.services.share_ops import real_people, share_piece_with
 from openclef.services.tags import set_tags, tag_suggestions
 from openclef.services.uploads import (
     CheckedUpload,
@@ -484,6 +488,19 @@ async def _detail(db: AsyncSession, arrangement: Arrangement, user: User) -> Arr
                 )
             ).all()
         ]
+    people: list[Person] = []
+    if arrangement.owner_id == user.id:
+        people = [
+            Person(id=person_id, username=username)
+            for person_id, username in (
+                await db.execute(
+                    select(User.id, User.username)
+                    .join(ArrangementUserShare, ArrangementUserShare.user_id == User.id)
+                    .where(ArrangementUserShare.arrangement_id == arrangement.id)
+                    .order_by(User.username, User.id)
+                )
+            ).all()
+        ]
     return ArrangementDetail(
         **ArrangementRead.model_validate(arrangement).model_dump(),
         parts=[PartRead.model_validate(part) for part in parts],
@@ -492,6 +509,7 @@ async def _detail(db: AsyncSession, arrangement: Arrangement, user: User) -> Arr
         hidden_setlist_count=hidden_setlist_count,
         owner_username=owner_username,
         groups=groups,
+        people=people,
     )
 
 
@@ -574,6 +592,8 @@ async def set_shares(
         )
     await db.execute(sql_delete(ArrangementShare).where(ArrangementShare.arrangement_id == arrangement.id))
     db.add_all([ArrangementShare(arrangement_id=arrangement.id, group_id=group_id) for group_id in wanted])
+    if body.user_ids is not None:
+        await _set_people(db, arrangement, set(body.user_ids), user)
     try:
         await db.commit()
     except IntegrityError:
@@ -608,6 +628,35 @@ async def _notify_setlist_owners(
                 db, [owner.id], NotificationKind.SETLIST_PIECE_DELETED,
                 actor=user, arrangement=(arrangement.id, arrangement.title), setlist=(setlist_id, name),
             )
+
+
+async def _set_people(db: AsyncSession, arrangement: Arrangement, wanted: set[uuid.UUID], user: User) -> None:
+    """Make the people a piece is shared with exactly `wanted`."""
+    await real_people(db, wanted, arrangement.owner_id)
+    current = set(
+        (
+            await db.execute(
+                select(ArrangementUserShare.user_id).where(ArrangementUserShare.arrangement_id == arrangement.id)
+            )
+        ).scalars()
+    )
+    gone = current - wanted
+    if gone:
+        await db.execute(
+            sql_delete(ArrangementUserShare).where(
+                ArrangementUserShare.arrangement_id == arrangement.id, ArrangementUserShare.user_id.in_(gone)
+            )
+        )
+        notify(db, sorted(gone), NotificationKind.PIECE_UNSHARED, actor=user, arrangement=(arrangement.id, arrangement.title))
+    for person in sorted(wanted - current):
+        await share_piece_with(db, arrangement, person, user)
+
+
+@router.get("/{arrangement_id}/access", response_model=AccessInfo)
+async def get_access(arrangement_id: uuid.UUID, user: CurrentUser, db: DbSession) -> AccessInfo:
+    """How the viewer has access: who owns it and the viewer's own routes
+    to it (openclef#84). Never who else has access."""
+    return await piece_access(db, await _load_arrangement(db, arrangement_id, user), user)
 
 
 @router.delete("/{arrangement_id}", status_code=204)

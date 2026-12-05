@@ -29,7 +29,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from openclef.models.library import Arrangement, ArrangementTag, Part
 from openclef.models.setlist import Setlist, SetlistItem
-from openclef.models.sharing import ArrangementShare, Group, GroupMember, Partnership, SetlistShare
+from openclef.models.sharing import (
+    ArrangementShare,
+    ArrangementUserShare,
+    Group,
+    GroupMember,
+    Partnership,
+    SetlistShare,
+)
 from openclef.models.user import User
 from openclef.services.notifications import NotificationKind, notify
 from openclef.services.access import adder_has_setlist
@@ -215,6 +222,19 @@ async def build_plan(db: AsyncSession, account: User, admin: User) -> Plan:
         ).scalars()
     )
 
+    # Pieces shared with one person each (openclef#84), and with whom.
+    shared_people: dict[uuid.UUID, list[uuid.UUID]] = {}
+    for aid, person in (
+        await db.execute(
+            select(ArrangementUserShare.arrangement_id, ArrangementUserShare.user_id)
+            .join(Arrangement, Arrangement.id == ArrangementUserShare.arrangement_id)
+            .join(User, User.id == ArrangementUserShare.user_id)
+            .where(Arrangement.owner_id == uid)
+            .order_by(User.username)
+        )
+    ).all():
+        shared_people.setdefault(aid, []).append(person)
+
     pieces = (
         await db.execute(
             select(Arrangement.id, Arrangement.title)
@@ -227,6 +247,7 @@ async def build_plan(db: AsyncSession, account: User, admin: User) -> Plan:
         seen_by = (
             (["partner"] if partners else [])
             + (["group"] if aid in shared_in_groups else [])
+            + (["person"] if aid in shared_people else [])
             + (["setlist"] if via else [])
         )
         if not seen_by:
@@ -242,6 +263,10 @@ async def build_plan(db: AsyncSession, account: User, admin: User) -> Plan:
             if first.owner_id == uid:
                 follows = first.id
             default = setlist_owner.get(first.id, first.owner_id)
+        elif aid in shared_people and aid not in shared_in_groups:
+            # Shared only with certain people: the first of them keeps it,
+            # rather than an admin who never had it.
+            default = shared_people[aid][0]
         else:
             default = fallback
         plan.pieces.append(KeptPiece(aid, title, seen_by, default, via, follows))
@@ -250,6 +275,7 @@ async def build_plan(db: AsyncSession, account: User, admin: User) -> Plan:
     named |= {p.default_owner for p in plan.pieces} | {g.default_owner for g in plan.groups}
     named |= {m for g in plan.groups for m in g.members}
     named |= {s.owner_id for p in plan.pieces for s in p.setlists if s.owner_id != uid}
+    named |= {person for people in shared_people.values() for person in people}
     plan.names = await _usernames(db, named)
     return plan
 
@@ -374,6 +400,12 @@ async def delete_account(
 
     for aid, new_owner in piece_owner.items():
         await db.execute(update(Arrangement).where(Arrangement.id == aid).values(owner_id=new_owner))
+        # An owner isn't also shared with (openclef#84).
+        await db.execute(
+            delete(ArrangementUserShare).where(
+                ArrangementUserShare.arrangement_id == aid, ArrangementUserShare.user_id == new_owner
+            )
+        )
         # Entries the account added now come from the new owner, so the
         # piece keeps passing on wherever the new owner holds the setlist.
         await db.execute(

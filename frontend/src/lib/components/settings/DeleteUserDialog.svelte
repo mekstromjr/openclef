@@ -109,6 +109,7 @@
   const SEEN_BY: Record<string, string> = {
     partner: 'partners',
     group: 'a group',
+    person: 'sharing with people',
     setlist: 'a setlist',
     share: 'setlist shares'
   };

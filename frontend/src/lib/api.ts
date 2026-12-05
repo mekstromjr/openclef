@@ -467,7 +467,7 @@ export interface DeletionSetlistRef {
 export interface DeletionPiece {
   id: string;
   title: string;
-  seen_by: ('partner' | 'group' | 'setlist')[];
+  seen_by: ('partner' | 'group' | 'person' | 'setlist')[];
   suggested_owner: Person;
   setlists: DeletionSetlistRef[];
   /** Set when the piece goes to whoever is picked for this setlist. */

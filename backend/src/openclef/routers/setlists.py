@@ -43,10 +43,12 @@ from openclef.models.library import Arrangement, Part
 from openclef.models.setlist import Setlist, SetlistItem
 from openclef.models.sharing import Group, GroupMember, SetlistShare
 from openclef.models.user import User
+from openclef.services.access_reasons import setlist_access
 from openclef.services.notifications import NotificationKind, group_members, notify
 from openclef.routers.users import TOMBSTONE_USERNAME
 from openclef.schemas import (
     SETLIST_MAX_ITEMS,
+    AccessInfo,
     GroupRef,
     HeldBackPiece,
     Person,
@@ -655,6 +657,13 @@ async def _notify_audience(
         db, recipients, kind, actor=actor, setlist=(setlist.id, setlist.name), group=group,
         data={"permission": permission.value} if permission else None,
     )
+
+
+@router.get("/{setlist_id}/access", response_model=AccessInfo)
+async def get_access(setlist_id: uuid.UUID, user: CurrentUser, db: DbSession) -> AccessInfo:
+    """How the viewer has access (openclef#84): the owner and the viewer's
+    own routes to it. Never who else has it."""
+    return await setlist_access(db, await _get(db, setlist_id, user), user)
 
 
 async def _share(db: AsyncSession, setlist_id: uuid.UUID, share_id: uuid.UUID) -> SetlistShare:
