@@ -38,6 +38,11 @@
    * the browser's own bars. The page counter, the title and the corner
    * button show for a moment after each turn, then fade.
    *
+   * Two pages side by side (openclef#76, $lib/viewer/two-page): with the
+   * device setting on and the viewer wider than tall, pages show in pairs
+   * on the one canvas, at one height, each with its own notes, and a turn
+   * moves a pair. Half-page turns don't apply then.
+   *
    * Inside a setlist the player passes `onEnd` / `onStart`: turning past
    * the last page (or before the first) moves to the next (or previous)
    * piece instead of stopping. The component stays mounted across pieces,
@@ -51,6 +56,8 @@
   import { pedal } from '$lib/viewer/pedal.svelte';
   import { back, forward, sameShape, type PageShape } from '$lib/viewer/half-turn';
   import { halfTurns } from '$lib/viewer/half-turns.svelte';
+  import { fitSpread, nextPair, pairStart, pairing, partner, previousPair } from '$lib/viewer/two-page';
+  import { twoPages } from '$lib/viewer/two-pages.svelte';
   import { PageGestures, gestureKind, penDraws, undoPage } from '$lib/viewer/pencil';
   import { pencil } from '$lib/viewer/pencil.svelte';
   import { HALF, SCAN, MIN_GAP_POINTS, gapsFromRows, inkByRow, chooseSplit, type Gap, type Split } from '$lib/viewer/split-line';
@@ -111,6 +118,12 @@
   let split = $state(false);
   /** Where the screen splits, as fractions of the page height. */
   let splitAt = $state<Split>(HALF);
+  /** Showing pages in pairs: `page` is the left one. */
+  let paired = $state(false);
+  /** The pair on screen: each page's size, and how much of the width the
+   * left page takes. */
+  let pair = $state<{ left: PageSize; right: PageSize | null; leftShare: number } | null>(null);
+  const pairRight = $derived(paired && pair?.right ? page + 1 : null);
   let status = $state<'loading' | 'ready' | 'failed'>('loading');
   let menuOpen = $state(false);
   // Download with notes (openclef#67).
@@ -169,6 +182,7 @@
   const look = $derived(currentLook());
   $effect(() => {
     void look;
+    void twoPages.on;
     untrack(() => status === 'ready' && void show(page, split));
   });
 
@@ -200,7 +214,7 @@
   /** Every pointer draws, so none turns pages (Annotate without Pencil mode). */
   const fingersOwnPage = $derived(annotator.drawing && !pencil.on);
   /** The page undo and redo act on (the half last drawn on, mid half turn). */
-  const toolsPage = $derived(undoPage(page, split, annotator.lastPage));
+  const toolsPage = $derived(undoPage(page, split || pairRight !== null, annotator.lastPage));
 
   function startDrawing() {
     menuOpen = false;
@@ -289,7 +303,9 @@
   /** Size the page should render at: fit inside the container, HiDPI-aware. */
   function targetSize(width: number, height: number) {
     const box = container.getBoundingClientRect();
-    const fit = Math.min(box.width / width, box.height / height);
+    // In pairs a page gets about half the width (exactly, for two pages of
+    // one shape); the spread is fitted precisely when drawn.
+    const fit = Math.min((paired ? box.width / 2 : box.width) / width, box.height / height);
     return { scale: fit * (window.devicePixelRatio || 1), cssWidth: width * fit, cssHeight: height * fit };
   }
 
@@ -304,6 +320,7 @@
       // this page belongs to, and never cache it under another one.
       const source = doc;
       const drawnAs = look;
+      const pairedAs = paired;
       const pdfPage = await source.getPage(number);
       const base = pdfPage.getViewport({ scale: 1 });
       const { scale } = targetSize(base.width, base.height);
@@ -318,7 +335,7 @@
       scanGaps(offscreen, base.height);
       if (drawnAs === 'dark') darken(offscreen);
       // Switched theme meanwhile: the page shown is drawn again.
-      if (look !== drawnAs) return offscreen;
+      if (look !== drawnAs || paired !== pairedAs) return offscreen;
       shapes.set(number, { width: base.width, height: base.height });
       cache.set(number, offscreen);
       // Keep only pages near the current one.
@@ -341,6 +358,50 @@
    * measured can't: the turn is whole rather than late. */
   const canSplit = (number: number) => sameShape(shapes.get(number), shapes.get(number + 1));
 
+  /** Pages render at the viewer's size, look and layout: drop them when
+   * any of those changed. */
+  function sizeCache() {
+    const key = `${container.clientWidth}x${container.clientHeight}:${look}:${paired ? 'pairs' : 'single'}`;
+    if (key !== cacheKey) {
+      cache.clear();
+      cacheKey = key;
+    }
+  }
+
+  /** Show the pair holding page `number`, side by side at one height. */
+  async function showPair(number: number, token: number, shown: PDFDocumentProxy) {
+    const first = pairStart(Math.min(Math.max(1, number), pageCount));
+    const second = partner(first, pageCount);
+    if (first !== page) void annotator.flush();
+    page = first;
+    split = false;
+    splitAt = HALF;
+    sizeCache();
+    const [left, right] = await Promise.all([renderPage(first), second ? renderPage(second) : null]);
+    if (token !== showToken || doc !== shown) return;
+    const sizes = [first, ...(second ? [second] : [])].map((number) => shapes.get(number));
+    if (sizes.some((size) => !size)) return;
+    const [leftSize, rightSize] = sizes as PageSize[];
+    const box = container.getBoundingClientRect();
+    const spread = fitSpread(sizes as PageSize[], box.width, box.height);
+    const ratio = window.devicePixelRatio || 1;
+    const widths = spread.widths.map((width) => Math.round(width * ratio));
+    const height = Math.round(spread.height * ratio);
+    canvas.width = widths.reduce((sum, width) => sum + width, 0);
+    canvas.height = height;
+    canvas.style.width = `${spread.widths.reduce((sum, width) => sum + width, 0)}px`;
+    canvas.style.height = `${spread.height}px`;
+    const context = canvas.getContext('2d');
+    context?.drawImage(left, 0, 0, widths[0], height);
+    if (right) context?.drawImage(right, widths[0], 0, widths[1], height);
+    pageSize = leftSize;
+    pair = { left: leftSize, right: rightSize ?? null, leftShare: widths[0] / canvas.width };
+    // Render ahead: the next pair first, then the previous one.
+    for (const ahead of [first + 2, first + 3, first - 2, first - 1]) {
+      if (ahead >= 1 && ahead <= pageCount) void renderPage(ahead).catch(() => {});
+    }
+  }
+
   async function show(number: number, asSplit = false) {
     if (!doc) return;
     showHud();
@@ -348,17 +409,16 @@
     // Each call supersedes the last: a slow render must not paint over a
     // later turn, and a half step leaves `page` the same.
     const token = ++showToken;
+    paired = pairing(twoPages.on, container.clientWidth, container.clientHeight);
+    if (paired) return showPair(number, token, shown);
+    pair = null;
     const target = Math.min(Math.max(1, number), pageCount);
     const splitting = asSplit && target < pageCount;
     // Save this page's notes before showing another.
     if (target !== page) void annotator.flush();
     page = target;
     split = splitting;
-    const key = `${container.clientWidth}x${container.clientHeight}:${look}`;
-    if (key !== cacheKey) {
-      cache.clear();
-      cacheKey = key;
-    }
+    sizeCache();
     // Know the neighbours' sizes before the next press asks.
     void measure(target + 1).catch(() => {});
     void measure(target - 1).catch(() => {});
@@ -403,12 +463,20 @@
   const halving = () => halfTurns.on && !fingersOwnPage;
 
   function next() {
+    if (paired) {
+      const to = nextPair(page, pageCount);
+      return to === 'end' ? onEnd?.() : show(to);
+    }
     const to = forward({ page, split }, pageCount, halving(), canSplit);
     if (to === 'end') return onEnd?.();
     return show(to.page, to.split);
   }
 
   function previous() {
+    if (paired) {
+      const to = previousPair(page);
+      return to === 'start' ? onStart?.() : show(to);
+    }
     const to = back({ page, split }, halving(), canSplit);
     if (to === 'start') return onStart?.();
     return show(to.page, to.split);
@@ -581,7 +649,17 @@
     >
       <canvas bind:this={canvas} class="block {look === 'dark' ? 'bg-black' : 'bg-white'}"></canvas>
       {#if partId && pageSize && status === 'ready'}
-        {#if split}
+        {#if paired && pair}
+          <!-- Each page of the pair carries its own notes. -->
+          <div class="pointer-events-none absolute inset-y-0 left-0" style="width: {pair.leftShare * 100}%">
+            <AnnotationOverlay {annotator} {page} size={pair.left} dark={look === 'dark'} />
+          </div>
+          {#if pair.right}
+            <div class="pointer-events-none absolute inset-y-0 right-0" style="width: {(1 - pair.leftShare) * 100}%">
+              <AnnotationOverlay {annotator} page={page + 1} size={pair.right} dark={look === 'dark'} />
+            </div>
+          {/if}
+        {:else if split}
           <!-- Each half carries its own page's notes. -->
           <div class="pointer-events-none absolute inset-0" style="clip-path: inset(0 0 {(1 - splitAt.top) * 100}% 0)">
             <AnnotationOverlay {annotator} page={page + 1} size={pageSize} dark={look === 'dark'} />
@@ -629,7 +707,7 @@
       ><Icon name={filled ? 'shrink' : 'expand'} /></button>
     {/if}
     <div class="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-xs tabular-nums text-clef-stone-100 transition-opacity duration-500 {hud ? 'opacity-100' : 'opacity-0'}" data-testid="page-counter">
-      {split ? `${page}–${page + 1}` : page} / {pageCount}
+      {split || pairRight ? `${page}–${page + 1}` : page} / {pageCount}
     </div>
     {#if look === 'filter'}
       <div
@@ -640,7 +718,7 @@
         Quick dark
       </div>
     {/if}
-    {#if endLabel && page === pageCount && !split}
+    {#if endLabel && (page === pageCount || pairRight === pageCount) && !split}
       <div class="pointer-events-none absolute bottom-3 right-3 max-w-[45%] truncate rounded-full bg-clef-claret/90 px-3 py-1 text-xs text-clef-ivory transition-opacity duration-500 {hud ? 'opacity-100' : 'opacity-0'}">
         {endLabel} →
       </div>
