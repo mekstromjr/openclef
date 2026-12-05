@@ -230,28 +230,43 @@ class Tools {
   #stream: MediaStream | null = null;
   #frame = 0;
   #recent: number[] = [];
+  #requests = 0;
+  #asking = false;
 
   async listen() {
-    if (this.listening) return;
+    if (this.listening || this.#asking) return;
     this.micError = null;
     const ctx = audio();
     if (!navigator.mediaDevices?.getUserMedia) {
       this.micError = "This browser can't use the microphone here.";
       return;
     }
+    // Stopping (or leaving the score) while the browser asks for the
+    // microphone makes this request stale: its stream is closed on arrival.
+    const request = ++this.#requests;
+    this.#asking = true;
+    let stream: MediaStream;
     try {
       // Voice processing would bend the pitch: ask for the plain signal.
-      this.#stream = await navigator.mediaDevices.getUserMedia({
+      stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
       });
     } catch (error) {
-      this.micError =
-        error instanceof DOMException && error.name === 'NotAllowedError'
-          ? 'Microphone access was refused. Allow it in the browser settings for this site.'
-          : 'No microphone could be opened.';
+      if (request === this.#requests)
+        this.micError =
+          error instanceof DOMException && error.name === 'NotAllowedError'
+            ? 'Microphone access was refused. Allow it in the browser settings for this site.'
+            : 'No microphone could be opened.';
+      return;
+    } finally {
+      if (request === this.#requests) this.#asking = false;
+    }
+    if (request !== this.#requests) {
+      stream.getTracks().forEach((track) => track.stop());
       return;
     }
-    const source = ctx.createMediaStreamSource(this.#stream);
+    this.#stream = stream;
+    const source = ctx.createMediaStreamSource(stream);
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 2048;
     source.connect(analyser);
@@ -275,6 +290,8 @@ class Tools {
   }
 
   stopListening() {
+    this.#requests++;
+    this.#asking = false;
     cancelAnimationFrame(this.#frame);
     this.#stream?.getTracks().forEach((track) => track.stop());
     this.#stream = null;
@@ -317,5 +334,10 @@ export function viewerMounted() {
 
 export function viewerUnmounted() {
   viewers = Math.max(0, viewers - 1);
+  // The new viewer opens with the panel closed, where a listening tuner
+  // or a held note would carry on unseen: only the metronome (which shows
+  // a badge) outlives the viewer.
+  tools.stopListening();
+  tools.silence();
   if (viewers === 0) stopTimer = setTimeout(() => viewers === 0 && tools.stopAll(), 1000);
 }

@@ -5,6 +5,9 @@
    * viewer so it stays in fullscreen. Closing it leaves the metronome
    * running; a small tempo badge then reopens it. The metronome's light
    * is a glow around the score's edge on each beat.
+   *
+   * Not a menu: page-turn keys and pedals still turn pages while a button
+   * in here has focus, so a pedal doesn't press Stop.
    */
   import Icon from '$lib/components/Icon.svelte';
   import { BEATS_MAX, BEATS_MIN, TEMPO_MAX, TEMPO_MIN, type Mode } from '$lib/tools/metronome';
@@ -49,7 +52,6 @@
 
 {#if open}
   <div
-    data-viewer-menu
     data-music-tools
     class="absolute bottom-3 right-3 z-30 w-[min(20rem,calc(100%-1.5rem))] rounded-lg border border-clef-graphite-500 bg-clef-charcoal/95 text-sm text-clef-stone-100 shadow-xl"
     role="dialog"

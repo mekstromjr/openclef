@@ -559,7 +559,7 @@
       event.preventDefault();
       return;
     }
-    if ((menuOpen || exportOpen || toolsOpen) && target?.closest('[data-viewer-menu]')) return;
+    if ((menuOpen || exportOpen) && target?.closest('[data-viewer-menu]')) return;
     if (exportOpen && event.key === 'Escape') {
       exportOpen = false;
       event.preventDefault();
