@@ -13,10 +13,12 @@ from openclef.models.notification import Notification  # noqa: F401
 from openclef.models.setlist import Setlist, SetlistItem  # noqa: F401
 from openclef.models.sharing import (  # noqa: F401
     ArrangementShare,
+    ArrangementUserShare,
     Group,
     GroupMember,
     Partnership,
     SetlistShare,
+    ShareRequest,
 )
 from openclef.models.user import User, UserSettings  # noqa: F401
 

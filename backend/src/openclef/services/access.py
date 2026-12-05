@@ -14,6 +14,7 @@ A user can see an **arrangement** (and so its parts, files and thumbnails) if:
   1. they own it;
   2. its owner shares their library with them;
   3. it is shared with a group they belong to;
+  3a. it is shared with them directly (openclef#84);
   4. it is on a setlist they can see, **and** whoever put it there owns it
      **and** still has that setlist: they own it, or hold a share on it
      (directly or through a group they're in). A shared setlist passes on
@@ -27,7 +28,7 @@ Partnerships don't chain: only the direct sharer's library counts.
 
 What the **library page lists** is narrower than what a user can open
 (`in_library`, openclef#62): their own pieces, pieces shared with a group
-they're in, and their partners' pieces, minus partners they turned "Show
+they're in or with them directly, and their partners' pieces, minus partners they turned "Show
 in my library" off for. Pieces reached only through a setlist open from
 that setlist but aren't listed, and an admin's library lists the same as
 anyone's (the admin override applies to opening, not listing).
@@ -41,7 +42,13 @@ from sqlalchemy import ColumnElement, Select, and_, or_, select, true
 from openclef.models.enums import SharePermission, UserRole
 from openclef.models.library import Arrangement
 from openclef.models.setlist import Setlist, SetlistItem
-from openclef.models.sharing import ArrangementShare, GroupMember, Partnership, SetlistShare
+from openclef.models.sharing import (
+    ArrangementShare,
+    ArrangementUserShare,
+    GroupMember,
+    Partnership,
+    SetlistShare,
+)
 from openclef.models.user import User
 
 
@@ -54,18 +61,24 @@ def _groups_of(user: User) -> Select:
     return select(GroupMember.group_id).where(GroupMember.user_id == user.id)
 
 
+def setlist_paths(user: User) -> dict[str, ColumnElement[bool]]:
+    """Each way `user` can reach a setlist (rules 1-3), by name. The one
+    source for both `visible_setlists` and "how you have access"."""
+    return {
+        "owner": Setlist.owner_id == user.id,
+        "library": Setlist.owner_id.in_(_sharers_of(user)),
+        "direct": Setlist.id.in_(select(SetlistShare.setlist_id).where(SetlistShare.user_id == user.id)),
+        "group": Setlist.id.in_(
+            select(SetlistShare.setlist_id).where(SetlistShare.group_id.in_(_groups_of(user)))
+        ),
+    }
+
+
 def visible_setlists(user: User) -> ColumnElement[bool]:
     """WHERE clause on `Setlist` for the setlists `user` can see."""
     if user.role == UserRole.ADMIN:
         return true()
-    shared = select(SetlistShare.setlist_id).where(
-        or_(SetlistShare.user_id == user.id, SetlistShare.group_id.in_(_groups_of(user)))
-    )
-    return or_(
-        Setlist.owner_id == user.id,
-        Setlist.owner_id.in_(_sharers_of(user)),
-        Setlist.id.in_(shared),
-    )
+    return or_(*setlist_paths(user).values())
 
 
 def adder_has_setlist() -> ColumnElement[bool]:
@@ -96,13 +109,15 @@ def adder_has_setlist() -> ColumnElement[bool]:
     )
 
 
-def visible_arrangements(user: User) -> ColumnElement[bool]:
-    """WHERE clause on `Arrangement` for the pieces `user` can see.
+def direct_shares_of(user: User) -> Select:
+    """Ids of pieces shared with `user` directly (rule 3a)."""
+    return select(ArrangementUserShare.arrangement_id).where(ArrangementUserShare.user_id == user.id)
 
-    Correlated on `arrangements`, so it works in any query that has the
-    table in its FROM (the library list, facets, joins from Part)."""
-    if user.role == UserRole.ADMIN:
-        return true()
+
+def arrangement_paths(user: User) -> dict[str, ColumnElement[bool]]:
+    """Each way `user` can reach a piece (rules 1-4), by name. The one
+    source for both `visible_arrangements` and "how you have access", so
+    the two can't disagree."""
     via_group = select(ArrangementShare.arrangement_id).where(
         ArrangementShare.group_id.in_(_groups_of(user))
     )
@@ -119,12 +134,23 @@ def visible_arrangements(user: User) -> ColumnElement[bool]:
         .correlate(Arrangement)
         .exists()
     )
-    return or_(
-        Arrangement.owner_id == user.id,
-        Arrangement.owner_id.in_(_sharers_of(user)),
-        Arrangement.id.in_(via_group),
-        via_setlist,
-    )
+    return {
+        "owner": Arrangement.owner_id == user.id,
+        "library": Arrangement.owner_id.in_(_sharers_of(user)),
+        "group": Arrangement.id.in_(via_group),
+        "direct": Arrangement.id.in_(direct_shares_of(user)),
+        "setlist": via_setlist,
+    }
+
+
+def visible_arrangements(user: User) -> ColumnElement[bool]:
+    """WHERE clause on `Arrangement` for the pieces `user` can see.
+
+    Correlated on `arrangements`, so it works in any query that has the
+    table in its FROM (the library list, facets, joins from Part)."""
+    if user.role == UserRole.ADMIN:
+        return true()
+    return or_(*arrangement_paths(user).values())
 
 
 def in_library(
@@ -164,6 +190,7 @@ def in_library(
             Arrangement.owner_id == user.id,
             Arrangement.owner_id.in_(partners),
             Arrangement.id.in_(via_group),
+            Arrangement.id.in_(direct_shares_of(user)),
         )
         if shared_by is not None:
             listed = and_(listed, Arrangement.owner_id == shared_by)
@@ -190,6 +217,9 @@ def contributable_setlists(user: User) -> Select:
 
 __all__ = [
     "adder_has_setlist",
+    "arrangement_paths",
+    "direct_shares_of",
+    "setlist_paths",
     "can_manage",
     "contributable_setlists",
     "in_library",

@@ -98,6 +98,61 @@ class ArrangementShare(Base):
     __table_args__ = (Index("ix_arrangement_shares_group_id", "group_id"),)
 
 
+class ArrangementUserShare(Base):
+    """One piece shared with one person (openclef#84). View only, like a
+    group share: anyone who can open a piece may also fix its details."""
+
+    __tablename__ = "arrangement_user_shares"
+
+    arrangement_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(), ForeignKey("arrangements.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+
+    __table_args__ = (Index("ix_arrangement_user_shares_user_id", "user_id"),)
+
+
+class ShareRequest(Base):
+    """Someone who can see a piece or setlist asks its owner to share it
+    with another person (openclef#84). Pending only: approving or declining
+    deletes the row. At most one per item and person asked for."""
+
+    __tablename__ = "share_requests"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(), primary_key=True, default=uuid.uuid4)
+    arrangement_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(), ForeignKey("arrangements.id", ondelete="CASCADE"), nullable=True
+    )
+    setlist_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(), ForeignKey("setlists.id", ondelete="CASCADE"), nullable=True
+    )
+    requester_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    target_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=utcnow_aware(), nullable=False
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "(arrangement_id IS NULL) <> (setlist_id IS NULL)", name="ck_share_requests_one_item"
+        ),
+        Index(
+            "ux_share_requests_arrangement", "arrangement_id", "target_id",
+            unique=True, postgresql_where=text("arrangement_id IS NOT NULL"),
+        ),
+        Index(
+            "ux_share_requests_setlist", "setlist_id", "target_id",
+            unique=True, postgresql_where=text("setlist_id IS NOT NULL"),
+        ),
+    )
+
+
 class SetlistShare(Base):
     __tablename__ = "setlist_shares"
 
@@ -132,4 +187,12 @@ class SetlistShare(Base):
     )
 
 
-__all__ = ["ArrangementShare", "Group", "GroupMember", "Partnership", "SetlistShare"]
+__all__ = [
+    "ArrangementShare",
+    "ArrangementUserShare",
+    "Group",
+    "GroupMember",
+    "Partnership",
+    "SetlistShare",
+    "ShareRequest",
+]
