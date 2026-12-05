@@ -72,7 +72,7 @@ def test_upgrade_then_downgrade_is_clean(fresh_database_url):
 
     eng = create_engine(sync_url)
     with eng.connect() as conn:
-        # 16 tables expected (excluding alembic_version)
+        # 17 tables expected (excluding alembic_version)
         rows = conn.execute(
             text(
                 "SELECT tablename FROM pg_tables "
@@ -89,6 +89,7 @@ def test_upgrade_then_downgrade_is_clean(fresh_database_url):
             "group_members",
             "groups",
             "notifications",
+            "part_flows",
             "parts",
             "setlist_items",
             "setlist_shares",
