@@ -124,11 +124,12 @@ CASES = [
     ("setlist_shared_with_user", _setlist_viewer, True, True, UserRole.USER),
     ("setlist_shared_with_group", _setlist_group_member, True, True, UserRole.USER),
     ("stranger", _stranger, False, False, UserRole.USER),
-    ("admin", _stranger, True, True, UserRole.ADMIN),
+    # An admin is a stranger like any other: admin is for managing accounts.
+    ("admin", _stranger, False, False, UserRole.ADMIN),
 ]
 IDS = [case[0] for case in CASES]
 # What the library page lists is narrower than what opens (openclef#62):
-# pieces reached through a setlist, and the admin override, aren't listed.
+# pieces reached through a setlist aren't listed.
 LISTED = {"owner", "partner", "group_member"}
 
 
@@ -193,9 +194,9 @@ async def test_writes_follow_the_access_rule(app_kit, name, relate, sees_piece, 
     world = await _world(kit)
     viewer = await _viewer(kit, world, name, relate, role)
     client = kit.client
-    manages = viewer.id == world.owner.id or role == UserRole.ADMIN
+    manages = viewer.id == world.owner.id
 
-    # Editing is for the owner or an admin: sharing gives view access only.
+    # Editing is for the owner alone: sharing gives view access only.
     # Others get 403 if they can see the piece, 404 if they can't.
     edit = await client.patch(f"/api/v1/arrangements/{world.piece}", json={"notes": f"edited by {name}"})
     assert edit.status_code == (200 if manages else 403 if sees_piece else 404), edit.text
@@ -213,12 +214,12 @@ async def test_writes_follow_the_access_rule(app_kit, name, relate, sees_piece, 
     if not sees_piece:
         assert append.json()["detail"] == "arrangement_not_found"
 
-    # Changing the owner's setlist: owner or admin; others get 403 if they
+    # Changing the owner's setlist: owner only; others get 403 if they
     # can see it, 404 if they can't.
     rename = await client.patch(f"/api/v1/setlists/{world.setlist}", json={"name": "Renamed"})
     assert rename.status_code == (200 if manages else 403 if sees_setlist else 404), rename.text
 
-    # Deleting is for the owner or an admin, even with the piece on a
+    # Deleting is for the owner only, even with the piece on a
     # setlist: its entry stays there, marked deleted (openclef#64).
     delete_part = await client.delete(f"/api/v1/arrangements/{world.piece}/parts/{world.part}")
     assert delete_part.status_code == (204 if manages else 403 if sees_piece else 404), delete_part.text

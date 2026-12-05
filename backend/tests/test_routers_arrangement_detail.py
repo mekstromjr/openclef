@@ -129,7 +129,7 @@ async def test_delete_by_creator_removes_rows_and_files(app_kit):
         assert await s.get(Part, uuid.UUID(part["id"])) is None
 
 
-async def test_delete_by_a_partner_is_forbidden_but_admin_may(app_kit):
+async def test_only_the_owner_deletes(app_kit):
     owner = await _user(app_kit, "uploader")
     await _login(app_kit, "uploader")
     arrangement_id = (await _upload(app_kit))["arrangement"]["id"]
@@ -137,8 +137,11 @@ async def test_delete_by_a_partner_is_forbidden_but_admin_may(app_kit):
     await share_library(app_kit, owner.id, relative.id)
     await _login(app_kit, "relative")
     assert (await app_kit.client.delete(f"/api/v1/arrangements/{arrangement_id}")).status_code == 403
+    # An admin is no exception: to them the piece doesn't exist.
     await _user(app_kit, "boss", UserRole.ADMIN)
     await _login(app_kit, "boss")
+    assert (await app_kit.client.delete(f"/api/v1/arrangements/{arrangement_id}")).status_code == 404
+    await _login(app_kit, "uploader")
     assert (await app_kit.client.delete(f"/api/v1/arrangements/{arrangement_id}")).status_code == 204
 
 

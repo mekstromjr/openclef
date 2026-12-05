@@ -2,8 +2,7 @@
 
 A layer is one user's strokes on one page, private or general:
 
-- **Private** layers are seen only by their author. Admins included: the
-  admin override in the access rule opens pieces, never someone's notes.
+- **Private** layers are seen only by their author, admins included.
 - **General** layers are seen by everyone who can open the part, for as
   long as their author can open it too. An author who loses the piece
   (unshared, or off the setlist that gave it to them) stops passing their

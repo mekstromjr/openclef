@@ -258,13 +258,13 @@
       <label for="share-find" class="text-clef-stone-300">
         {isOwner ? 'Add people or groups' : `Ask ${ownerName} to share it with someone`}
       </label>
-      <div class="flex gap-2">
+      <div class="flex flex-wrap gap-2">
         <input
           id="share-find"
           bind:value={query}
           placeholder={isOwner ? 'Name of a person or group' : 'Name of a person'}
           autocomplete="off"
-          class="oc-field mt-0 flex-1"
+          class="oc-field mt-0 min-w-0 flex-1 basis-48"
           data-testid="share-find"
         />
         {#if isOwner && kind === 'setlist'}
@@ -368,8 +368,8 @@
             {/each}
           {:else}
             {#each setlistShares as share (share.id)}
-              <li class="flex items-center justify-between gap-2 py-2">
-                <span>{share.user ? share.user.username : share.group?.name} {#if share.group}<span class="text-clef-stone-300/70">(group)</span>{/if}</span>
+              <li class="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span class="min-w-0 break-words">{share.user ? share.user.username : share.group?.name} {#if share.group}<span class="text-clef-stone-300/70">(group)</span>{/if}</span>
                 <span class="flex items-center gap-1">
                   <select
                     value={share.permission}

@@ -366,7 +366,7 @@ async def add_part(
     instrument: Annotated[str | None, Form()] = None,
 ) -> PartRead:
     """Add another Part (e.g. the cello part) to an existing Arrangement.
-    The piece's owner (or an admin) only: sharing gives view access."""
+    The piece's owner only: sharing gives view access."""
     arrangement = await _load_arrangement(db, arrangement_id, user)
     if not can_manage(arrangement.owner_id, user):
         raise HTTPException(status_code=403, detail="not_arrangement_owner")
@@ -406,8 +406,8 @@ async def delete_part(
     db: DbSession,
     storage: StorageDep,
 ) -> Response:
-    """Remove a Part and its files. Deleting is for the piece's owner or an
-    admin, whoever uploaded the part (openclef#60: others edit, never delete).
+    """Remove a Part and its files. Deleting is for the piece's owner,
+    whoever uploaded the part (openclef#60).
     The row goes first; a failed blob delete only leaves an orphan."""
     arrangement = await _load_arrangement(db, arrangement_id, user)
     part = (
@@ -476,7 +476,7 @@ async def _detail(db: AsyncSession, arrangement: Arrangement, user: User) -> Arr
     owner_username = (
         await db.execute(select(User.username).where(User.id == arrangement.owner_id))
     ).scalar_one_or_none()
-    # Owner only, not can_manage: an admin outside a group mustn't learn it exists.
+    # Owner only: anyone else outside a group mustn't learn it exists.
     groups: list[GroupRef] = []
     if arrangement.owner_id == user.id:
         groups = [
@@ -526,7 +526,7 @@ async def get_arrangement(
 async def update_arrangement(
     arrangement_id: uuid.UUID, payload: ArrangementUpdate, user: CurrentUser, db: DbSession
 ) -> ArrangementDetail:
-    """Edit metadata and tags. The piece's owner (or an admin) only: whoever
+    """Edit metadata and tags. The piece's owner only: whoever
     it's shared with can view it, not change it. Edited fields are marked as
     user-set so later enrichment never overwrites them."""
     arrangement = await _load_arrangement(db, arrangement_id, user)
@@ -668,7 +668,7 @@ async def delete_arrangement(
     arrangement_id: uuid.UUID, user: CurrentUser, db: DbSession, storage: StorageDep
 ) -> Response:
     """Delete a piece, all its parts and their files. Allowed for its owner
-    or an admin. Rows go first; a failed blob delete only orphans.
+    only. Rows go first; a failed blob delete only orphans.
 
     Setlist entries for the piece stay, marked deleted with the title it had
     (openclef#64)."""

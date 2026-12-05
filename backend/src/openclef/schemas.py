@@ -783,10 +783,10 @@ class NotificationsRead(BaseModel):
 
 class AccessReason(BaseModel):
     """One way the viewer reaches an item: `library` (the owner shares their
-    whole library), `group` (named), `direct`, `setlist` (named, pieces only),
-    or `admin`. `permission` for setlist shares."""
+    whole library), `group` (named), `direct`, or `setlist` (named, pieces
+    only). `permission` for setlist shares."""
 
-    kind: Literal["owner", "library", "group", "direct", "setlist", "admin"]
+    kind: Literal["owner", "library", "group", "direct", "setlist"]
     id: uuid.UUID | None = None
     name: str | None = None
     permission: SharePermission | None = None

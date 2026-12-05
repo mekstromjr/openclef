@@ -5,7 +5,7 @@ description: Share your whole library with someone or chosen pieces with a group
 
 # Sharing
 
-Your library is private until you share it. There are two ways:
+Your library is private until you share it, from everyone, admins included: an admin manages accounts in Settings, and sees only the music that is theirs or shared with them. There are two ways to share:
 
 - **Share your library** with a person, like a photo app's partner sharing: they see all of your music.
 - **Share one piece or setlist** with people or groups, from the **Share** button at the top of its page.
@@ -22,7 +22,7 @@ If it's yours, **Share** opens a list of who has access:
 
 The button reads **Shared** (with a count for pieces) once it's shared with someone. People you share your whole library with already see everything, so they aren't listed.
 
-If it isn't yours, **Share** shows who owns it and how it reached you: their whole library, a group you're in, shared with you directly, or a setlist you can open. It never shows who else has it. To ask the owner to share it with someone else, type their name and pick them: the owner gets a notification, and you get one when they answer. Shared pieces are view-only: only the owner (or an admin) edits a piece's details, tags and parts. You can still write your own notes on it and put it on your setlists.
+If it isn't yours, **Share** shows who owns it and how it reached you: their whole library, a group you're in, shared with you directly, or a setlist you can open. It never shows who else has it. To ask the owner to share it with someone else, type their name and pick them: the owner gets a notification, and you get one when they answer. Shared pieces are view-only: only the owner edits a piece's details, tags and parts. You can still write your own notes on it and put it on your setlists.
 
 ## Sharing your library
 
@@ -70,7 +70,7 @@ Under **Shared with me** in Settings:
 
 ## Deleting a shared piece
 
-Only the person who owns a piece, or an admin, can delete it, even while it is on setlists. The confirmation says how many setlists hold it, including ones you can't see, such as a partner's setlist.
+Only the person who owns a piece can delete it, even while it is on setlists. The confirmation says how many setlists hold it, including ones you can't see, such as a partner's setlist.
 
 Each of those setlists keeps an entry that says "*Title* was deleted by *name*". The title is shown only to people who saw the piece: the setlist's owner, whoever added the piece, and the setlist's audience if the piece had reached them. Everyone else sees only that a piece isn't shared with them.
 

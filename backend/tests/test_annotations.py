@@ -174,8 +174,8 @@ async def test_who_sees_whose_notes(app_kit, alice_part):
     assert (await _save(app_kit, alice_part)).status_code == 404
 
     await _login(app_kit, "dana")
-    # The admin opens every piece, but nobody's private notes.
-    assert set(await _layers(app_kit, alice_part)) == {("alice", 1, "general"), ("bob", 1, "general")}
+    # Being an admin opens nothing: Dana is a stranger here.
+    assert (await app_kit.client.get(f"/api/v1/parts/{alice_part}/annotations")).status_code == 404
 
     await _login(app_kit, "alice")
     assert set(await _layers(app_kit, alice_part)) == {
@@ -273,7 +273,7 @@ async def test_export_draws_the_chosen_layers(app_kit, alice_part):
 
 
 async def test_export_follows_who_can_open_the_piece(app_kit, alice_part):
-    """A stranger can't export; the admin gets general notes only; a
+    """A stranger can't export, an admin no more than anyone; a
     general layer whose author lost the piece is left out."""
     r = await app_kit.client.post("/api/v1/setlists", json={"name": "Recital"})
     setlist = r.json()["id"]
@@ -290,7 +290,9 @@ async def test_export_follows_who_can_open_the_piece(app_kit, alice_part):
     await _login(app_kit, "carol")
     assert (await _export(app_kit, alice_part, others=True)).status_code == 404
     await _login(app_kit, "dana")
-    assert _colours((await _export(app_kit, alice_part, others=True)).content) == ["green"]
+    assert (await _export(app_kit, alice_part, others=True)).status_code == 404
+    await _login(app_kit, "bob")
+    assert _colours((await _export(app_kit, alice_part, mine_general=True)).content) == ["green"]
 
     async with app_kit.sessionmaker() as s:
         await s.execute(delete(SetlistShare).where(SetlistShare.user_id == bob.id))

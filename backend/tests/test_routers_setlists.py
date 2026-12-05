@@ -139,7 +139,7 @@ async def test_rejects_unknown_piece_and_foreign_part(app_kit):
     assert (await app_kit.client.get(f"{BASE}/{setlist['id']}")).json()["items"] == []
 
 
-async def test_partners_can_read_but_only_owner_or_admin_can_change(app_kit):
+async def test_partners_can_read_but_only_the_owner_can_change(app_kit):
     owner = await _user(app_kit, "owner")
     await _login(app_kit, "owner")
     piece, _ = await _piece(app_kit, "Piece")
@@ -156,13 +156,15 @@ async def test_partners_can_read_but_only_owner_or_admin_can_change(app_kit):
     assert (await app_kit.client.post(f"{BASE}/{sid}/items", json={"arrangement_id": piece})).status_code == 403
     assert (await app_kit.client.delete(f"{BASE}/{sid}")).status_code == 403
 
+    # An admin who isn't shared with doesn't see it at all.
     await _user(app_kit, "boss", role=UserRole.ADMIN)
     await _login(app_kit, "boss")
-    assert (await app_kit.client.get(f"{BASE}/{sid}")).json()["can_edit"] is True
-    r = await app_kit.client.patch(f"{BASE}/{sid}", json={"name": "Renamed by admin"})
-    assert r.status_code == 200 and r.json()["name"] == "Renamed by admin"
-    assert (await app_kit.client.delete(f"{BASE}/{sid}")).status_code == 204
     assert (await app_kit.client.get(f"{BASE}/{sid}")).status_code == 404
+    assert (await app_kit.client.patch(f"{BASE}/{sid}", json={"name": "Renamed by admin"})).status_code == 404
+    assert (await app_kit.client.delete(f"{BASE}/{sid}")).status_code == 404
+
+    await _login(app_kit, "owner")
+    assert (await app_kit.client.delete(f"{BASE}/{sid}")).status_code == 204
 
 
 async def test_stale_version_is_rejected(app_kit):

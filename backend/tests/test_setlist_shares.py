@@ -98,10 +98,10 @@ async def test_only_the_owner_shares(app_kit):
     assert (r.status_code, r.json()["detail"]) == (403, "not_setlist_owner")
     r = await _share(app_kit, setlist, user=carol, permission="contribute")
     assert r.status_code == 403
-    # No admin override.
+    # No admin override: to an admin it doesn't exist.
     await _user(app_kit, "admin", role=UserRole.ADMIN)
     await _login(app_kit, "admin")
-    assert (await app_kit.client.get(f"{BASE}/{setlist}/shares")).status_code == 403
+    assert (await app_kit.client.get(f"{BASE}/{setlist}/shares")).status_code == 404
     # To someone who can't see the setlist, it doesn't exist.
     await _user(app_kit, "dave")
     await _login(app_kit, "dave")

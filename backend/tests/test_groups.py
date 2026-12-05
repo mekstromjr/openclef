@@ -162,14 +162,12 @@ async def test_who_may_share(app_kit):
     r = await app_kit.client.put(f"/api/v1/arrangements/{alices}/shares", json={"group_ids": []})
     assert (r.status_code, r.json()["detail"]) == (403, "not_arrangement_owner")
 
-    # No admin override: an admin can't hand out someone's piece, nor see
-    # the groups it's in.
+    # No admin override: to an admin outside the group, the pieces don't exist.
     await _user(app_kit, "admin", role=UserRole.ADMIN)
     await _login(app_kit, "admin")
     r = await app_kit.client.put(f"/api/v1/arrangements/{carols}/shares", json={"group_ids": []})
-    assert (r.status_code, r.json()["detail"]) == (403, "not_arrangement_owner")
-    r = await app_kit.client.get(f"/api/v1/arrangements/{alices}")
-    assert r.json()["groups"] == [] and "Choir" not in r.text
+    assert r.status_code == 404
+    assert (await app_kit.client.get(f"/api/v1/arrangements/{alices}")).status_code == 404
 
 
 @pytest.mark.asyncio

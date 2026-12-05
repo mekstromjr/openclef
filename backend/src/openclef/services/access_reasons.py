@@ -14,7 +14,6 @@ import uuid
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from openclef.models.enums import UserRole
 from openclef.models.library import Arrangement
 from openclef.models.setlist import Setlist, SetlistItem
 from openclef.models.sharing import ArrangementShare, Group, GroupMember, SetlistShare
@@ -28,13 +27,6 @@ async def _which(db: AsyncSession, table, item_id: uuid.UUID, paths: dict) -> li
         await db.execute(select(*[path.label(name) for name, path in paths.items()]).where(table.id == item_id))
     ).one_or_none()
     return [name for name in paths if row is not None and getattr(row, name)]
-
-
-def _admin_only(reasons: list[AccessReason], user: User) -> list[AccessReason]:
-    """An admin reaching an item no other way sees it as an admin."""
-    if not reasons and user.role == UserRole.ADMIN:
-        return [AccessReason(kind="admin")]
-    return reasons
 
 
 async def _my_groups(db: AsyncSession, user: User):
@@ -75,7 +67,7 @@ async def piece_access(db: AsyncSession, piece: Arrangement, user: User) -> Acce
                 .order_by(Setlist.name, Setlist.id)
             )
             reasons += [AccessReason(kind="setlist", id=sid, name=sname) for sid, sname in rows.all()]
-    return AccessInfo(owner=Person(id=owner.id, username=owner.username), reasons=_admin_only(reasons, user))
+    return AccessInfo(owner=Person(id=owner.id, username=owner.username), reasons=reasons)
 
 
 async def setlist_access(db: AsyncSession, setlist: Setlist, user: User) -> AccessInfo:
@@ -108,4 +100,4 @@ async def setlist_access(db: AsyncSession, setlist: Setlist, user: User) -> Acce
             reasons += [
                 AccessReason(kind="group", id=gid, name=gname, permission=perm) for gid, gname, perm in rows.all()
             ]
-    return AccessInfo(owner=Person(id=owner.id, username=owner.username), reasons=_admin_only(reasons, user))
+    return AccessInfo(owner=Person(id=owner.id, username=owner.username), reasons=reasons)
