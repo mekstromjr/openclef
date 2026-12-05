@@ -20,10 +20,11 @@ Open the setlist and choose **Share** at the top. Pick a person, or a group you'
 
 Anyone who can see the setlist can ask you to share it with someone else; the request shows in your **Share** dialog. See [Sharing](/docs/guides/sharing#the-share-button).
 
-A shared setlist works like a shared folder: **everyone who sees it gets the pieces on it that whoever added them owns**, and nothing else. A piece someone shared with you doesn't pass on to your setlist's audience. So, on a shared setlist:
+A shared setlist works like a shared folder: **everyone who sees it gets the pieces on it that whoever added them owns**. A piece someone shared with you doesn't pass on to your setlist's audience by itself. So, on a shared setlist:
 
-- everyone, the owner included, can add only pieces they own; **Add pieces** shows only your own music;
-- if the setlist already holds pieces you don't own, sharing it first lists them and asks you to choose **Share anyway**. Its audience sees those entries as "a piece that isn't shared with you".
+- you can add any piece you can open, yours or not. When it isn't yours, the add dialog says that people the setlist is shared with won't have access to it until its owner shares it with them;
+- if the setlist already holds pieces you don't own, sharing it first lists them and asks you to choose **Share anyway**;
+- anyone who sees "a piece that isn't shared with you" on the setlist can choose **Request access**. The piece's owner gets a notification and approves or declines in its **Share** dialog. The request doesn't tell you whose piece it is.
 
 If someone who could add pieces loses the setlist (you stop sharing with them, or they leave the group you shared it through), the pieces they added stop reaching anyone else. You see those entries as "*Title* is no longer shared with you by *name*" and can remove them.
 

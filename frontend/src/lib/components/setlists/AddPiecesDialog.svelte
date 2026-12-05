@@ -2,22 +2,25 @@
   /**
    * Pick pieces from the library to append to a setlist. Uses the library
    * search endpoint, so results narrow as you type. Selection order is the
-   * order the pieces are added in. On a shared setlist (`mine`) only your
-   * own pieces are offered: nothing else would reach its audience.
+   * order the pieces are added in. On a shared setlist (`shared`) any piece
+   * can go on, but one you don't own reaches only people who can already
+   * open it: the dialog says so when such a piece is picked.
    */
   import { api, type ArrangementList, type ArrangementSummary } from '$lib/api';
+  import { authState } from '$lib/stores/auth.svelte';
 
   let {
     open = $bindable(false),
-    mine = false,
+    shared = false,
     onAdd
-  }: { open?: boolean; mine?: boolean; onAdd: (pieces: ArrangementSummary[]) => void } = $props();
+  }: { open?: boolean; shared?: boolean; onAdd: (pieces: ArrangementSummary[]) => void } = $props();
 
   let dialog: HTMLDialogElement;
   let query = $state('');
   let results = $state<ArrangementSummary[]>([]);
   let total = $state(0);
   let picked = $state<ArrangementSummary[]>([]);
+  const othersPicked = $derived(picked.filter((p) => p.owner_id !== authState.user?.id));
   let error = $state<string | null>(null);
   let searchToken = 0;
 
@@ -35,7 +38,6 @@
       // Best matches first while searching; alphabetical when browsing.
       const params = new URLSearchParams({ page_size: '20', sort: q ? 'relevance' : 'title' });
       if (q) params.set('q', q);
-      if (mine) params.set('scope', 'mine');
       try {
         const list = await api.get<ArrangementList>(`/api/v1/arrangements?${params}`);
         if (token !== searchToken) return;
@@ -76,8 +78,12 @@
 >
   <form onsubmit={add} class="p-6 space-y-4 text-sm">
     <h2 class="text-xl font-serif font-semibold">Add pieces</h2>
-    {#if mine}
-      <p class="text-xs text-clef-stone-300/80">This setlist is shared, so only your own music can go on it.</p>
+    {#if shared && othersPicked.length}
+      <p class="rounded border border-clef-gold/50 p-2 text-xs text-clef-stone-100" role="status" data-testid="not-yours-note">
+        {othersPicked.length === 1 ? `“${othersPicked[0].title}” isn't yours` : `${othersPicked.length} of these aren't yours`}.
+        People this setlist is shared with won't have access to {othersPicked.length === 1 ? 'it' : 'them'} until
+        {othersPicked.length === 1 ? 'its owner shares it' : 'their owners share them'} with them. They can ask for access from the setlist.
+      </p>
     {/if}
     <label class="block">
       <span class="sr-only">Search the library</span>
@@ -102,7 +108,7 @@
             </label>
           </li>
         {:else}
-          <li class="px-3 py-6 text-center text-clef-stone-300/70">{query.trim() ? 'No matches.' : mine ? "You haven't added any music yet." : 'The library is empty.'}</li>
+          <li class="px-3 py-6 text-center text-clef-stone-300/70">{query.trim() ? 'No matches.' : 'The library is empty.'}</li>
         {/each}
       </ul>
       {#if total > results.length}

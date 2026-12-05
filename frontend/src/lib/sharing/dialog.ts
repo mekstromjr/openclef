@@ -60,5 +60,8 @@ export function heldBackText(check: SetlistShareCheck): string | null {
   const hidden = check.hidden_count
     ? [`${check.hidden_count} ${check.hidden_count === 1 ? "piece that isn't" : "pieces that aren't"} shared with you`]
     : [];
-  return `These won't be shared, because you don't own them: ${[...named, ...hidden].join(', ')}.`;
+  return (
+    `These aren't yours: ${[...named, ...hidden].join(', ')}. Whoever you share with won't have access to them ` +
+    `until their owner shares them with them. They can ask for access from the setlist.`
+  );
 }

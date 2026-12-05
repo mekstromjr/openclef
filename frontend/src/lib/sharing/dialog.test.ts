@@ -44,7 +44,8 @@ describe('heldBackText', () => {
   it('lists what won\'t be shared, or nothing', () => {
     expect(heldBackText({ held_back: [], hidden_count: 0 })).toBeNull();
     expect(heldBackText({ held_back: [{ arrangement_id: 'a', title: 'Ave' }], hidden_count: 2 })).toBe(
-      "These won't be shared, because you don't own them: Ave, 2 pieces that aren't shared with you."
+      "These aren't yours: Ave, 2 pieces that aren't shared with you. Whoever you share with won't have access " +
+        'to them until their owner shares them with them. They can ask for access from the setlist.'
     );
   });
 });

@@ -300,7 +300,7 @@
 
     {#if pending}
       <div class="space-y-2 rounded border border-clef-gold/50 p-3" role="alert">
-        <p>{pending.text} Whoever you share with sees them as “not shared with you”.</p>
+        <p>{pending.text}</p>
         <div class="flex gap-2">
           <button
             type="button"
@@ -324,7 +324,13 @@
           <ul class="space-y-2">
             {#each requests as request (request.id)}
               <li class="flex flex-wrap items-center justify-between gap-2 rounded bg-clef-graphite-700/60 px-3 py-2">
-                <span><strong>{request.requester.username}</strong> asks you to share it with <strong>{request.target.username}</strong></span>
+                <span>
+                  {#if request.requester.id === request.target.id}
+                    <strong>{request.requester.username}</strong> asks for access
+                  {:else}
+                    <strong>{request.requester.username}</strong> asks you to share it with <strong>{request.target.username}</strong>
+                  {/if}
+                </span>
                 <span class="flex items-center gap-1">
                   {#if kind === 'setlist'}
                     <select
