@@ -7,6 +7,7 @@
   import OpenClefWordmark from '$lib/components/OpenClefWordmark.svelte';
   import { authState, bootstrap } from '$lib/stores/auth.svelte';
   import { reconnected, refreshWaiting, saveAllWaiting } from '$lib/annotations/waiting.svelte';
+  import { loadTheme } from '$lib/viewer/score-theme.svelte';
 
   let { children } = $props();
 
@@ -59,7 +60,13 @@
   }
 </script>
 
-<svelte:window ononline={reconnected} />
+<svelte:window
+  ononline={() => {
+    reconnected();
+    // A theme chosen offline reaches the account (openclef#41).
+    if (authState.user) void loadTheme();
+  }}
+/>
 <svelte:document onvisibilitychange={() => document.visibilityState === 'visible' && reconnected()} />
 
 <div class="min-h-screen flex flex-col">

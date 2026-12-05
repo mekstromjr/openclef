@@ -1,5 +1,7 @@
 <script lang="ts">
   /** Tools while drawing on a score (openclef#59). */
+  import { darkColor } from '$lib/viewer/dark-page';
+  import { currentLook } from '$lib/viewer/score-theme.svelte';
   import type { Annotator, DrawTool } from '$lib/annotations/annotator.svelte';
   import { COLORS, HIGHLIGHTER_COLORS, PEN_COLORS, type Color } from '$lib/annotations/strokes';
 
@@ -47,7 +49,7 @@
           aria-pressed={annotator.color === color}
           onclick={() => pick(color)}
           class="h-6 w-6 rounded-full border-2 {annotator.color === color ? 'border-clef-ivory' : 'border-transparent'}"
-          style="background: {COLORS[color]}"
+          style="background: {currentLook() === 'dark' ? darkColor(COLORS[color]) : COLORS[color]}"
         ></button>
       {/each}
     </span>

@@ -21,6 +21,11 @@
    * lines of music where there is one (openclef#70, $lib/viewer/split-line):
    * each page is scanned for empty rows once, when it renders.
    *
+   * Dark scores (openclef#41, $lib/viewer/dark-page): each page is turned
+   * over once, as it renders, after the scan for gaps (which reads ink as
+   * dark). A device too slow for that gets a CSS filter over the page and
+   * its notes instead, for the rest of the session.
+   *
    * With a `partId`, the part's pencil markings are drawn over the page,
    * and Annotate in the menu draws them (openclef#59; $lib/annotations).
    * In Pencil mode (openclef#68) a stylus draws at any time and fingers
@@ -42,6 +47,8 @@
   import { PageGestures, gestureKind, penDraws, undoPage } from '$lib/viewer/pencil';
   import { pencil } from '$lib/viewer/pencil.svelte';
   import { HALF, SCAN, MIN_GAP_POINTS, gapsFromRows, inkByRow, chooseSplit, type Gap, type Split } from '$lib/viewer/split-line';
+  import { darkenPixels } from '$lib/viewer/dark-page';
+  import { currentLook, recordDarkening } from '$lib/viewer/score-theme.svelte';
   import { Annotator } from '$lib/annotations/annotator.svelte';
   import type { PageSize } from '$lib/annotations/strokes';
   import AnnotationOverlay from './AnnotationOverlay.svelte';
@@ -108,6 +115,25 @@
     };
   });
   let jumpTo = $state('');
+
+  // Dark scores: darkened pixel by pixel, or by the filter once this
+  // device has proved too slow for that.
+  const look = $derived(currentLook());
+  $effect(() => {
+    void look;
+    untrack(() => status === 'ready' && void show(page, split));
+  });
+
+  /** Turn a rendered page dark, timing it against the budget. */
+  function darken(rendered: HTMLCanvasElement) {
+    const started = performance.now();
+    const context = rendered.getContext('2d');
+    if (!context) return;
+    const image = context.getImageData(0, 0, rendered.width, rendered.height);
+    darkenPixels(image.data);
+    context.putImageData(image, 0, 0);
+    recordDarkening(performance.now() - started);
+  }
 
   // Pencil markings (openclef#59). One annotator for the viewer's life, so
   // a setlist moving between pieces saves the last one's notes first.
@@ -228,6 +254,7 @@
       // can finish after the next piece has opened. Remember which document
       // this page belongs to, and never cache it under another one.
       const source = doc;
+      const drawnAs = look;
       const pdfPage = await source.getPage(number);
       const base = pdfPage.getViewport({ scale: 1 });
       const { scale } = targetSize(base.width, base.height);
@@ -237,8 +264,12 @@
       offscreen.height = Math.floor(viewport.height);
       await pdfPage.render({ canvas: offscreen, viewport }).promise;
       if (doc !== source) return offscreen;
-      // Here, off the turn: a turn only reads the result.
+      // Here, off the turn: a turn only reads the result. Gaps first: the
+      // scan reads dark pixels as ink.
       scanGaps(offscreen, base.height);
+      if (drawnAs === 'dark') darken(offscreen);
+      // Switched theme meanwhile: the page shown is drawn again.
+      if (look !== drawnAs) return offscreen;
       shapes.set(number, { width: base.width, height: base.height });
       cache.set(number, offscreen);
       // Keep only pages near the current one.
@@ -273,7 +304,7 @@
     if (target !== page) void annotator.flush();
     page = target;
     split = splitting;
-    const key = `${container.clientWidth}x${container.clientHeight}`;
+    const key = `${container.clientWidth}x${container.clientHeight}:${look}`;
     if (key !== cacheKey) {
       cache.clear();
       cacheKey = key;
@@ -305,7 +336,7 @@
       const topRows = Math.round(rendered.height * splitAt.top);
       const fromRows = Math.round(rendered.height * splitAt.from);
       if (context && fromRows > topRows) {
-        context.fillStyle = '#fff';
+        context.fillStyle = look === 'dark' ? '#000' : '#fff';
         context.fillRect(0, topRows, rendered.width, fromRows - topRows);
       }
       context?.drawImage(above, 0, 0, above.width, Math.round(above.height * splitAt.top), 0, 0, rendered.width, topRows);
@@ -476,19 +507,25 @@
     class="absolute inset-0 flex items-center justify-center overflow-hidden cursor-pointer"
     style="touch-action: {fingersOwnPage ? 'none' : 'pan-y'}"
   >
-    <div class="relative shadow-lg {status === 'ready' ? '' : 'invisible'}">
-      <canvas bind:this={canvas} class="block bg-white"></canvas>
+    <!-- The filter covers the page and its notes alike. -->
+    <div
+      class="relative shadow-lg {status === 'ready' ? '' : 'invisible'}"
+      style={look === 'filter' ? 'filter: invert(1) hue-rotate(180deg)' : undefined}
+      data-look={look}
+      data-testid="score-page"
+    >
+      <canvas bind:this={canvas} class="block {look === 'dark' ? 'bg-black' : 'bg-white'}"></canvas>
       {#if partId && pageSize && status === 'ready'}
         {#if split}
           <!-- Each half carries its own page's notes. -->
           <div class="pointer-events-none absolute inset-0" style="clip-path: inset(0 0 {(1 - splitAt.top) * 100}% 0)">
-            <AnnotationOverlay {annotator} page={page + 1} size={pageSize} />
+            <AnnotationOverlay {annotator} page={page + 1} size={pageSize} dark={look === 'dark'} />
           </div>
           <div class="pointer-events-none absolute inset-0" style="clip-path: inset({splitAt.from * 100}% 0 0 0)">
-            <AnnotationOverlay {annotator} {page} size={pageSize} />
+            <AnnotationOverlay {annotator} {page} size={pageSize} dark={look === 'dark'} />
           </div>
         {:else}
-          <AnnotationOverlay {annotator} {page} size={pageSize} />
+          <AnnotationOverlay {annotator} {page} size={pageSize} dark={look === 'dark'} />
         {/if}
       {/if}
       {#if split && status === 'ready'}
@@ -510,6 +547,15 @@
     <div class="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-xs tabular-nums text-clef-stone-100">
       {split ? `${page}–${page + 1}` : page} / {pageCount}
     </div>
+    {#if look === 'filter'}
+      <div
+        class="pointer-events-none absolute bottom-3 left-3 rounded-full bg-black/60 px-3 py-1 text-xs text-clef-stone-300"
+        title="This device was slow to darken pages, so a simpler filter is used: colours may shift a little."
+        data-testid="dark-filter-badge"
+      >
+        Quick dark
+      </div>
+    {/if}
     {#if endLabel && page === pageCount && !split}
       <div class="pointer-events-none absolute bottom-3 right-3 max-w-[45%] truncate rounded-full bg-clef-claret/90 px-3 py-1 text-xs text-clef-ivory">
         {endLabel} →
