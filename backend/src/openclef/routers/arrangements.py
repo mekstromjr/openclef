@@ -48,6 +48,7 @@ from openclef.services.access import can_manage, in_library, visible_arrangement
 from openclef.services.library_search import LibraryFilters, facet_queries, order_by
 from openclef.services.pdf_meta import InvalidPdfError
 from openclef.services.setlist_entries import mark_entries_deleted
+from openclef.services.tags import set_tags, tag_suggestions
 from openclef.services.uploads import (
     CheckedUpload,
     NotPdfError,
@@ -139,7 +140,7 @@ async def list_arrangements(
     key: KeySignature | None = None,
     period: Period | None = None,
     difficulty: Annotated[int | None, Query(ge=1, le=5)] = None,
-    tag: str | None = None,
+    tag: Annotated[list[str], Query()] = [],  # noqa: B006
     scope: Literal["all", "mine"] = "all",
     shared_by: uuid.UUID | None = None,
     group: uuid.UUID | None = None,
@@ -208,6 +209,20 @@ async def list_arrangements(
     return ArrangementList(items=items, total=total, page=page, page_size=page_size, facets=facets)
 
 
+@router.get("/tags", response_model=list[FacetCount])
+async def list_tags(
+    user: CurrentUser,
+    db: DbSession,
+    q: Annotated[str | None, Query(max_length=64)] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> list[FacetCount]:
+    """Tag names for typing suggestions, with how many pieces use each.
+    Counted over every piece the caller can open, so a tag used only on
+    pieces they can't see never appears."""
+    rows = (await db.execute(tag_suggestions(visible_arrangements(user), q, limit))).all()
+    return [FacetCount(value=value, count=count) for value, count in rows]
+
+
 @router.post("/upload", response_model=UploadResponse, status_code=201)
 async def upload_arrangement(
     user: CurrentUser,
@@ -233,6 +248,8 @@ async def upload_arrangement(
     checked = await _checked(file)
 
     fields = meta.model_dump(exclude_unset=True)
+    # Tags are rows of their own, not an Arrangement column.
+    tags = fields.pop("tags", [])
     origins = {name: "user" for name in fields}
     if not fields.get("title"):
         if checked.pdf.title:
@@ -268,6 +285,9 @@ async def upload_arrangement(
     )
     db.add(arrangement)
     db.add(part)
+    if tags:
+        await db.flush()  # the piece's row must exist before links to it
+        await set_tags(db, arrangement_id, tags, user.id)
     enrichment_job = None
     if enrich if enrich is not None else await _enrichment_default(db, user):
         # EnrichmentJob has no ORM relationship to Arrangement, so the unit
@@ -457,6 +477,11 @@ async def update_arrangement(
     changes = payload.model_dump(exclude_unset=True)
     if "title" in changes and not changes["title"]:
         raise HTTPException(status_code=422, detail="title_required")
+    # Tags are rows of their own: set them apart from the columns. None
+    # (or leaving them out) keeps the piece's tags as they are.
+    tags = changes.pop("tags", None)
+    if tags is not None:
+        await set_tags(db, arrangement.id, tags, user.id)
     for name, value in changes.items():
         setattr(arrangement, name, value)
     if changes:

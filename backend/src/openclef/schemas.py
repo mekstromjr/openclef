@@ -124,6 +124,10 @@ class ArrangementRead(BaseModel):
     updated_at: datetime
 
 
+# A tag as typed: trimmed, 1-64 characters (the limit of TagCreate).
+TagName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
+
+
 class ArrangementCreate(BaseModel):
     model_config = _WRITE_CONFIG
 
@@ -156,6 +160,8 @@ class ArrangementUpdate(BaseModel):
 
     title: str | None = Field(default=None, min_length=1)
     subtitle: str | None = None
+    # The piece's whole tag list (openclef#77); [] removes them all.
+    tags: list[TagName] | None = None
     alternative_titles: list[str] | None = None
     composer: list[str] | None = None
     arranger: list[str] | None = None
@@ -218,6 +224,7 @@ class ArrangementUploadMetadata(ArrangementCreate):
     the PDF's embedded Title, then to the file name."""
 
     title: str | None = Field(default=None, min_length=1)
+    tags: list[TagName] = Field(default_factory=list)
 
 
 class UploadResponse(BaseModel):
