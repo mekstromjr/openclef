@@ -94,6 +94,16 @@ Turn on **Half-page turns** in the same section of **Settings** to read ahead ac
 - The last page of a piece turns whole to the next piece in a setlist: a split screen shows one piece at a time.
 - Like learned keys, the setting is kept on each device.
 
+### Two pages side by side
+
+Turn on **Two pages side by side** in the same section of **Settings** to see a pair of pages at once whenever the screen is wider than tall, such as an iPad held sideways or a desktop window. Pages pair up as in a book opened flat: 1 and 2, then 3 and 4. Each turn moves on a pair, and the page counter shows both, such as 3–4.
+
+- An odd last page shows alone.
+- In a setlist, turning past the last pair opens the next piece, and turning back from the first pair opens the previous piece at its last pair.
+- Pencil notes show on both pages, and you can write on either.
+- Half-page turns don't apply while two pages show. Turn the screen upright, and pages show one at a time again, with half-page turns if they're on.
+- Like the other settings here, it is kept on each device.
+
 ## Dark scores
 
 For a dim room or a dark stage, scores can show white notes on black paper. Choose **Dark** under **Scores** in the account menu (your name, top right), or in **Settings**. **Follow system** goes dark whenever the device's own appearance is dark, and switches with it, even mid-piece. **Light** shows scores as printed.

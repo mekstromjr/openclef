@@ -8,6 +8,7 @@
   import { keyName, learnable, pageTurn, type KeyPress, type Turn } from '$lib/viewer/page-keys';
   import { forgetPedal, learnPedal, pedal } from '$lib/viewer/pedal.svelte';
   import { halfTurns, setHalfTurns } from '$lib/viewer/half-turns.svelte';
+  import { setTwoPages, twoPages } from '$lib/viewer/two-pages.svelte';
 
   let learning = $state<Turn | null>(null);
   let refusal = $state<string | null>(null);
@@ -108,5 +109,21 @@
       </span>
     </span>
   </label>
-  <p class="text-xs text-clef-stone-300/70">Learned keys and half-page turns are kept on this device only, and stay after signing out.</p>
+  <label class="flex items-start gap-2 pt-2 text-sm">
+    <input
+      type="checkbox"
+      checked={twoPages.on}
+      onchange={(event) => setTwoPages((event.currentTarget as HTMLInputElement).checked)}
+      class="mt-0.5"
+      data-testid="two-pages"
+    />
+    <span>
+      <span class="text-clef-ivory">Two pages side by side</span>
+      <span class="block text-clef-stone-300">
+        When the screen is wider than tall, show pages in pairs (1 and 2, then 3 and 4) and turn a pair at a time. Half-page
+        turns don't apply while two pages show.
+      </span>
+    </span>
+  </label>
+  <p class="text-xs text-clef-stone-300/70">Learned keys, half-page turns and two pages are kept on this device only, and stay after signing out.</p>
 </section>
