@@ -731,6 +731,7 @@ class NotificationRead(BaseModel):
     kind: str
     created_at: datetime
     read: bool
+    actor_id: uuid.UUID | None
     actor_name: str | None
     arrangement: NamedRef | None
     setlist: NamedRef | None
@@ -747,6 +748,7 @@ class NotificationRead(BaseModel):
             kind=row.kind,
             created_at=row.created_at,
             read=row.read_at is not None,
+            actor_id=row.actor_id,
             actor_name=row.actor_name,
             arrangement=ref(row.arrangement_id, row.arrangement_name),
             setlist=ref(row.setlist_id, row.setlist_name),
