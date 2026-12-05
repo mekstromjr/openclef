@@ -160,13 +160,13 @@ async def test_reasons_appear_exactly_when_the_piece_is_visible(app_kit):
     assert (await _reasons(app_kit, f"/api/v1/arrangements/{piece}/access"))[1] == [("direct", None, None)]
 
 
-async def test_admin_seeing_only_as_admin_is_told_so(app_kit):
+async def test_admin_sees_nothing_extra(app_kit):
     await _user(app_kit, "owner")
     await _user(app_kit, "boss", role=UserRole.ADMIN)
     await _as(app_kit, "owner")
     piece = await _upload(app_kit, "Private")
     await _as(app_kit, "boss")
-    assert (await _reasons(app_kit, f"/api/v1/arrangements/{piece}/access"))[1] == [("admin", None, None)]
+    assert (await app_kit.client.get(f"/api/v1/arrangements/{piece}/access")).status_code == 404
 
 
 # --- Share requests -----------------------------------------------------

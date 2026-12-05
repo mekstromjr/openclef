@@ -190,7 +190,7 @@ async def test_shared_by_a_non_partner_lists_nothing(app_kit):
 
 
 @pytest.mark.asyncio
-async def test_admin_library_lists_own_and_shared_only(app_kit):
+async def test_admin_sees_only_own_and_shared(app_kit):
     await _user(app_kit, "admin", role=UserRole.ADMIN)
     await _user(app_kit, "alice")
     await _login(app_kit, "alice")
@@ -198,8 +198,8 @@ async def test_admin_library_lists_own_and_shared_only(app_kit):
     await _login(app_kit, "admin")
     admins, _ = await _upload(app_kit, "Admin's March")
     assert await _ids(app_kit) == {admins}
-    # The admin override still opens anything by its link.
-    assert (await app_kit.client.get(f"/api/v1/arrangements/{alices}")).status_code == 200
+    # Being an admin opens nothing more, not even by a link.
+    assert (await app_kit.client.get(f"/api/v1/arrangements/{alices}")).status_code == 404
 
 
 # --- piece page ------------------------------------------------------------

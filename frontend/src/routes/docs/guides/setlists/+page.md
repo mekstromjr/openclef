@@ -9,7 +9,7 @@ A setlist is a running order: the pieces for one rehearsal, service or recital, 
 
 ## Who can see and change a setlist
 
-A setlist is yours: you see it, and so does anyone you [share your library](/docs/guides/sharing) with. Only the person who created a setlist, or an admin, can rename it or delete it.
+A setlist is yours: you see it, and so does anyone you [share your library](/docs/guides/sharing) with. Only the person who created a setlist can rename it or delete it. Being an admin doesn't change that: admins manage accounts, not other people's music.
 
 ## Sharing a setlist
 
@@ -27,7 +27,7 @@ A shared setlist works like a shared folder: **everyone who sees it gets the pie
 
 If someone who could add pieces loses the setlist (you stop sharing with them, or they leave the group you shared it through), the pieces they added stop reaching anyone else. You see those entries as "*Title* is no longer shared with you by *name*" and can remove them.
 
-Only the owner shares a setlist (others can ask); there is no admin override. Being someone's partner lets you see their setlists, not add to them.
+Only the owner shares a setlist (others can ask). Being someone's partner lets you see their setlists, not add to them.
 
 ## Making a setlist
 

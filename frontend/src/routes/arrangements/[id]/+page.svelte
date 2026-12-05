@@ -61,11 +61,9 @@
   const activePart = $derived(
     arrangement?.parts.find((p) => p.id === activePartId) ?? arrangement?.parts[0] ?? null
   );
-  // Editing, adding parts and deleting: the owner or an admin. Everyone
-  // else it's shared with views it (the server refuses them too).
-  const canManage = $derived(
-    Boolean(arrangement && authState.user && (authState.user.role === 'admin' || authState.user.id === arrangement.owner_id))
-  );
+  // Editing, adding parts and deleting: the owner only, admins included.
+  // Everyone else it's shared with views it (the server refuses them too).
+  const canManage = $derived(Boolean(arrangement && authState.user && authState.user.id === arrangement.owner_id));
   const credits = $derived(
     arrangement
       ? [arrangement.composer.join(' · '), arrangement.arranger.length ? `arr. ${arrangement.arranger.join(' · ')}` : '']

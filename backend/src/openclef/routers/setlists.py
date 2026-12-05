@@ -3,10 +3,10 @@
 Who sees a setlist, and which of its pieces, is decided in
 openclef.services.access. Rights (openclef#64):
 
-- manage (rename, delete): the owner or an admin;
-- share: the owner alone, no admin override;
-- contribute (add, reorder, remove what you added): the owner, an admin, or
-  anyone with a contribute share, directly or through a group.
+- manage (rename, delete, share): the owner alone. Admins get no override:
+  admin is for managing accounts;
+- contribute (add, reorder, remove what you added): the owner, or anyone
+  with a contribute ("Can edit") share, directly or through a group.
 
 On a shared setlist (one with at least one share; partners don't count)
 everyone adds only pieces they own, since only those pass on to its
@@ -38,7 +38,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from openclef.auth.deps import get_current_user
 from openclef.db import get_session
-from openclef.models.enums import SharePermission, UserRole
+from openclef.models.enums import SharePermission
 from openclef.models.library import Arrangement, Part
 from openclef.models.setlist import Setlist, SetlistItem
 from openclef.models.sharing import Group, GroupMember, SetlistShare
@@ -79,7 +79,7 @@ DbSession = Annotated[AsyncSession, Depends(get_session)]
 
 
 def _can_manage(setlist: Setlist, user: User) -> bool:
-    return setlist.owner_id == user.id or user.role == UserRole.ADMIN
+    return setlist.owner_id == user.id
 
 
 async def _can_contribute(db: AsyncSession, setlist: Setlist, user: User) -> bool:
@@ -165,7 +165,7 @@ def _may_know(item: SetlistItem, setlist: Setlist, user: User) -> bool:
     added it, and, for a deleted piece, its owner, whoever deleted it, and
     the whole audience if it had reached them (its owner added it, see
     services.access). Anyone else learns nothing beyond the position."""
-    if user.role == UserRole.ADMIN or user.id in (setlist.owner_id, item.added_by):
+    if user.id in (setlist.owner_id, item.added_by):
         return True
     if item.deleted_at is None:
         return False

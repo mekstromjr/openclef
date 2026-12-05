@@ -91,12 +91,18 @@ async def test_same_tag_any_spelling_is_one_tag(app_kit):
 
 
 async def test_a_tag_that_stays_keeps_who_added_it(app_kit):
+    # Only owners edit tags now; a link added by someone else predates that.
     owner = await _user(app_kit, "owner")
+    other = await _user(app_kit, "other")
     await _login(app_kit, "owner")
     piece = await _upload(app_kit, "Shared", tags=["Hymns"])
-    # An admin is the only other person who may edit someone's piece.
-    admin = await _user(app_kit, "partner", role=UserRole.ADMIN)
-    await _login(app_kit, "partner")
+    async with app_kit.sessionmaker() as s:
+        await s.execute(
+            ArrangementTag.__table__.update()
+            .where(ArrangementTag.arrangement_id == uuid.UUID(piece))
+            .values(added_by=other.id)
+        )
+        await s.commit()
     assert (await _patch(app_kit, piece, tags=["Hymns", "Choral"])).status_code == 200
 
     async with app_kit.sessionmaker() as s:
@@ -109,7 +115,7 @@ async def test_a_tag_that_stays_keeps_who_added_it(app_kit):
                 )
             ).all()
         )
-    assert rows == {"Hymns": owner.id, "Choral": admin.id}
+    assert rows == {"Hymns": other.id, "Choral": owner.id}
 
 
 async def test_bad_tags_are_refused(app_kit):

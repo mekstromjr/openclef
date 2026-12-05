@@ -226,7 +226,7 @@ async def test_delete_part_by_a_partner_is_forbidden(app_kit):
     assert r.status_code == 403
 
 
-async def test_admin_can_delete_any_part(app_kit):
+async def test_admin_cannot_delete_others_parts(app_kit):
     await _signed_in(app_kit, "uploader")
     body = (await _upload(app_kit, make_pdf())).json()
     await _seed_user(app_kit, "boss", UserRole.ADMIN)
@@ -234,7 +234,7 @@ async def test_admin_can_delete_any_part(app_kit):
     r = await app_kit.client.delete(
         f"/api/v1/arrangements/{body['arrangement']['id']}/parts/{body['part']['id']}"
     )
-    assert r.status_code == 204
+    assert r.status_code == 404
 
 
 async def test_size_limit_middleware_rejects_on_content_length():

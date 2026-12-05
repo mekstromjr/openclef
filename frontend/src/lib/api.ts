@@ -418,7 +418,7 @@ export type SharePermission = 'view' | 'contribute';
 
 /** How the viewer reaches an item (openclef#84): their own routes only. */
 export interface AccessReason {
-  kind: 'owner' | 'library' | 'group' | 'direct' | 'setlist' | 'admin';
+  kind: 'owner' | 'library' | 'group' | 'direct' | 'setlist';
   id: string | null;
   name: string | null;
   permission: SharePermission | null;

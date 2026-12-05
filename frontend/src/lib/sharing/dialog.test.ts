@@ -37,7 +37,6 @@ describe('reasonText', () => {
     );
     expect(reasonText(r('setlist', { name: 'Gig' }), 'alex', 'piece')).toBe('It\'s on the setlist “Gig” you can open.');
     expect(reasonText(r('owner'), 'me', 'setlist')).toBe('You own this setlist.');
-    expect(reasonText(r('admin'), 'alex', 'piece')).toMatch(/admin/);
   });
 });
 

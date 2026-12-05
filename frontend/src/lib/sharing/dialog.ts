@@ -49,8 +49,6 @@ export function reasonText(reason: AccessReason, owner: string, what: 'piece' | 
       return `${owner} shared it with you.${canAdd}`;
     case 'setlist':
       return `It's on the setlist ${reason.name ? `“${reason.name}”` : ''} you can open.`;
-    case 'admin':
-      return 'You can see it because you are an admin.';
   }
 }
 

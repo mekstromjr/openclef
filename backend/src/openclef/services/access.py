@@ -7,8 +7,10 @@ no endpoint decides visibility on its own.
 A user can see a **setlist** if:
   1. they own it;
   2. its owner shares their library with them (a partnership, one-way);
-  3. it is shared with them directly, or with a group they belong to;
-  4. they are an admin (temporary: admin is meant for user management).
+  3. it is shared with them directly, or with a group they belong to.
+
+Being an admin grants nothing here: admin is for managing accounts
+(Settings > Users), not for reaching other people's music.
 
 A user can see an **arrangement** (and so its parts, files and thumbnails) if:
   1. they own it;
@@ -20,8 +22,7 @@ A user can see an **arrangement** (and so its parts, files and thumbnails) if:
      (directly or through a group they're in). A shared setlist passes on
      what its contributors own, never a piece someone else shared with
      them, and stops passing on a contributor's pieces once they lose the
-     setlist (openclef#64). Being the owner's partner doesn't count;
-  5. they are an admin.
+     setlist (openclef#64). Being the owner's partner doesn't count.
 
 Partnerships don't chain: only the direct sharer's library counts.
 `show_in_library` is the partner's display preference, not an access rule.
@@ -30,16 +31,15 @@ What the **library page lists** is narrower than what a user can open
 (`in_library`, openclef#62): their own pieces, pieces shared with a group
 they're in or with them directly, and their partners' pieces, minus partners they turned "Show
 in my library" off for. Pieces reached only through a setlist open from
-that setlist but aren't listed, and an admin's library lists the same as
-anyone's (the admin override applies to opening, not listing).
+that setlist but aren't listed.
 """
 from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import ColumnElement, Select, and_, or_, select, true
+from sqlalchemy import ColumnElement, Select, and_, or_, select
 
-from openclef.models.enums import SharePermission, UserRole
+from openclef.models.enums import SharePermission
 from openclef.models.library import Arrangement
 from openclef.models.setlist import Setlist, SetlistItem
 from openclef.models.sharing import (
@@ -76,8 +76,6 @@ def setlist_paths(user: User) -> dict[str, ColumnElement[bool]]:
 
 def visible_setlists(user: User) -> ColumnElement[bool]:
     """WHERE clause on `Setlist` for the setlists `user` can see."""
-    if user.role == UserRole.ADMIN:
-        return true()
     return or_(*setlist_paths(user).values())
 
 
@@ -148,8 +146,6 @@ def visible_arrangements(user: User) -> ColumnElement[bool]:
 
     Correlated on `arrangements`, so it works in any query that has the
     table in its FROM (the library list, facets, joins from Part)."""
-    if user.role == UserRole.ADMIN:
-        return true()
     return or_(*arrangement_paths(user).values())
 
 
@@ -198,16 +194,13 @@ def in_library(
 
 
 def can_manage(owner_id, user: User) -> bool:
-    """Delete or share: the owner, or an admin."""
-    return owner_id == user.id or user.role == UserRole.ADMIN
+    """Edit, add parts, delete: the owner only. Admins get no override."""
+    return owner_id == user.id
 
 
 def contributable_setlists(user: User) -> Select:
     """Ids of setlists `user` may add to and reorder: their own, and those
-    shared with them (directly or through a group) with contribute. Admins
-    may change any setlist, so they get every one."""
-    if user.role == UserRole.ADMIN:
-        return select(Setlist.id)
+    shared with them (directly or through a group) with contribute."""
     contribute = select(SetlistShare.setlist_id).where(
         SetlistShare.permission == SharePermission.CONTRIBUTE,
         or_(SetlistShare.user_id == user.id, SetlistShare.group_id.in_(_groups_of(user))),
