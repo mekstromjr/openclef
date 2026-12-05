@@ -32,6 +32,14 @@ class Inbox {
       // Offline or signed out: keep what we had.
     }
     try {
+      // A tab that stays open never reloads, so the browser wouldn't look
+      // for a newer service worker either; ask it to, then ask SvelteKit
+      // whether the server runs a newer release.
+      await navigator.serviceWorker?.getRegistration().then((registration) => registration?.update());
+    } catch {
+      // No service worker here, or no network.
+    }
+    try {
       await updated.check();
     } catch {
       // No network: ask again next time.

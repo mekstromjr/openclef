@@ -61,3 +61,28 @@ Only the person who owns a piece, or an admin, can delete it, even while it is o
 Each of those setlists keeps an entry that says "*Title* was deleted by *name*". The title is shown only to people who saw the piece: the setlist's owner, whoever added the piece, and the setlist's audience if the piece had reached them. Everyone else sees only that a piece isn't shared with them.
 
 When you stop sharing a piece instead, a setlist that holds it says "*Title* is no longer shared with you by *name*" to the people who put it there.
+
+## Notifications
+
+The bell next to your name shows what other people changed that affects
+you. A red dot means something is unread.
+
+You're notified when someone:
+
+- shares their library with you, or stops;
+- shares a piece with a group you're in, or stops;
+- adds you to a group, removes you, or deletes it, or leaves a group you own;
+- shares a setlist with you or one of your groups, changes whether you can
+  add pieces, or stops sharing it;
+- deletes a piece that was on one of your setlists;
+- (as an admin) deletes an account whose music passes to you.
+
+You're never notified about your own changes. Opening the bell marks
+everything shown as read; entries stay until you dismiss them with ✕ or
+choose **Clear all**. Each entry links to the piece, setlist or group when
+it's still there. The app checks about once a minute while it's open, and
+whenever you come back to it.
+
+When a new version of OpenClef is installed on the server, the bell also
+shows **OpenClef was updated** with a **Reload** button, so a tab or
+home-screen app that has stayed open picks up the new version.
