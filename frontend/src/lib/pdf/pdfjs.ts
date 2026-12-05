@@ -13,3 +13,23 @@ export async function loadPdfjs(): Promise<typeof import('pdfjs-dist')> {
   }
   return pdfjs;
 }
+
+/**
+ * Where pdf.js finds the files it loads at runtime (copied into static/ by
+ * scripts/pdfjs-assets.mjs), and how large an image it decodes at full size.
+ *
+ * Without `wasmUrl` pdf.js 6 can't decode JBIG2 or CCITT images, the usual
+ * compression of scanned scores (IMSLP's among them), and the page stays
+ * blank. `canvasMaxAreaInBytes` caps a decoded image at 4096 x 4096 pixels
+ * (4 bytes each): pdf.js shrinks anything bigger before drawing, by halves.
+ * A 1200-dpi scan page is 136 megapixels, far past what iPad Safari draws,
+ * and a screen-sized page needs a small part of that.
+ */
+export const DOCUMENT_OPTIONS = {
+  wasmUrl: '/pdfjs/wasm/',
+  standardFontDataUrl: '/pdfjs/standard_fonts/',
+  cMapUrl: '/pdfjs/cmaps/',
+  cMapPacked: true,
+  canvasMaxAreaInBytes: 4096 * 4096 * 4
+} as const;
+

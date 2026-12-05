@@ -8,7 +8,7 @@
  */
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { KEY_SIGNATURES } from '$lib/api';
-import { loadPdfjs } from './pdfjs';
+import { DOCUMENT_OPTIONS, loadPdfjs } from './pdfjs';
 
 export type Source = 'pdf-info' | 'page-text';
 
@@ -21,7 +21,7 @@ export interface Suggestions {
 
 export async function openPdf(file: File): Promise<PDFDocumentProxy> {
   const lib = await loadPdfjs();
-  return lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  return lib.getDocument({ ...DOCUMENT_OPTIONS, data: new Uint8Array(await file.arrayBuffer()) }).promise;
 }
 
 /** Render page 1 into `canvas`, `cssWidth` pixels wide (sharp on HiDPI). */
