@@ -36,6 +36,7 @@
   import PieceList from '$lib/components/setlists/PieceList.svelte';
   import { pageTurn } from '$lib/viewer/page-keys';
   import { pedal } from '$lib/viewer/pedal.svelte';
+  import type { Neighbour, Neighbours } from '$lib/viewer/standby';
 
   let setlist = $state<SetlistDetail | null>(null);
   // Every entry, openable or not, for the piece list.
@@ -48,12 +49,24 @@
   // Opened from the copy saved on this device: the server can't be reached.
   let fromDevice = $state(false);
 
-  // Prefetched PDFs by part id. Only the upcoming piece is kept.
+  // Fetched PDFs by part id, for the pieces either side. Fetched when the
+  // viewer opens one ahead (openclef#90), not before: a piece it already
+  // holds open isn't downloaded again.
   const prefetched = new Map<string, Promise<ArrayBuffer>>();
 
   const entry = $derived<SetlistEntry | null>(setlist?.items[index] ?? null);
   const upcoming = $derived<SetlistEntry | null>(setlist?.items[index + 1] ?? null);
   const fileUrl = (partId: string) => `/api/v1/parts/${partId}/file`;
+
+  /** The piece at `at`, as the viewer will open it, so it can be kept
+   * open ahead (openclef#90). The url matches the viewer's own below. */
+  function neighbourAt(at: number): Neighbour | null {
+    const item = setlist?.items[at];
+    const partId = item?.effective_part_id;
+    if (!partId) return null;
+    return { url: `${fileUrl(partId)}#${at}`, partId, bytes: () => bytesFor(partId), drawAhead: item?.view_ready !== false };
+  }
+  const neighbours = $derived<Neighbours>({ next: neighbourAt(index + 1), previous: neighbourAt(index - 1) });
 
   /** A saved PDF, or null to fetch it. */
   function savedBytes(partId: string | null | undefined): Promise<ArrayBuffer> | null {
@@ -108,23 +121,26 @@
     void load(id);
   });
 
-  function prefetchUpcoming() {
-    const partId = setlist?.items[index + 1]?.effective_part_id;
-    for (const key of prefetched.keys()) if (key !== partId) prefetched.delete(key);
-    if (partId && !prefetched.has(partId)) {
-      const saved = savedBytes(partId);
-      if (saved) {
-        saved.catch(() => prefetched.delete(partId));
-        prefetched.set(partId, saved);
-        return;
-      }
-      const request = fetch(fileUrl(partId), { credentials: 'include' }).then((r) => {
+  /** A part's PDF: the saved copy, or fetched once and kept while the
+   * piece is either side. */
+  function bytesFor(partId: string): Promise<ArrayBuffer> {
+    const held = prefetched.get(partId);
+    if (held) return held;
+    const request =
+      savedBytes(partId) ??
+      fetch(fileUrl(partId), { credentials: 'include' }).then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.arrayBuffer();
       });
-      request.catch(() => prefetched.delete(partId));
-      prefetched.set(partId, request);
-    }
+    request.catch(() => prefetched.delete(partId));
+    prefetched.set(partId, request);
+    return request;
+  }
+
+  /** Drop fetched PDFs no longer either side. */
+  function prefetchUpcoming() {
+    const around = new Set([setlist?.items[index + 1]?.effective_part_id, setlist?.items[index - 1]?.effective_part_id]);
+    for (const key of prefetched.keys()) if (!around.has(key)) prefetched.delete(key);
   }
 
   function goTo(target: number, at: 'first' | 'last' = 'first') {
@@ -208,6 +224,7 @@
           onStart={() => goTo(index - 1, 'last')}
           paused={piecesOpen}
           onKey={onPiecesKey}
+          {neighbours}
         >
           {#snippet menu({ close })}
             <button type="button" onclick={() => { close(); piecesOpen = true; }} class="flex items-center gap-1.5 rounded px-2 py-1 hover:bg-clef-graphite-700" title="Pieces (P)" data-testid="pieces-button"><Icon name="list" /> Pieces</button>

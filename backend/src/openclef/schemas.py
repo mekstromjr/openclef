@@ -476,6 +476,9 @@ class SetlistEntry(BaseModel):
     # Size of the file the viewer gets, so a device holding an older copy
     # (the original, before a lighter one was made) knows to fetch again.
     view_bytes: int | None = None
+    # False while the worker hasn't decided the viewing copy yet: the file
+    # may be a full-size scan, too heavy to draw ahead (openclef#90).
+    view_ready: bool = True
     thumbnail_ready: bool = False
 
 
@@ -775,7 +778,17 @@ class PartFlowWrite(BaseModel):
     segments: list[PageRange] = Field(max_length=200)
 
 
+class PartFlowSwitch(BaseModel):
+    """Turn your flow off (page order) or on again (openclef#88)."""
+
+    model_config = _WRITE_CONFIG
+
+    enabled: bool
+
+
 class PartFlowRead(BaseModel):
     segments: list[list[int]]
+    # True with no flow: nothing is switched off.
+    enabled: bool = True
     updated_at: datetime | None
 

@@ -60,7 +60,8 @@
   import { sameShape, type PageShape } from '$lib/viewer/half-turn';
   import { halfTurns } from '$lib/viewer/half-turns.svelte';
   import { fitSpread, nextPair, pairStart, pairing, partner, previousPair } from '$lib/viewer/two-page';
-  import { twoPages } from '$lib/viewer/two-pages.svelte';
+  import { setTwoPages, twoPages } from '$lib/viewer/two-pages.svelte';
+  import { keptPages, shouldPrepare, toClose, type Neighbours } from '$lib/viewer/standby';
   import { PageGestures, gestureKind, penDraws, undoPage } from '$lib/viewer/pencil';
   import { pencil } from '$lib/viewer/pencil.svelte';
   import { HALF, SCAN, MIN_GAP_POINTS, gapsFromRows, inkByRow, chooseSplit, type Gap, type Split } from '$lib/viewer/split-line';
@@ -81,9 +82,11 @@
     isPlain,
     jumpsAfter,
     ordinal,
+    playing,
     sequence,
     stepOf,
     timeThrough,
+    type SavedFlow,
     type Segment
   } from '$lib/viewer/flow';
   import MusicTools from './MusicTools.svelte';
@@ -105,7 +108,8 @@
     menu,
     overlay,
     paused = false,
-    onKey
+    onKey,
+    neighbours = null
   }: {
     url: string;
     downloadUrl: string;
@@ -136,6 +140,9 @@
     paused?: boolean;
     /** Sees each key first; true means it was handled. */
     onKey?: (event: KeyboardEvent) => boolean;
+    /** The pieces either side in a setlist, kept open so turning past
+     * either end is instant (openclef#90). */
+    neighbours?: Neighbours | null;
   } = $props();
 
   let container: HTMLDivElement;
@@ -146,8 +153,16 @@
   // Your page flow for this part (openclef#86): the order pages play in.
   // `step` is the place in it; with no flow the order is every page.
   let flowSegments = $state<Segment[]>([]);
-  const order = $derived(sequence(flowSegments, pageCount));
-  const hasFlow = $derived(pageCount > 0 && flowSegments.length > 0 && !isPlain(flowSegments, pageCount));
+  // Switched off, the flow is kept and pages play in order (openclef#88).
+  let flowOn = $state(true);
+  let flowSwitching = $state(false);
+  /** The viewer is wider than tall: two pages can show (openclef#89). */
+  let wide = $state(false);
+  const order = $derived(sequence(playing({ segments: flowSegments, enabled: flowOn }), pageCount));
+  /** A flow is saved for this part, on or off. */
+  const flowSaved = $derived(pageCount > 0 && flowSegments.length > 0 && !isPlain(flowSegments, pageCount));
+  /** A flow is saved and on: turns follow it. */
+  const hasFlow = $derived(flowSaved && flowOn);
   let step = $state(0);
   let flowOpen = $state(false);
   /** Showing the top half of `page + 1` over the bottom half of `page`. */
@@ -277,6 +292,97 @@
   const cache = new Map<number, HTMLCanvasElement>();
   let cacheKey = '';
   let renderQueue: Promise<void> = Promise.resolve();
+
+  /** A piece held open beside the one on screen (openclef#90): its
+   * document, your flow for it, and the pages drawn for where it opens,
+   * at the size, look and layout in `key`. */
+  interface Standby {
+    url: string;
+    doc: PDFDocumentProxy;
+    flow: SavedFlow;
+    pages: Map<number, HTMLCanvasElement>;
+    shapes: Map<number, PageShape>;
+    key: string;
+  }
+  const standby = new Map<string, Standby>();
+  let preparing: string | null = null;
+  /** The url the document on screen was opened from. */
+  let openedUrl: string | null = null;
+
+  function closeStandby(url: string) {
+    const held = standby.get(url);
+    standby.delete(url);
+    void held?.doc.loadingTask.destroy();
+  }
+
+  /** The document on screen is being replaced: keep it open (with the
+   * pages on screen) if it is now a piece either side, else close it.
+   * Pieces held open that are no longer either side are closed. */
+  function retire() {
+    const leaving = doc;
+    const url = openedUrl;
+    const around = untrack(() => neighbours);
+    if (leaving && url && !standby.has(url) && toClose([url], around).length === 0) {
+      const pages = new Map<number, HTMLCanvasElement>();
+      for (const number of keptPages(page, split || pairRight !== null, pageCount)) {
+        const drawn = cache.get(number);
+        if (drawn) pages.set(number, drawn);
+      }
+      standby.set(url, { url, doc: leaving, flow: { segments: flowSegments, enabled: flowOn }, pages, shapes: new Map(shapes), key: cacheKey });
+    } else {
+      void leaving?.loadingTask.destroy();
+    }
+    for (const gone of toClose(standby.keys(), around)) closeStandby(gone);
+    doc = null;
+  }
+
+  /** Pairs for a document with this flow, on this screen. */
+  function pairsFor(flow: SavedFlow, count: number) {
+    const flowPlays = playing(flow).length > 0 && !isPlain(flow.segments, count);
+    return !flowPlays && pairing(twoPages.on, container.clientWidth, container.clientHeight);
+  }
+
+  /** Open the next piece ahead: document, flow, and the page(s) it opens
+   * on, drawn through the same one-at-a-time queue as the pages on screen.
+   * Runs after the piece on screen has shown its page. */
+  async function prepareNext(token: number) {
+    const next = untrack(() => neighbours?.next);
+    if (!shouldPrepare(next, standby.keys(), preparing, openedUrl)) return;
+    preparing = next.url;
+    let loaded: PDFDocumentProxy | null = null;
+    try {
+      const lib = await loadPdfjs();
+      // A copy: pdf.js takes the buffer it's given, and the player may still
+      // hand its own to the viewer if this one is closed unused.
+      const fetched = next.bytes?.() ?? null;
+      const data = fetched ? await fetched.then((b) => new Uint8Array(b).slice(), () => null) : null;
+      loaded = await lib.getDocument({ ...DOCUMENT_OPTIONS, ...(data ? { data } : { url: next.url, withCredentials: true }) }).promise;
+      const flow = await loadFlow(next.partId);
+      const stillNext = () => token === loadToken && untrack(() => neighbours?.next?.url) === next.url;
+      if (!stillNext()) return;
+      const pairedAs = pairsFor(flow, loaded.numPages);
+      const entry: Standby = { url: next.url, doc: loaded, flow, pages: new Map(), shapes: new Map(), key: keyFor(pairedAs) };
+      standby.set(next.url, entry);
+      const source = loaded;
+      loaded = null;
+      if (next.drawAhead === false) return;
+      const first = sequence(playing(flow), source.numPages)[0] ?? 1;
+      const pages = pairedAs ? [pairStart(first), partner(pairStart(first), source.numPages)].filter((n): n is number => !!n) : [first];
+      for (const number of pages) {
+        const job = renderQueue.then(() => drawPage(source, number, pairedAs, () => standby.get(next.url) === entry));
+        renderQueue = job.then(() => undefined, () => undefined);
+        const { canvas: drawn, base } = await job;
+        if (standby.get(next.url) !== entry) return;
+        entry.pages.set(number, drawn);
+        entry.shapes.set(number, { width: base.width, height: base.height });
+      }
+    } catch {
+      // Not ready ahead: it opens the usual way when reached.
+    } finally {
+      void loaded?.loadingTask.destroy();
+      if (preparing === next.url) preparing = null;
+    }
+  }
   let loadToken = 0;
   /** Page sizes in PDF units, for deciding whether two pages can split. */
   const shapes = new Map<number, PageShape>();
@@ -300,18 +406,29 @@
     }
   }
 
+  // Only `url` opens a document: whatever open() reads before its first
+  // await (the page on screen, the flow, the screen size) must not.
   $effect(() => {
-    void open(url);
+    const source = url;
+    untrack(() => void open(source));
   });
 
   onDestroy(() => {
     annotator.close();
     loadToken++;
     void doc?.loadingTask.destroy();
+    for (const url of [...standby.keys()]) closeStandby(url);
   });
 
   async function open(source: string) {
     const token = ++loadToken;
+    // Take the piece out of standby before retiring the one on screen:
+    // retiring closes what isn't either side, and this one is about to be
+    // on screen, not beside it.
+    const ready = standby.get(source);
+    standby.delete(source);
+    retire();
+    openedUrl = source;
     status = 'loading';
     painted = false;
     cache.clear();
@@ -319,48 +436,104 @@
     page = 1;
     step = 0;
     split = false;
-    const flowLoading = loadFlow(untrack(() => partId));
     // Read once per document, without making them dependencies of the effect.
     const [bytes, openAt] = untrack(() => [preloaded, startAt] as const);
+    if (ready) return adopt(ready, token, openAt);
+    const flowLoading = loadFlow(untrack(() => partId));
     try {
       const lib = await loadPdfjs();
       // pdf.js hands the buffer to its worker, so each preload opens once.
       const data = bytes ? await bytes.then((b) => new Uint8Array(b), () => null) : null;
       const loaded = await lib.getDocument({ ...DOCUMENT_OPTIONS, ...(data ? { data } : { url: source, withCredentials: true }) }).promise;
       if (token !== loadToken) return void loaded.loadingTask.destroy();
-      void doc?.loadingTask.destroy();
       doc = loaded;
       // Clear again: a render for the previous document may have finished
       // since open() started (renderPage won't cache it, but be certain).
       cache.clear();
       pageCount = loaded.numPages;
-      flowSegments = await flowLoading;
+      const flow = await flowLoading;
+      flowSegments = flow.segments;
+      flowOn = flow.enabled !== false;
       if (token !== loadToken) return;
       status = 'ready';
       showHeading();
       await goStep(openAt === 'last' ? order.length - 1 : 0);
-      // Every page's size, in the background: a fast run of presses must
-      // not reach a page that hasn't been measured, or it turns whole.
-      for (let number = 1; number <= loaded.numPages && token === loadToken; number++) {
-        await measure(number).catch(() => {});
-      }
+      await settle(token, loaded);
     } catch {
       if (token === loadToken) status = 'failed';
     }
   }
 
+  /** Open a piece held ready: its pages drawn for this screen show at
+   * once (openclef#90). */
+  async function adopt(ready: Standby, token: number, openAt: 'first' | 'last') {
+    doc = ready.doc;
+    pageCount = ready.doc.numPages;
+    flowSegments = ready.flow.segments;
+    flowOn = ready.flow.enabled !== false;
+    for (const [number, shape] of ready.shapes) shapes.set(number, shape);
+    // Drawn for this size, look and layout: use them. Otherwise drawn again.
+    const key = keyFor(pairsFor(ready.flow, pageCount));
+    if (ready.key === key) {
+      cacheKey = key;
+      for (const [number, drawn] of ready.pages) cache.set(number, drawn);
+    }
+    status = 'ready';
+    showHeading();
+    try {
+      await goStep(openAt === 'last' ? order.length - 1 : 0);
+      await settle(token, ready.doc);
+    } catch {
+      if (token === loadToken) status = 'failed';
+    }
+  }
+
+  /** After a piece shows its page: open the next one ahead, and learn
+   * every page's size in the background (a fast run of presses must not
+   * reach a page that hasn't been measured, or it turns whole). */
+  async function settle(token: number, shown: PDFDocumentProxy) {
+    void prepareNext(token);
+    for (let number = 1; number <= shown.numPages && token === loadToken; number++) {
+      await measure(number).catch(() => {});
+    }
+  }
+
   /** Your flow for a part, from the server, or this device's saved copy
    * when the server can't be reached. None: page order. */
-  async function loadFlow(id: string | null): Promise<Segment[]> {
-    if (!id) return [];
+  async function loadFlow(id: string | null): Promise<SavedFlow> {
+    const none: SavedFlow = { segments: [] };
+    if (!id) return none;
     try {
       // A saved part doesn't wait on a network that never answers.
-      const flow = await api.get<{ segments: Segment[] }>(`/api/v1/parts/${id}/flow`, hasSavedPdf(id) ? fallbackTimeout() : {});
+      const flow = await api.get<SavedFlow>(`/api/v1/parts/${id}/flow`, hasSavedPdf(id) ? fallbackTimeout() : {});
       void keepFlow(id, flow);
-      return flow.segments;
+      return flow;
     } catch (error) {
-      if (!isUnreachable(error)) return [];
-      return (await savedFlow<{ segments: Segment[] }>(id))?.segments ?? [];
+      if (!isUnreachable(error)) return none;
+      return (await savedFlow<SavedFlow>(id)) ?? none;
+    }
+  }
+
+  /** Switch your flow off (page order, kept) or on again, staying on the
+   * page you're looking at. Needs the server, like changing the flow. */
+  async function switchFlow(on: boolean) {
+    if (!partId || flowSwitching || on === flowOn) return;
+    const id = partId;
+    const at = page;
+    flowSwitching = true;
+    flowOn = on;
+    void goStep(stepOf(order, at, 0));
+    try {
+      const saved = await api.patch<SavedFlow>(`/api/v1/parts/${id}/flow`, { enabled: on });
+      void keepFlow(id, saved);
+    } catch {
+      // Not saved: show what the server still has.
+      if (partId === id) {
+        flowOn = !on;
+        void goStep(stepOf(order, page, 0));
+      }
+    } finally {
+      flowSwitching = false;
     }
   }
 
@@ -375,11 +548,11 @@
   }
 
   /** Size the page should render at: fit inside the container, HiDPI-aware. */
-  function targetSize(width: number, height: number) {
+  function targetSize(width: number, height: number, pairedAs = paired) {
     const box = container.getBoundingClientRect();
     // In pairs a page gets about half the width (exactly, for two pages of
     // one shape); the spread is fitted precisely when drawn.
-    const fit = Math.min((paired ? box.width / 2 : box.width) / width, box.height / height);
+    const fit = Math.min((pairedAs ? box.width / 2 : box.width) / width, box.height / height);
     return { scale: fit * (window.devicePixelRatio || 1), cssWidth: width * fit, cssHeight: height * fit };
   }
 
@@ -395,19 +568,8 @@
       const source = doc;
       const drawnAs = look;
       const pairedAs = paired;
-      const pdfPage = await source.getPage(number);
-      const base = pdfPage.getViewport({ scale: 1 });
-      const { scale } = targetSize(base.width, base.height);
-      const viewport = pdfPage.getViewport({ scale });
-      const offscreen = document.createElement('canvas');
-      offscreen.width = Math.floor(viewport.width);
-      offscreen.height = Math.floor(viewport.height);
-      await pdfPage.render({ canvas: offscreen, viewport }).promise;
+      const { canvas: offscreen, base } = await drawPage(source, number, pairedAs, () => doc === source);
       if (doc !== source) return offscreen;
-      // Here, off the turn: a turn only reads the result. Gaps first: the
-      // scan reads dark pixels as ink.
-      scanGaps(offscreen, base.height);
-      if (drawnAs === 'dark') darken(offscreen);
       // Switched theme meanwhile: the page shown is drawn again.
       if (look !== drawnAs || paired !== pairedAs) return offscreen;
       shapes.set(number, { width: base.width, height: base.height });
@@ -418,6 +580,28 @@
     });
     renderQueue = job.then(() => undefined, () => undefined);
     return job;
+  }
+
+  /** Draw one page of `source` off screen at the viewer's size and look,
+   * as one page or one of a pair. Gaps are found and the page darkened
+   * only while `current()` says it is still wanted. */
+  async function drawPage(source: PDFDocumentProxy, number: number, pairedAs: boolean, current: () => boolean) {
+    const drawnAs = look;
+    const pdfPage = await source.getPage(number);
+    const base = pdfPage.getViewport({ scale: 1 });
+    const { scale } = targetSize(base.width, base.height, pairedAs);
+    const viewport = pdfPage.getViewport({ scale });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.floor(viewport.width);
+    canvas.height = Math.floor(viewport.height);
+    await pdfPage.render({ canvas, viewport }).promise;
+    if (current()) {
+      // Here, off the turn: a turn only reads the result. Gaps first: the
+      // scan reads dark pixels as ink.
+      scanGaps(canvas, base.height);
+      if (drawnAs === 'dark') darken(canvas);
+    }
+    return { canvas, base };
   }
 
   /** Learn a page's size without rendering it (cheap: no drawing). */
@@ -434,8 +618,12 @@
 
   /** Pages render at the viewer's size, look and layout: drop them when
    * any of those changed. */
+  function keyFor(pairedAs: boolean) {
+    return `${container.clientWidth}x${container.clientHeight}:${look}:${pairedAs ? 'pairs' : 'single'}`;
+  }
+
   function sizeCache() {
-    const key = `${container.clientWidth}x${container.clientHeight}:${look}:${paired ? 'pairs' : 'single'}`;
+    const key = keyFor(paired);
     if (key !== cacheKey) {
       cache.clear();
       cacheKey = key;
@@ -485,6 +673,7 @@
     // later turn, and a half step leaves `page` the same.
     const token = ++showToken;
     // A flow shows one page at a time: pairs go by page number (1-2, 3-4).
+    wide = container.clientWidth > container.clientHeight;
     paired = !hasFlow && pairing(twoPages.on, container.clientWidth, container.clientHeight);
     if (paired) return showPair(number, token, shown);
     pair = null;
@@ -843,9 +1032,13 @@
       {partId}
       {pageCount}
       segments={flowSegments}
+      enabled={flowOn}
+      switching={flowSwitching}
       online={annotator.online}
+      onSwitch={switchFlow}
       onSaved={(saved) => {
-        flowSegments = saved;
+        flowSegments = saved.segments;
+        flowOn = saved.enabled !== false;
         // Stay on the page you're looking at, in the new order.
         void goStep(stepOf(order, page, 0));
       }}
@@ -879,8 +1072,32 @@
         <button type="button" onclick={toggleFill} class="rounded px-2 py-1 hover:bg-clef-graphite-700" data-testid="fill-toggle">{filled && !fillInstead ? 'Leave fill screen' : 'Fill screen'}</button>
       {/if}
       {#if partId}
-        <button type="button" onclick={() => ((menuOpen = false), (flowOpen = true))} class="rounded px-2 py-1 hover:bg-clef-graphite-700" data-testid="flow-open">{hasFlow ? 'Page flow (on)' : 'Page flow'}</button>
+        <span class="flex items-center gap-1 rounded bg-clef-graphite-700/40 pr-2">
+          <button type="button" onclick={() => ((menuOpen = false), (flowOpen = true))} class="rounded px-2 py-1 hover:bg-clef-graphite-700" data-testid="flow-open">Page flow</button>
+          {#if flowSaved}
+            <label class="flex items-center gap-1 text-xs text-clef-stone-300" title={annotator.online ? '' : "Can't be changed offline"}>
+              <input
+                type="checkbox"
+                checked={flowOn}
+                disabled={!annotator.online || flowSwitching}
+                onchange={(e) => void switchFlow(e.currentTarget.checked)}
+                data-testid="flow-on"
+              />
+              On
+            </label>
+          {/if}
+        </span>
       {/if}
+      <span class="flex items-center gap-1" role="group" aria-label="Pages shown" data-testid="pages-switch">
+        <span class="pl-1 text-xs text-clef-stone-300">Pages</span>
+        <button type="button" onclick={() => setTwoPages(false)} aria-pressed={!twoPages.on} class="rounded px-2 py-1 {twoPages.on ? 'hover:bg-clef-graphite-700' : 'bg-clef-graphite-500 text-clef-ivory'}">One</button>
+        <button type="button" onclick={() => setTwoPages(true)} aria-pressed={twoPages.on} class="rounded px-2 py-1 {twoPages.on ? 'bg-clef-graphite-500 text-clef-ivory' : 'hover:bg-clef-graphite-700'}">Two</button>
+        {#if twoPages.on && !wide}
+          <span class="text-xs text-clef-stone-300/70">(when wider than tall)</span>
+        {:else if twoPages.on && hasFlow}
+          <span class="text-xs text-clef-stone-300/70">(one at a time while a flow is on)</span>
+        {/if}
+      </span>
       <button type="button" onclick={toggleFullscreen} class="rounded px-2 py-1 hover:bg-clef-graphite-700">{fullscreen || fillInstead ? 'Exit fullscreen' : 'Fullscreen'}</button>
       <button type="button" onclick={() => ((menuOpen = false), (toolsOpen = true))} class="rounded px-2 py-1 hover:bg-clef-graphite-700" data-testid="tools-open">Tools</button>
       <a href={downloadUrl} class="rounded px-2 py-1 hover:bg-clef-graphite-700">Download</a>
