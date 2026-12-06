@@ -83,19 +83,20 @@
     </p>
   </div>
 
-  <form onsubmit={create} class="flex flex-wrap gap-2">
+  <!-- Stacked on a phone, so the name has the whole width (openclef#44). -->
+  <form onsubmit={create} class="flex flex-wrap gap-2 max-sm:flex-col">
     <label for="new-setlist" class="sr-only">New setlist name</label>
     <input
       id="new-setlist"
       bind:value={name}
       maxlength="200"
       placeholder="New setlist, e.g. Sunday service"
-      class="oc-field flex-1 min-w-[12rem]"
+      class="oc-field flex-1 min-w-[12rem] max-sm:min-h-11"
     />
     <button
       type="submit"
       disabled={creating || !name.trim()}
-      class="px-4 py-2 rounded bg-clef-claret text-clef-ivory font-medium hover:bg-clef-claret/90 disabled:opacity-50"
+      class="px-4 py-2 max-sm:min-h-11 rounded bg-clef-claret text-clef-ivory font-medium hover:bg-clef-claret/90 disabled:opacity-50"
     >
       {creating ? 'Creating…' : 'Create'}
     </button>

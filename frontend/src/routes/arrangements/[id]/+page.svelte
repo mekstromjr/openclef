@@ -170,8 +170,8 @@
   </div>
 {:else if arrangement}
   <div class="flex flex-col h-[calc(100dvh-3.5rem)]">
-    <header class="px-4 sm:px-6 pt-4 pb-3 space-y-3 border-b border-clef-graphite-500">
-      <a href={cameFrom ? `${cameFrom.pathname}${cameFrom.search}` : '/'} onclick={back} class="text-sm text-clef-stone-300/70 hover:text-clef-ivory" data-testid="back">← {backLabel(cameFrom)}</a>
+    <header class="oc-phone-taps px-4 sm:px-6 pt-4 pb-3 space-y-3 border-b border-clef-graphite-500">
+      <a href={cameFrom ? `${cameFrom.pathname}${cameFrom.search}` : '/'} onclick={back} class="inline-flex items-center max-md:min-h-11 max-md:-my-2 text-sm text-clef-stone-300/70 hover:text-clef-ivory" data-testid="back">← {backLabel(cameFrom)}</a>
 
       {#if editing}
         <form onsubmit={save} class="grid grid-cols-1 sm:grid-cols-6 gap-3 text-sm max-w-5xl">

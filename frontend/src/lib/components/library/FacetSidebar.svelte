@@ -167,7 +167,7 @@
             <button
               type="button"
               onclick={() => toggle(filter.name, filter.value)}
-              class="flex items-center gap-1 rounded-full bg-clef-claret/20 pl-2.5 pr-1.5 py-0.5 text-xs text-clef-ivory hover:bg-clef-claret/30"
+              class="flex items-center gap-1 rounded-full bg-clef-claret/20 pl-2.5 pr-1.5 py-0.5 max-md:min-h-11 text-xs text-clef-ivory hover:bg-clef-claret/30"
               aria-label="Remove filter {sectionLabel(filter.name)}: {display(filter.name, filter.value)}"
             >
               <span class="text-clef-stone-300/80">{sectionLabel(filter.name)}:</span>
@@ -177,7 +177,7 @@
           </li>
         {/each}
       </ul>
-      <button type="button" onclick={() => onNavigate(withoutFilters(params))} class="text-xs text-clef-stone-300/70 hover:text-clef-ivory">
+      <button type="button" onclick={() => onNavigate(withoutFilters(params))} class="max-md:min-h-11 text-xs text-clef-stone-300/70 hover:text-clef-ivory">
         Clear all filters
       </button>
     </div>
@@ -197,7 +197,7 @@
             onclick={() => fold(section.name)}
             aria-expanded={open}
             aria-controls="{idPrefix}-{section.name}"
-            class="w-full flex items-center justify-between gap-2 py-1 text-xs uppercase tracking-wider text-clef-stone-300/60 hover:text-clef-stone-100"
+            class="w-full flex items-center justify-between gap-2 py-1 max-md:min-h-11 text-xs uppercase tracking-wider text-clef-stone-300/60 hover:text-clef-stone-100"
           >
             <span>
               {section.label}
@@ -219,7 +219,7 @@
                   type="button"
                   onclick={() => toggle(section.name, entry.value)}
                   aria-pressed={active}
-                  class="w-full flex items-center justify-between gap-2 px-2 py-1 rounded text-left hover:bg-clef-graphite-700 {active
+                  class="w-full flex items-center justify-between gap-2 px-2 py-1 max-md:min-h-11 rounded text-left hover:bg-clef-graphite-700 {active
                     ? 'bg-clef-claret/20 text-clef-ivory'
                     : 'text-clef-stone-300'}"
                 >
@@ -232,11 +232,11 @@
             {/each}
           </ul>
           {#if more > 0 || (!all && entries.length >= LISTING_LIMIT)}
-            <button type="button" onclick={() => showAll(section.name, entries)} class="mt-1 px-2 text-xs text-clef-stone-300/70 hover:text-clef-ivory">
+            <button type="button" onclick={() => showAll(section.name, entries)} class="mt-1 px-2 max-md:min-h-11 text-xs text-clef-stone-300/70 hover:text-clef-ivory">
               Show all{more > 0 && entries.length < LISTING_LIMIT ? ` (${entries.length})` : ''}
             </button>
           {:else if all && entries.length > PREVIEW}
-            <button type="button" onclick={() => showFewer(section.name)} class="mt-1 px-2 text-xs text-clef-stone-300/70 hover:text-clef-ivory">
+            <button type="button" onclick={() => showFewer(section.name)} class="mt-1 px-2 max-md:min-h-11 text-xs text-clef-stone-300/70 hover:text-clef-ivory">
               Show fewer
             </button>
           {/if}
@@ -254,7 +254,7 @@
       oninput={find}
       placeholder="Tag, composer, key…"
       autocomplete="off"
-      class="w-full px-2.5 py-1.5 rounded bg-clef-graphite-700/60 border border-clef-graphite-500 focus:border-clef-claret focus:outline-none"
+      class="w-full px-2.5 py-1.5 max-md:min-h-11 rounded bg-clef-graphite-700/60 border border-clef-graphite-500 focus:border-clef-claret focus:outline-none"
       data-testid="filter-find"
     />
     {#if findText.trim()}
@@ -267,7 +267,7 @@
                 type="button"
                 onclick={() => pick(match)}
                 aria-pressed={active}
-                class="w-full flex items-center justify-between gap-2 px-2 py-1 rounded text-left hover:bg-clef-graphite-700 {active
+                class="w-full flex items-center justify-between gap-2 px-2 py-1 max-md:min-h-11 rounded text-left hover:bg-clef-graphite-700 {active
                   ? 'bg-clef-claret/20 text-clef-ivory'
                   : 'text-clef-stone-300'}"
               >

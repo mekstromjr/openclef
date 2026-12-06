@@ -54,8 +54,17 @@
       <div class="flex items-center gap-2">
         <h3 class="font-serif text-base truncate">{item.title}</h3>
       </div>
-      <p class="text-sm text-clef-stone-300/80 truncate">
+      <p class="text-sm text-clef-stone-300/80 truncate max-sm:hidden">
         {composers}{#if composers && item.instrumentation.length}{' — '}{/if}{item.instrumentation.join(', ')}
+      </p>
+      <!-- Phones (openclef#44): composer on its own line, then the
+           instruments (wrapping, not cut off) and the difficulty. -->
+      {#if composers}
+        <p class="text-sm text-clef-stone-300/80 truncate sm:hidden">{composers}</p>
+      {/if}
+      <p class="flex flex-wrap items-center gap-x-2 text-sm text-clef-stone-300/80 sm:hidden">
+        {#if item.instrumentation.length}<span>{item.instrumentation.join(', ')}</span>{/if}
+        <span class="text-xs"><Difficulty value={item.difficulty} /></span>
       </p>
     </div>
     <span class="text-xs hidden sm:block"><Difficulty value={item.difficulty} /></span>

@@ -41,6 +41,13 @@ each. Select a value to filter by it; select it again to remove it.
   sections you folded.
 - Long sections show their first few values. **Show all** lists the rest.
 
+## On a phone
+
+The library starts as a list, where titles and composers fit; **Grid**
+switches to covers, and this device remembers your choice. **Filters**
+opens the panel over the pieces. Its button at the bottom shows how many
+pieces your filters leave; select it to see them.
+
 ## Find a filter
 
 The **Find a filter** box at the bottom of the panel searches every

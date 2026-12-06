@@ -67,7 +67,7 @@
   }
 </script>
 
-<div class="max-w-xl mx-auto px-6 py-10 space-y-8">
+<div class="oc-phone-taps max-w-xl mx-auto px-4 sm:px-6 py-10 space-y-8">
   <header>
     <h1 class="text-2xl font-serif font-semibold">Settings</h1>
     <p class="text-sm text-clef-stone-300/70 mt-1">

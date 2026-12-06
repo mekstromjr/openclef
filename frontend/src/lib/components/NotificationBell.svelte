@@ -40,7 +40,7 @@
     <button
       type="button"
       onclick={toggle}
-      class="relative rounded p-2 text-clef-stone-300 hover:bg-clef-graphite-700 hover:text-clef-ivory"
+      class="relative rounded p-2 max-sm:p-3 text-clef-stone-300 hover:bg-clef-graphite-700 hover:text-clef-ivory"
       aria-label={inbox.dot ? 'Notifications (new)' : 'Notifications'}
       aria-expanded={open}
       data-testid="bell"
