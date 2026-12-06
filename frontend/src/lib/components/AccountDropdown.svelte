@@ -41,7 +41,7 @@
   <div class="relative">
     <button
       type="button"
-      class="px-3 py-1.5 rounded text-sm font-medium text-clef-ivory hover:bg-clef-graphite-700 transition"
+      class="max-w-[9rem] sm:max-w-none truncate px-3 py-1.5 max-sm:min-h-11 rounded text-sm font-medium text-clef-ivory hover:bg-clef-graphite-700 transition"
       onclick={(e) => {
         e.stopPropagation();
         open = !open;
@@ -49,7 +49,8 @@
     >
       {authState.user.username}
       {#if authState.user.role === 'admin'}
-        <span class="ml-1 text-xs text-clef-stone-300/70">· admin</span>
+        <!-- On a phone the role moves into the menu, so the name fits on one line (openclef#44). -->
+        <span class="ml-1 text-xs text-clef-stone-300/70 max-sm:hidden">· admin</span>
       {/if}
     </button>
 
@@ -60,6 +61,9 @@
         role="menu"
         tabindex="-1"
       >
+        {#if authState.user.role === 'admin'}
+          <p class="sm:hidden px-3 pt-2 text-xs text-clef-stone-300/70">Signed in as an admin</p>
+        {/if}
         <div class="px-3 pt-2 pb-2 border-b border-clef-graphite-500" role="group" aria-label="Scores">
           <p class="text-xs text-clef-stone-300/70">Scores</p>
           <div class="mt-1 flex rounded border border-clef-graphite-500 overflow-hidden">
@@ -68,7 +72,7 @@
                 type="button"
                 aria-pressed={scoreTheme.choice === theme.value}
                 onclick={() => void setTheme(theme.value).catch(() => {})}
-                class="flex-1 px-1.5 py-1 text-xs {scoreTheme.choice === theme.value ? 'bg-clef-claret text-clef-ivory' : 'text-clef-stone-300 hover:bg-clef-graphite-500'}"
+                class="flex-1 px-1.5 py-1 max-sm:py-2.5 text-xs {scoreTheme.choice === theme.value ? 'bg-clef-claret text-clef-ivory' : 'text-clef-stone-300 hover:bg-clef-graphite-500'}"
                 data-testid="theme-{theme.value}"
               >{theme.label}</button>
             {/each}
@@ -77,17 +81,17 @@
         <a
           href="/docs"
           onclick={close}
-          class="block px-3 py-2 text-sm text-clef-ivory hover:bg-clef-graphite-500"
+          class="block px-3 py-2 max-sm:py-3 text-sm text-clef-ivory hover:bg-clef-graphite-500"
         >Documentation</a>
         <a
           href="/settings"
           onclick={close}
-          class="block px-3 py-2 text-sm text-clef-ivory hover:bg-clef-graphite-500"
+          class="block px-3 py-2 max-sm:py-3 text-sm text-clef-ivory hover:bg-clef-graphite-500"
         >Settings</a>
         <button
           type="button"
           onclick={doLogout}
-          class="w-full text-left px-3 py-2 text-sm text-clef-ivory hover:bg-clef-graphite-500"
+          class="w-full text-left px-3 py-2 max-sm:py-3 text-sm text-clef-ivory hover:bg-clef-graphite-500"
         >Log out</button>
       </div>
     {/if}
