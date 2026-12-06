@@ -3,6 +3,8 @@
    * Your page flow for a part (openclef#86): the order its pages play in,
    * typed as ranges ("1-4, 1-2, 5-8") or built with the helpers. A preview
    * shows the pages in order with each jump marked. Only you see or use it.
+   * A saved flow can be switched off (pages in order) and on again without
+   * losing it (openclef#88).
    */
   import { untrack } from 'svelte';
   import { api, ApiError } from '$lib/api';
@@ -16,6 +18,7 @@
     repeatOrder,
     sequence,
     skipOrder,
+    type SavedFlow,
     type Segment
   } from '$lib/viewer/flow';
 
@@ -23,18 +26,26 @@
     partId,
     pageCount,
     segments,
+    enabled,
+    switching,
     online,
+    onSwitch,
     onSaved,
     onClose
   }: {
     partId: string;
     pageCount: number;
     segments: Segment[];
+    /** The saved flow is on (turns follow it). */
+    enabled: boolean;
+    switching: boolean;
     /** Saving needs the server; offline the flow is read-only. */
     online: boolean;
-    onSaved: (segments: Segment[]) => void;
+    onSwitch: (on: boolean) => void;
+    onSaved: (flow: SavedFlow) => void;
     onClose: () => void;
   } = $props();
+  const saved = $derived(segments.length > 0 && !isPlain(segments, pageCount));
 
   // Starts from the saved order each time the panel opens.
   let text = $state(untrack(() => formatFlow(segments)));
@@ -81,9 +92,9 @@
     busy = true;
     error = null;
     try {
-      const saved = await api.put<{ segments: Segment[] }>(`/api/v1/parts/${partId}/flow`, { segments: next });
-      void keepFlow(partId, saved);
-      onSaved(saved.segments);
+      const answer = await api.put<SavedFlow>(`/api/v1/parts/${partId}/flow`, { segments: next });
+      void keepFlow(partId, answer);
+      onSaved(answer);
       onClose();
     } catch (e) {
       error = e instanceof ApiError && e.status === 422 ? `Use pages from 1 to ${pageCount}.` : "Couldn't save. Check the connection and try again.";
@@ -104,6 +115,15 @@
     <h2 id="flow-heading" class="font-serif text-base font-semibold">Page flow</h2>
     <button type="button" onclick={onClose} class="rounded p-1 text-clef-stone-300 hover:text-clef-ivory" aria-label="Close page flow"><Icon name="close" /></button>
   </div>
+  {#if saved}
+    <label class="flex items-center gap-2 rounded bg-clef-graphite-700/60 px-3 py-2">
+      <input type="checkbox" checked={enabled} disabled={!online || switching} onchange={(e) => onSwitch(e.currentTarget.checked)} data-testid="flow-on-panel" />
+      <span>
+        Use this flow
+        <span class="block text-xs text-clef-stone-300/70">{enabled ? 'Turns follow the order below.' : 'Off: pages play in order. The flow is kept.'}</span>
+      </span>
+    </label>
+  {/if}
   <p class="text-xs text-clef-stone-300/80">
     The order the pages play in, for you only. Next page follows it. For a D.C. al Coda write
     <code>1-4, 1-2, 5-8</code>; leave it empty for page order.

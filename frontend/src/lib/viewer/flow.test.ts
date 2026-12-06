@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  playing,
   backStep,
   backToOrder,
   formatFlow,
@@ -131,5 +132,15 @@ describe('helpers', () => {
 
   it('writes ordinals', () => {
     expect([1, 2, 3, 4, 11, 12, 13, 21, 22].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd']);
+  });
+});
+
+describe('switching a flow off (openclef#88)', () => {
+  const flow: [number, number][] = [[1, 4], [1, 2], [5, 8]];
+  it('plays the flow while on, page order while off, and keeps it', () => {
+    expect(playing({ segments: flow, enabled: true })).toEqual(flow);
+    expect(playing({ segments: flow, enabled: false })).toEqual([]);
+    // Saved before switching existed: on.
+    expect(playing({ segments: flow })).toEqual(flow);
   });
 });

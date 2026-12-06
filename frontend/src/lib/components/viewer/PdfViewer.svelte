@@ -81,9 +81,11 @@
     isPlain,
     jumpsAfter,
     ordinal,
+    playing,
     sequence,
     stepOf,
     timeThrough,
+    type SavedFlow,
     type Segment
   } from '$lib/viewer/flow';
   import MusicTools from './MusicTools.svelte';
@@ -146,8 +148,14 @@
   // Your page flow for this part (openclef#86): the order pages play in.
   // `step` is the place in it; with no flow the order is every page.
   let flowSegments = $state<Segment[]>([]);
-  const order = $derived(sequence(flowSegments, pageCount));
-  const hasFlow = $derived(pageCount > 0 && flowSegments.length > 0 && !isPlain(flowSegments, pageCount));
+  // Switched off, the flow is kept and pages play in order (openclef#88).
+  let flowOn = $state(true);
+  let flowSwitching = $state(false);
+  const order = $derived(sequence(playing({ segments: flowSegments, enabled: flowOn }), pageCount));
+  /** A flow is saved for this part, on or off. */
+  const flowSaved = $derived(pageCount > 0 && flowSegments.length > 0 && !isPlain(flowSegments, pageCount));
+  /** A flow is saved and on: turns follow it. */
+  const hasFlow = $derived(flowSaved && flowOn);
   let step = $state(0);
   let flowOpen = $state(false);
   /** Showing the top half of `page + 1` over the bottom half of `page`. */
@@ -334,7 +342,9 @@
       // since open() started (renderPage won't cache it, but be certain).
       cache.clear();
       pageCount = loaded.numPages;
-      flowSegments = await flowLoading;
+      const flow = await flowLoading;
+      flowSegments = flow.segments;
+      flowOn = flow.enabled !== false;
       if (token !== loadToken) return;
       status = 'ready';
       showHeading();
@@ -351,16 +361,40 @@
 
   /** Your flow for a part, from the server, or this device's saved copy
    * when the server can't be reached. None: page order. */
-  async function loadFlow(id: string | null): Promise<Segment[]> {
-    if (!id) return [];
+  async function loadFlow(id: string | null): Promise<SavedFlow> {
+    const none: SavedFlow = { segments: [] };
+    if (!id) return none;
     try {
       // A saved part doesn't wait on a network that never answers.
-      const flow = await api.get<{ segments: Segment[] }>(`/api/v1/parts/${id}/flow`, hasSavedPdf(id) ? fallbackTimeout() : {});
+      const flow = await api.get<SavedFlow>(`/api/v1/parts/${id}/flow`, hasSavedPdf(id) ? fallbackTimeout() : {});
       void keepFlow(id, flow);
-      return flow.segments;
+      return flow;
     } catch (error) {
-      if (!isUnreachable(error)) return [];
-      return (await savedFlow<{ segments: Segment[] }>(id))?.segments ?? [];
+      if (!isUnreachable(error)) return none;
+      return (await savedFlow<SavedFlow>(id)) ?? none;
+    }
+  }
+
+  /** Switch your flow off (page order, kept) or on again, staying on the
+   * page you're looking at. Needs the server, like changing the flow. */
+  async function switchFlow(on: boolean) {
+    if (!partId || flowSwitching || on === flowOn) return;
+    const id = partId;
+    const at = page;
+    flowSwitching = true;
+    flowOn = on;
+    void goStep(stepOf(order, at, 0));
+    try {
+      const saved = await api.patch<SavedFlow>(`/api/v1/parts/${id}/flow`, { enabled: on });
+      void keepFlow(id, saved);
+    } catch {
+      // Not saved: show what the server still has.
+      if (partId === id) {
+        flowOn = !on;
+        void goStep(stepOf(order, page, 0));
+      }
+    } finally {
+      flowSwitching = false;
     }
   }
 
@@ -843,9 +877,13 @@
       {partId}
       {pageCount}
       segments={flowSegments}
+      enabled={flowOn}
+      switching={flowSwitching}
       online={annotator.online}
+      onSwitch={switchFlow}
       onSaved={(saved) => {
-        flowSegments = saved;
+        flowSegments = saved.segments;
+        flowOn = saved.enabled !== false;
         // Stay on the page you're looking at, in the new order.
         void goStep(stepOf(order, page, 0));
       }}
@@ -879,7 +917,21 @@
         <button type="button" onclick={toggleFill} class="rounded px-2 py-1 hover:bg-clef-graphite-700" data-testid="fill-toggle">{filled && !fillInstead ? 'Leave fill screen' : 'Fill screen'}</button>
       {/if}
       {#if partId}
-        <button type="button" onclick={() => ((menuOpen = false), (flowOpen = true))} class="rounded px-2 py-1 hover:bg-clef-graphite-700" data-testid="flow-open">{hasFlow ? 'Page flow (on)' : 'Page flow'}</button>
+        <span class="flex items-center gap-1 rounded bg-clef-graphite-700/40 pr-2">
+          <button type="button" onclick={() => ((menuOpen = false), (flowOpen = true))} class="rounded px-2 py-1 hover:bg-clef-graphite-700" data-testid="flow-open">Page flow</button>
+          {#if flowSaved}
+            <label class="flex items-center gap-1 text-xs text-clef-stone-300" title={annotator.online ? '' : "Can't be changed offline"}>
+              <input
+                type="checkbox"
+                checked={flowOn}
+                disabled={!annotator.online || flowSwitching}
+                onchange={(e) => void switchFlow(e.currentTarget.checked)}
+                data-testid="flow-on"
+              />
+              On
+            </label>
+          {/if}
+        </span>
       {/if}
       <button type="button" onclick={toggleFullscreen} class="rounded px-2 py-1 hover:bg-clef-graphite-700">{fullscreen || fillInstead ? 'Exit fullscreen' : 'Fullscreen'}</button>
       <button type="button" onclick={() => ((menuOpen = false), (toolsOpen = true))} class="rounded px-2 py-1 hover:bg-clef-graphite-700" data-testid="tools-open">Tools</button>

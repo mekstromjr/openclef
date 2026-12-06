@@ -12,6 +12,19 @@ import type { CanSplit } from './half-turn';
 export type Segment = [number, number];
 
 /** Where the viewer is in the order. `split`: half-way to the next step. */
+/** A flow as the server (or this device's saved copy) gives it. `enabled`
+ * false: switched off, pages play in order (openclef#88). Copies saved
+ * before switching existed have no `enabled`: they were on. */
+export interface SavedFlow {
+  segments: Segment[];
+  enabled?: boolean;
+}
+
+/** The ranges that play: the flow while it's on, else none (page order). */
+export function playing(flow: SavedFlow): Segment[] {
+  return flow.enabled === false ? [] : flow.segments;
+}
+
 export interface Step {
   step: number;
   split: boolean;
