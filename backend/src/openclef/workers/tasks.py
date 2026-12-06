@@ -8,6 +8,7 @@ connections belong to the loop that opened them.
 from __future__ import annotations
 
 import asyncio
+import os
 import tempfile
 import uuid
 from collections.abc import AsyncIterator
@@ -21,7 +22,8 @@ from sqlalchemy.pool import NullPool
 from openclef import workers  # noqa: F401  (registers the broker first)
 from openclef.config import get_settings
 from openclef.models.library import Part
-from openclef.services.uploads import thumbnail_key
+from openclef.services.display_copy import build_display_copy
+from openclef.services.uploads import display_key, thumbnail_key
 from openclef.storage import KeyNotFoundError, build_storage
 from openclef.workers.thumbnails import render_first_page_png
 
@@ -30,6 +32,12 @@ log = structlog.get_logger()
 
 async def _single_chunk(payload: bytes) -> AsyncIterator[bytes]:
     yield payload
+
+
+async def _file_chunks(path: str, size: int = 1024 * 1024) -> AsyncIterator[bytes]:
+    with open(path, "rb") as source:
+        while chunk := source.read(size):
+            yield chunk
 
 
 async def generate_thumbnail(part_id: uuid.UUID) -> bool:
@@ -76,3 +84,81 @@ async def generate_thumbnail(part_id: uuid.UUID) -> bool:
 @dramatiq.actor(queue_name="thumbnails", max_retries=3, time_limit=120_000)
 def render_thumbnail(part_id: str) -> None:
     asyncio.run(generate_thumbnail(uuid.UUID(part_id)))
+
+
+async def generate_display_copy(part_id: uuid.UUID) -> bool:
+    """Decide what the viewer gets for a part (openclef#87): a smaller copy
+    when its scan is oversized, else the original. Returns False when the
+    part (or its PDF) no longer exists. A part already decided is left."""
+    settings = get_settings()
+    engine = create_async_engine(settings.database_url, poolclass=NullPool)
+    storage = build_storage()
+    try:
+        async with AsyncSession(engine) as session:
+            row = (
+                await session.execute(
+                    select(Part.storage_key, Part.file_size_bytes, Part.display_storage_key).where(
+                        Part.id == part_id
+                    )
+                )
+            ).one_or_none()
+            if row is None:
+                log.info("openclef.display_copy.part_gone", part_id=str(part_id))
+                return False
+            storage_key, size, decided = row
+            if decided is not None:
+                return True
+            try:
+                body = await storage.get(storage_key)
+            except KeyNotFoundError:
+                log.warning("openclef.display_copy.pdf_missing", part_id=str(part_id))
+                return False
+            key, key_size = storage_key, size
+            with tempfile.TemporaryDirectory() as folder:
+                source = os.path.join(folder, "source.pdf")
+                target = os.path.join(folder, "display.pdf")
+                with open(source, "wb") as out:
+                    async for chunk in body:
+                        out.write(chunk)
+                try:
+                    result = build_display_copy(source, target, max_dpi=settings.display_max_dpi)
+                except Exception as exc:
+                    # A PDF pypdf can't rewrite is viewed as it is; pdf.js
+                    # may still read it. Deciding it stops the backfill
+                    # trying again.
+                    log.warning("openclef.display_copy.failed", part_id=str(part_id), error=str(exc))
+                    result = None
+                if result is not None and result.shrunk:
+                    key, key_size = display_key(part_id), os.path.getsize(target)
+                    await storage.put(key, _file_chunks(target))
+            updated = await session.execute(
+                update(Part)
+                .where(Part.id == part_id, Part.display_storage_key.is_(None))
+                .values(display_storage_key=key, display_size_bytes=key_size)
+            )
+            await session.commit()
+            if updated.rowcount == 0 and key != storage_key:
+                # Part deleted meanwhile: don't leave an unreachable copy.
+                # (Decided by another run instead: that run wrote this same
+                # key, which must stay.)
+                gone = (await session.execute(select(Part.id).where(Part.id == part_id))).first() is None
+                if gone:
+                    await storage.delete(key)
+        log.info(
+            "openclef.display_copy.done",
+            part_id=str(part_id),
+            shrunk=result.shrunk if result else 0,
+            skipped=result.skipped if result else {},
+            bytes=key_size,
+            original_bytes=size,
+        )
+        return True
+    finally:
+        await engine.dispose()
+
+
+# Long scores take a while: the Messiah's 262 1200-dpi pages took ~30 s
+# on a laptop core; the worker pod has far less CPU.
+@dramatiq.actor(queue_name="display", max_retries=2, time_limit=30 * 60_000)
+def make_display_copy(part_id: str) -> None:
+    asyncio.run(generate_display_copy(uuid.UUID(part_id)))

@@ -6,6 +6,7 @@ text); current convention from the upload router (ticket 0138):
 
   PDFs       → "scores/{arrangement_id}/{part_id}.pdf"
   Thumbnails → "thumbnails/{part_id}.png"
+  Viewing    → "display/{part_id}.pdf" (openclef#87)
 
 `StorageMeta` is the small descriptor returned by `head()` and `put()`.
 We keep it minimal — anything more elaborate (etags, content-types) is

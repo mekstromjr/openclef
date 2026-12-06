@@ -44,6 +44,10 @@ class Settings(BaseSettings):
     upload_chunk_bytes: int = 1024 * 1024
     # Width of the first-page thumbnail PNG the worker renders.
     thumbnail_width_px: int = 600
+    # Images in a PDF sharper than this (by a factor of 2 or more) are
+    # brought down to about it in the copy the viewer gets (openclef#87).
+    # 300 dpi is print resolution: past any tablet screen at full page.
+    display_max_dpi: int = 300
     # Dramatiq broker. "stub" keeps jobs in memory (tests only).
     worker_broker: Literal["redis", "stub"] = "redis"
 
