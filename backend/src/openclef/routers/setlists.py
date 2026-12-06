@@ -415,6 +415,8 @@ async def replace_items(
                 "deleted_by": None,
                 "deleted_at": None,
                 "piece_owner_id": None,
+                "removed_arrangement_id": None,
+                "removed_part_id": None,
             }
         rows.append(row)
     await db.execute(sql_delete(SetlistItem).where(SetlistItem.setlist_id == setlist_id))

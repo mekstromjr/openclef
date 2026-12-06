@@ -53,6 +53,22 @@ class Settings(BaseSettings):
     # a 1 GiB worker holds with room for its own ~250 MB. The Messiah's
     # 1200 dpi pages are 136 MP.
     display_max_image_pixels: int = 400_000_000
+    # --- Recoverable deletes and housekeeping (openclef#45) ---
+    # A deleted piece, and the files of a removed part, stay recoverable
+    # this long before the worker erases them.
+    deleted_retention_days: int = 30
+    # How often the worker's housekeeping loop wakes (purges, backups).
+    housekeeping_interval_seconds: int = 600
+    # Backups: after the library changes, the worker writes one archive
+    # (database dump + list of stored files) at most this often, into
+    # storage under `backups/`, and keeps each this long.
+    backup_enabled: bool = True
+    backup_interval_hours: int = 6
+    backup_retention_days: int = 30
+    # pg_dump from the client package matching the server's major version
+    # (the image ships postgresql-client-16).
+    pg_dump_path: str = "pg_dump"
+    backup_dump_timeout_seconds: int = 1800
     # Dramatiq broker. "stub" keeps jobs in memory (tests only).
     worker_broker: Literal["redis", "stub"] = "redis"
 

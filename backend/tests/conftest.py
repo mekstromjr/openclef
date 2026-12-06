@@ -62,6 +62,8 @@ _ensure_docker_host()
 # decorated, so the in-memory stub must be chosen before anything imports
 # openclef.workers.tasks (main.py does, via the arrangements router).
 os.environ["OPENCLEF_WORKER_BROKER"] = "stub"
+# No housekeeping thread in a test worker; tests call run_once() themselves.
+os.environ["OPENCLEF_HOUSEKEEPING_INTERVAL_SECONDS"] = "0"
 
 import pytest  # noqa: E402
 import pytest_asyncio  # noqa: E402
@@ -310,6 +312,8 @@ async def app_kit(
         "arrangements",
         "user_settings",
         "users",
+        "storage_purges",
+        "backup_runs",
     ]
     async with test_engine.begin() as conn:
         await conn.execute(sa_text(f"TRUNCATE {', '.join(domain_tables)} CASCADE"))

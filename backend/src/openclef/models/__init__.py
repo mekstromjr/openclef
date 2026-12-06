@@ -11,6 +11,7 @@ from openclef.models.enrichment import EnrichmentJob  # noqa: F401
 from openclef.models.flow import PartFlow  # noqa: F401
 from openclef.models.library import Arrangement, ArrangementTag, Part, Tag  # noqa: F401
 from openclef.models.notification import Notification  # noqa: F401
+from openclef.models.operations import BackupRun, StoragePurge  # noqa: F401
 from openclef.models.setlist import Setlist, SetlistItem  # noqa: F401
 from openclef.models.sharing import (  # noqa: F401
     Group,
@@ -22,6 +23,7 @@ from openclef.models.user import User, UserSettings  # noqa: F401
 
 __all__ = [
     "Annotation",
+    "BackupRun",
     "ArrangementShare",
     "Group",
     "GroupMember",
@@ -34,6 +36,7 @@ __all__ = [
     "Part",
     "Setlist",
     "SetlistItem",
+    "StoragePurge",
     "Tag",
     "User",
     "UserSettings",

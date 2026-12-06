@@ -20,9 +20,10 @@ every member through.
 """
 from __future__ import annotations
 
-from sqlalchemy import ColumnElement, Select, or_, select, true
+from sqlalchemy import ColumnElement, Select, or_, select
 
 from openclef.models.enums import SharePermission, UserRole
+from openclef.models.library import Arrangement
 from openclef.models.setlist import Setlist
 from openclef.models.sharing import GroupMember, SetlistShare
 from openclef.models.user import User
@@ -51,8 +52,11 @@ def visible_setlists(user: User) -> ColumnElement[bool]:
 
 def visible_arrangements(user: User) -> ColumnElement[bool]:
     """WHERE clause on `Arrangement` for the pieces `user` can see: all of
-    them, for any signed-in member (the library is shared)."""
-    return true()
+    them, for any signed-in member (the library is shared), except deleted
+    ones. A deleted piece waits for its purge hidden from everyone, admins
+    included; they reach it only through the recently deleted list
+    (openclef#45)."""
+    return Arrangement.deleted_at.is_(None)
 
 
 def can_delete_piece(user: User) -> bool:

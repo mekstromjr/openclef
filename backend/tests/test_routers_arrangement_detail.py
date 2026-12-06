@@ -8,9 +8,10 @@ import uuid
 
 from openclef.auth.hashing import hash_password
 from openclef.models.enums import UserRole
-from openclef.models.library import Part
+from openclef.models.library import Arrangement, Part
 from openclef.models.setlist import Setlist, SetlistItem
 from openclef.models.user import User
+from tests.factories import purge_after_retention
 from tests.pdf_fixtures import make_pdf
 
 PASSWORD = "hunter2hunter2"
@@ -110,7 +111,9 @@ async def test_patch_can_clear_an_optional_field(app_kit):
     assert r.json()["difficulty"] is None
 
 
-async def test_delete_by_an_admin_removes_rows_and_files(app_kit):
+async def test_delete_by_an_admin_hides_the_piece_until_the_purge(app_kit):
+    """A deleted piece is gone for everyone at once, but its rows and files
+    wait for the purge after the retention (openclef#45)."""
     await _user(app_kit, "member")
     await _login(app_kit, "member")
     body = await _upload(app_kit)
@@ -120,9 +123,19 @@ async def test_delete_by_an_admin_removes_rows_and_files(app_kit):
     r = await app_kit.client.delete(f"/api/v1/arrangements/{arrangement_id}")
     assert r.status_code == 204
     assert (await app_kit.client.get(f"/api/v1/arrangements/{arrangement_id}")).status_code == 404
+    assert (await app_kit.client.get(f"/api/v1/parts/{part['id']}/file")).status_code == 404
+    assert (await app_kit.client.get("/api/v1/arrangements")).json()["total"] == 0
+    await _login(app_kit, "member")
+    assert (await app_kit.client.get(f"/api/v1/parts/{part['id']}/file")).status_code == 404
+    assert await app_kit.storage.exists(part["storage_key"])
+
+    assert (await purge_after_retention(app_kit, days=29)).pieces == 0
+    assert await app_kit.storage.exists(part["storage_key"])
+    assert (await purge_after_retention(app_kit)).pieces == 1
     assert not await app_kit.storage.exists(part["storage_key"])
     async with app_kit.sessionmaker() as s:
         assert await s.get(Part, uuid.UUID(part["id"])) is None
+        assert await s.get(Arrangement, uuid.UUID(arrangement_id)) is None
 
 
 async def test_only_an_admin_deletes_a_piece(app_kit):

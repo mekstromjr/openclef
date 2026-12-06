@@ -25,9 +25,13 @@ from openclef.models.library import Part
 from openclef.services.display_copy import build_display_copy
 from openclef.services.uploads import display_key, thumbnail_key
 from openclef.storage import KeyNotFoundError, build_storage
+from openclef.workers.housekeeping import Housekeeping, run_once
 from openclef.workers.thumbnails import render_first_page_png
 
 log = structlog.get_logger()
+
+# Purges and backups on a timer inside the worker process (openclef#45).
+workers.broker.add_middleware(Housekeeping())
 
 
 async def _single_chunk(payload: bytes) -> AsyncIterator[bytes]:
@@ -172,3 +176,15 @@ async def generate_display_copy(part_id: uuid.UUID) -> bool:
 @dramatiq.actor(queue_name="display", max_retries=2, time_limit=30 * 60_000)
 def make_display_copy(part_id: str) -> None:
     asyncio.run(generate_display_copy(uuid.UUID(part_id)))
+
+
+class HousekeepingBusy(Exception):
+    """Another pass holds the lock; Dramatiq retries the message."""
+
+
+@dramatiq.actor(queue_name="housekeeping", max_retries=6, min_backoff=30_000, time_limit=3_600_000)
+def backup_now() -> None:
+    """An admin's Back up now (openclef#45): one housekeeping pass that
+    writes a backup whether or not one is due."""
+    if not asyncio.run(run_once(requested_backup=True)):
+        raise HousekeepingBusy

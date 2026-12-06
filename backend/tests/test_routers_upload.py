@@ -12,6 +12,7 @@ from openclef.models.enums import UserRole
 from openclef.models.library import Arrangement, Part
 from openclef.models.user import User
 from openclef.workers import broker
+from tests.factories import purge_after_retention
 from tests.pdf_fixtures import make_pdf
 
 PASSWORD = "hunter2hunter2"
@@ -209,9 +210,14 @@ async def test_delete_part_by_uploader_removes_row_and_blob(app_kit):
     arrangement_id, part = body["arrangement"]["id"], body["part"]
     r = await app_kit.client.delete(f"/api/v1/arrangements/{arrangement_id}/parts/{part['id']}")
     assert r.status_code == 204
-    assert not await app_kit.storage.exists(part["storage_key"])
     async with app_kit.sessionmaker() as s:
         assert await s.get(Part, uuid.UUID(part["id"])) is None
+    # The file waits out the retention, then the worker erases it (openclef#45).
+    assert await app_kit.storage.exists(part["storage_key"])
+    assert (await purge_after_retention(app_kit, days=29)).files == 0
+    assert await app_kit.storage.exists(part["storage_key"])
+    assert (await purge_after_retention(app_kit)).files >= 1
+    assert not await app_kit.storage.exists(part["storage_key"])
 
 
 async def test_any_member_deletes_a_part(app_kit):
@@ -232,6 +238,8 @@ async def test_any_member_deletes_a_part(app_kit):
         await _login(app_kit, remover)
         r = await app_kit.client.delete(f"/api/v1/arrangements/{arrangement_id}/parts/{part['id']}")
         assert r.status_code == 204, (remover, r.text)
+    await purge_after_retention(app_kit)
+    for part in (body["part"], second.json()):
         assert not await app_kit.storage.exists(part["storage_key"])
     r = await app_kit.client.delete(f"/api/v1/arrangements/{arrangement_id}/parts/{body['part']['id']}")
     assert (r.status_code, r.json()["detail"]) == (404, "part_not_found")

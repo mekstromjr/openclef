@@ -3,6 +3,7 @@
   import { ApiError, api, startSso, type OidcConfig, type UserSettings } from '$lib/api';
   import GroupSettings from '$lib/components/settings/GroupSettings.svelte';
   import AccountSettings from '$lib/components/settings/AccountSettings.svelte';
+  import OperationsSettings from '$lib/components/settings/OperationsSettings.svelte';
   import PedalSettings from '$lib/components/settings/PedalSettings.svelte';
   import PencilSettings from '$lib/components/settings/PencilSettings.svelte';
   import { authState, bootstrap } from '$lib/stores/auth.svelte';
@@ -143,6 +144,7 @@
   <GroupSettings />
   {#if authState.user?.role === 'admin'}
     <AccountSettings />
+    <OperationsSettings />
   {/if}
 
   {#if sso?.enabled && authState.user}

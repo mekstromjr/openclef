@@ -14,7 +14,9 @@ can find, play and download it. Nobody owns a piece.
 - **Anyone** can add music, fix a piece's details and tags, and add or
   remove its parts.
 - **Admins** can delete a whole piece. It's gone for everyone, and setlists
-  that held it show "*Title* was deleted".
+  that held it show "*Title* was deleted". For 30 days an admin can restore
+  it, with its place on those setlists, from **Settings > Operations**. See
+  [Backups and recovery](/docs/guides/backups).
 - Each piece shows who added it, for reference only. **Added by me** at the
   top of the library shows just the pieces you added.
 - Your notes on a score are yours: **private** notes only you see; **shared**

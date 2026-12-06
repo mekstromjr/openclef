@@ -12,7 +12,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, SmallInteger, Text, UniqueConstraint, Uuid
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, SmallInteger, Text, UniqueConstraint, Uuid, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from openclef.db import Base
@@ -50,6 +50,11 @@ class SetlistItem(Base):
             "arrangement_id IS NOT NULL OR deleted_at IS NOT NULL", name="ck_setlist_items_piece_or_deleted"
         ),
         Index("ix_setlist_items_arrangement_id", "arrangement_id"),
+        Index(
+            "ix_setlist_items_removed_arrangement_id",
+            "removed_arrangement_id",
+            postgresql_where=text("removed_arrangement_id IS NOT NULL"),
+        ),
         UniqueConstraint("id", name="uq_setlist_items_id"),
     )
 
@@ -82,6 +87,10 @@ class SetlistItem(Base):
     piece_owner_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
+    # The piece and part the entry held, so restoring a deleted piece puts
+    # the entry back (openclef#45). No foreign keys: both may be gone later.
+    removed_arrangement_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(), nullable=True)
+    removed_part_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(), nullable=True)
 
     setlist: Mapped[Setlist] = relationship(back_populates="items")
 

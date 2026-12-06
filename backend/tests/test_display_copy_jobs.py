@@ -15,6 +15,7 @@ from openclef.models.user import User
 from openclef.workers import broker
 from openclef.workers.backfill_display import queue_undecided
 from openclef.workers.tasks import generate_display_copy
+from tests.factories import purge_after_retention
 from tests.pdf_fixtures import make_pdf, make_scan_pdf
 
 PASSWORD = "hunter2hunter2"
@@ -136,6 +137,7 @@ async def test_deleting_a_part_or_piece_removes_its_copy(app_kit):
     assert await app_kit.storage.exists(copy)
     r = await app_kit.client.delete(f"/api/v1/arrangements/{arrangement_id}/parts/{part['id']}")
     assert r.status_code == 204
+    await purge_after_retention(app_kit)
     assert not await app_kit.storage.exists(copy)
 
     r = await app_kit.client.post(
@@ -148,6 +150,8 @@ async def test_deleting_a_part_or_piece_removes_its_copy(app_kit):
     assert await app_kit.storage.exists(copy)
     r = await app_kit.client.delete(f"/api/v1/arrangements/{arrangement_id}")
     assert r.status_code == 204
+    assert await app_kit.storage.exists(copy)
+    await purge_after_retention(app_kit)
     assert not await app_kit.storage.exists(copy)
 
 
