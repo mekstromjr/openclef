@@ -36,6 +36,7 @@
   import PieceList from '$lib/components/setlists/PieceList.svelte';
   import { pageTurn } from '$lib/viewer/page-keys';
   import { pedal } from '$lib/viewer/pedal.svelte';
+  import type { Neighbour, Neighbours } from '$lib/viewer/standby';
 
   let setlist = $state<SetlistDetail | null>(null);
   // Every entry, openable or not, for the piece list.
@@ -54,6 +55,15 @@
   const entry = $derived<SetlistEntry | null>(setlist?.items[index] ?? null);
   const upcoming = $derived<SetlistEntry | null>(setlist?.items[index + 1] ?? null);
   const fileUrl = (partId: string) => `/api/v1/parts/${partId}/file`;
+
+  /** The piece at `at`, as the viewer will open it, so it can be kept
+   * open ahead (openclef#90). The url matches the viewer's own below. */
+  function neighbourAt(at: number): Neighbour | null {
+    const partId = setlist?.items[at]?.effective_part_id;
+    if (!partId) return null;
+    return { url: `${fileUrl(partId)}#${at}`, partId, bytes: () => prefetched.get(partId) ?? savedBytes(partId) };
+  }
+  const neighbours = $derived<Neighbours>({ next: neighbourAt(index + 1), previous: neighbourAt(index - 1) });
 
   /** A saved PDF, or null to fetch it. */
   function savedBytes(partId: string | null | undefined): Promise<ArrayBuffer> | null {
@@ -208,6 +218,7 @@
           onStart={() => goTo(index - 1, 'last')}
           paused={piecesOpen}
           onKey={onPiecesKey}
+          {neighbours}
         >
           {#snippet menu({ close })}
             <button type="button" onclick={() => { close(); piecesOpen = true; }} class="flex items-center gap-1.5 rounded px-2 py-1 hover:bg-clef-graphite-700" title="Pieces (P)" data-testid="pieces-button"><Icon name="list" /> Pieces</button>
