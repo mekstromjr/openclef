@@ -161,6 +161,10 @@
   let pair = $state<{ left: PageSize; right: PageSize | null; leftShare: number } | null>(null);
   const pairRight = $derived(paired && pair?.right ? page + 1 : null);
   let status = $state<'loading' | 'ready' | 'failed'>('loading');
+  /** A page of this score has been drawn. Until then the page stays
+   * hidden: a canvas not yet drawn is a small blank box, and a large scan
+   * can take seconds to draw its first page. */
+  let painted = $state(false);
   let menuOpen = $state(false);
   /** The metronome, tuner and pitch pipe panel (openclef#80-#82). */
   let toolsOpen = $state(false);
@@ -309,6 +313,7 @@
   async function open(source: string) {
     const token = ++loadToken;
     status = 'loading';
+    painted = false;
     cache.clear();
     shapes.clear();
     page = 1;
@@ -463,6 +468,7 @@
     const context = canvas.getContext('2d');
     context?.drawImage(left, 0, 0, widths[0], height);
     if (right) context?.drawImage(right, widths[0], 0, widths[1], height);
+    painted = true;
     pageSize = leftSize;
     pair = { left: leftSize, right: rightSize ?? null, leftShare: widths[0] / canvas.width };
     // Render ahead: the next pair first, then the previous one.
@@ -523,6 +529,7 @@
     } else {
       splitAt = HALF;
     }
+    painted = true;
     // Render ahead: next first (the common direction), then previous.
     if (target < pageCount) void renderPage(target + 1).catch(() => {});
     if (splitting && target + 1 < pageCount) void renderPage(target + 2).catch(() => {});
@@ -730,7 +737,7 @@
   >
     <!-- The filter covers the page and its notes alike. -->
     <div
-      class="relative shadow-lg {status === 'ready' ? '' : 'invisible'}"
+      class="relative shadow-lg {status === 'ready' && painted ? '' : 'invisible'}"
       style={look === 'filter' ? 'filter: invert(1) hue-rotate(180deg)' : undefined}
       data-look={look}
       data-testid="score-page"
@@ -767,8 +774,11 @@
         ></div>
       {/if}
     </div>
-    {#if status === 'loading'}
-      <p class="absolute text-clef-stone-300/70 text-sm">Loading score…</p>
+    {#if status === 'loading' || (status === 'ready' && !painted)}
+      <p class="absolute flex items-center gap-2 text-clef-stone-300/70 text-sm" role="status" data-testid="score-loading">
+        <span class="inline-block size-4 animate-spin rounded-full border-2 border-clef-stone-300/30 border-t-clef-stone-300/80" aria-hidden="true"></span>
+        Loading score…
+      </p>
     {:else if status === 'failed'}
       <p class="absolute text-clef-claret text-sm">This score couldn't be opened.</p>
     {/if}
