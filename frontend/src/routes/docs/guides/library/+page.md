@@ -59,4 +59,5 @@ that instead. It looks the same on screen. **Download** always gives the
 file you uploaded.
 
 A setlist you saved for offline use before the lighter copy existed still
-holds the original. Save it again to swap it for the lighter one.
+holds the original. Save it again: OpenClef sees the file has changed and
+swaps in the lighter one.

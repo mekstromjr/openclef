@@ -58,9 +58,7 @@ async def get_part_file(
     part = await _load_part(db, part_id, user)
     # Viewing gets the smaller copy of an oversized scan (openclef#87);
     # a download is always the original.
-    key, size = part.storage_key, part.file_size_bytes
-    if not download and part.display_storage_key and part.display_size_bytes is not None:
-        key, size = part.display_storage_key, part.display_size_bytes
+    key, size = (part.storage_key, part.file_size_bytes) if download else part.viewing
     try:
         body = await storage.get(key)
     except KeyNotFoundError:

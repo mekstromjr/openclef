@@ -146,3 +146,24 @@ async def test_backfill_queues_only_undecided_parts(app_kit):
     broker.flush_all()
     assert await queue_undecided() == 1
     assert _queued("display") == [undecided["id"]]
+
+
+async def test_setlist_entries_give_the_size_the_viewer_gets(app_kit):
+    """A device that saved the original sees the size change and fetches
+    the lighter copy when the setlist is saved again."""
+    body = await _admin_upload(app_kit, make_scan_pdf(1200))
+    part = body["part"]
+    r = await app_kit.client.post("/api/v1/setlists", json={"name": "Concert"})
+    assert r.status_code == 201, r.text
+    sid = r.json()["id"]
+    r = await app_kit.client.post(f"/api/v1/setlists/{sid}/items", json={"arrangement_id": body["arrangement"]["id"]})
+    assert r.status_code in (200, 201), r.text
+
+    async def view_bytes() -> int:
+        detail = (await app_kit.client.get(f"/api/v1/setlists/{sid}")).json()
+        return detail["items"][0]["view_bytes"]
+
+    assert await view_bytes() == part["file_size_bytes"]
+    await generate_display_copy(uuid.UUID(part["id"]))
+    row = await _part(app_kit, part["id"])
+    assert await view_bytes() == row.display_size_bytes != part["file_size_bytes"]

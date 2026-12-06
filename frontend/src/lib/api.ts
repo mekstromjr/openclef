@@ -366,6 +366,8 @@ export interface SetlistEntry {
   effective_part_id: string | null;
   part_label: string | null;
   page_count: number | null;
+  /** Size of the file the viewer gets (openclef#87); null with no part. */
+  view_bytes?: number | null;
   thumbnail_ready: boolean;
 }
 

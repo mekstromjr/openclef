@@ -7,6 +7,8 @@ import {
   isUnreachable,
   offlineStatus,
   partsOf,
+  stillCurrent,
+  viewSizes,
   totalBytes,
   withPrepared,
   withoutSetlist
@@ -184,5 +186,27 @@ describe('formatBytes', () => {
     expect(formatBytes(650 * 1024)).toBe('650 KB');
     expect(formatBytes(2.5 * 1024 * 1024)).toBe('2.5 MB');
     expect(formatBytes(48.4 * 1024 * 1024)).toBe('48 MB');
+  });
+});
+
+describe('a lighter copy (openclef#87)', () => {
+  it('keeps a saved part only while it is the file the viewer gets', () => {
+    expect(stillCurrent(undefined, 100)).toBe(false);
+    expect(stillCurrent(100, 100)).toBe(true);
+    expect(stillCurrent(5000, 100)).toBe(false);
+    // A server from before sizes were sent: keep what is saved.
+    expect(stillCurrent(5000, undefined)).toBe(true);
+    expect(stillCurrent(5000, null)).toBe(true);
+  });
+
+  it('reads each playable part size from the setlist', () => {
+    const setlist = recital();
+    setlist.items = [
+      entry('anthem', 'p-anthem', { view_bytes: 10 }),
+      entry('old', 'p-old'),
+      entry('empty', null, { view_bytes: null }),
+      entry('gone', 'p-gone', { available: false, removed: 'deleted', view_bytes: 30 })
+    ];
+    expect(viewSizes(setlist)).toEqual({ 'p-anthem': 10 });
   });
 });

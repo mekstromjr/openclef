@@ -124,6 +124,14 @@ class Part(Base):
 
     arrangement: Mapped[Arrangement] = relationship(back_populates="parts")
 
+    @property
+    def viewing(self) -> tuple[str, int]:
+        """Storage key and size of the file the viewer gets: the smaller
+        copy of an oversized scan, else the original (openclef#87)."""
+        if self.display_storage_key and self.display_size_bytes is not None:
+            return self.display_storage_key, self.display_size_bytes
+        return self.storage_key, self.file_size_bytes
+
     __table_args__ = (
         Index("ix_parts_arrangement_id", "arrangement_id"),
         Index("ix_parts_file_hash_sha256", "file_hash_sha256"),
