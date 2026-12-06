@@ -14,6 +14,10 @@ export interface Neighbour {
   /** Its PDF, already being fetched, if the player has it: asked for
    * when the piece is opened ahead, not when the neighbours are named. */
   bytes?: () => Promise<ArrayBuffer> | null;
+  /** False: open it ahead, but don't draw its page. A scan whose lighter
+   * copy isn't made yet can take more memory to draw than a tablet has,
+   * and would fail during the piece before it. */
+  drawAhead?: boolean;
 }
 
 export interface Neighbours {

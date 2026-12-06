@@ -476,6 +476,9 @@ class SetlistEntry(BaseModel):
     # Size of the file the viewer gets, so a device holding an older copy
     # (the original, before a lighter one was made) knows to fetch again.
     view_bytes: int | None = None
+    # False while the worker hasn't decided the viewing copy yet: the file
+    # may be a full-size scan, too heavy to draw ahead (openclef#90).
+    view_ready: bool = True
     thumbnail_ready: bool = False
 
 

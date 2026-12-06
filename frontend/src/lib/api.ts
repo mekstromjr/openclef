@@ -368,6 +368,8 @@ export interface SetlistEntry {
   page_count: number | null;
   /** Size of the file the viewer gets (openclef#87); null with no part. */
   view_bytes?: number | null;
+  /** False while the server is still making the viewing copy (openclef#90). */
+  view_ready?: boolean;
   thumbnail_ready: boolean;
 }
 

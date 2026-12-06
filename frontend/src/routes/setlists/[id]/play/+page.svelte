@@ -61,9 +61,10 @@
   /** The piece at `at`, as the viewer will open it, so it can be kept
    * open ahead (openclef#90). The url matches the viewer's own below. */
   function neighbourAt(at: number): Neighbour | null {
-    const partId = setlist?.items[at]?.effective_part_id;
+    const item = setlist?.items[at];
+    const partId = item?.effective_part_id;
     if (!partId) return null;
-    return { url: `${fileUrl(partId)}#${at}`, partId, bytes: () => bytesFor(partId) };
+    return { url: `${fileUrl(partId)}#${at}`, partId, bytes: () => bytesFor(partId), drawAhead: item?.view_ready !== false };
   }
   const neighbours = $derived<Neighbours>({ next: neighbourAt(index + 1), previous: neighbourAt(index - 1) });
 

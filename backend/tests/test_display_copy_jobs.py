@@ -167,3 +167,18 @@ async def test_setlist_entries_give_the_size_the_viewer_gets(app_kit):
     await generate_display_copy(uuid.UUID(part["id"]))
     row = await _part(app_kit, part["id"])
     assert await view_bytes() == row.display_size_bytes != part["file_size_bytes"]
+
+
+async def test_setlist_entries_say_when_the_viewing_copy_is_decided(app_kit):
+    """openclef#90: the player doesn't draw a piece ahead while its copy is
+    still being made."""
+    body = await _admin_upload(app_kit, make_scan_pdf(1200))
+    sid = (await app_kit.client.post("/api/v1/setlists", json={"name": "Concert"})).json()["id"]
+    await app_kit.client.post(f"/api/v1/setlists/{sid}/items", json={"arrangement_id": body["arrangement"]["id"]})
+
+    async def ready() -> bool:
+        return (await app_kit.client.get(f"/api/v1/setlists/{sid}")).json()["items"][0]["view_ready"]
+
+    assert await ready() is False
+    await generate_display_copy(uuid.UUID(body["part"]["id"]))
+    assert await ready() is True

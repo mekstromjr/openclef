@@ -365,6 +365,7 @@
       standby.set(next.url, entry);
       const source = loaded;
       loaded = null;
+      if (next.drawAhead === false) return;
       const first = sequence(playing(flow), source.numPages)[0] ?? 1;
       const pages = pairedAs ? [pairStart(first), partner(pairStart(first), source.numPages)].filter((n): n is number => !!n) : [first];
       for (const number of pages) {
