@@ -45,7 +45,8 @@ The score fills the whole window, with nothing above it, and the screen stays on
 - Turning back from page 1 opens the previous piece at its last page.
 - The top menu (tap the top strip) has **Pieces**, **Fullscreen** and **Leave**.
 - **Pieces** (or the P key) slides in the whole setlist from the left, with the piece you're playing marked. Tap any piece to open it. Tap outside the list, press Escape, or choose a piece to close it. Entries you can't open are listed too, greyed out, with the reason, so the numbers match the setlist's page.
-- **Fullscreen** also hides the browser's own bars. It stays on from piece to piece, and the next piece is downloaded while you play the current one.
+- **Fullscreen** also hides the browser's own bars. It stays on from piece to piece.
+- While you play a piece, the next one is opened in the background, with its first page drawn, so turning past the last page shows it straight away. The piece you just left stays open too, so turning back to it is just as quick. Jumping elsewhere with **Pieces** opens that piece the usual way.
 
 On a piece's own page, the score sits below the piece's details. To see it at full size, choose the corner button at the top right of the score (it shows after each turn, or when you move the mouse), **Fill screen** in the menu, or press F. Escape, or the same button, brings the page back.
 
@@ -90,7 +91,7 @@ Turn on **Half-page turns** in the same section of **Settings** to read ahead ac
 
 ### Two pages side by side
 
-Turn on **Two pages side by side** in the same section of **Settings** to see a pair of pages at once whenever the screen is wider than tall, such as an iPad held sideways or a desktop window. Pages pair up as in a book opened flat: 1 and 2, then 3 and 4. Each turn moves on a pair, and the page counter shows both, such as 3–4.
+Choose **Pages: Two** in the score's top menu (or turn on **Two pages side by side** in the same section of **Settings**; they are the same switch) to see a pair of pages at once whenever the screen is wider than tall, such as an iPad held sideways or a desktop window. Pages pair up as in a book opened flat: 1 and 2, then 3 and 4. Each turn moves on a pair, and the page counter shows both, such as 3–4.
 
 - An odd last page shows alone.
 - In a setlist, turning past the last pair opens the next piece, and turning back from the first pair opens the previous piece at its last pair.
@@ -104,7 +105,7 @@ A page flow is your own play order for a piece: next page follows it instead of 
 
 1. Open the piece (or play it in a setlist), tap the top of the score for the menu, and choose **Page flow**.
 2. Write the order as page ranges, separated by commas, or use **Repeat pages**, **Skip pages** or **Go back (D.C., D.S.)** to build it. The preview shows the pages in order, with ↪ at each jump.
-3. Choose **Save**. The menu then says **Page flow (on)**.
+3. Choose **Save**. The menu then shows an **On** checkbox beside **Page flow**.
 
 Examples, for an 8-page piece:
 
@@ -115,6 +116,8 @@ Examples, for an 8-page piece:
 While you play, every way of turning (tap, swipe, keys, a pedal) follows the flow, and **Previous** goes back the same way. The page counter shows which time through a page you are ("2nd time") and, on the page before a jump, where the next turn goes ("next: page 1"). At the end of the flow a setlist moves on to the next piece. **Go to page** finds that page in the flow.
 
 A flow is yours alone, kept with the piece's part, and comes with you in setlists saved for offline use (offline it plays but can't be changed). Half-page turns happen only between pages that follow each other in the flow; a jump is a whole turn. A piece with a flow shows one page at a time, even with two pages side by side turned on. **Back to page order** in the panel removes the flow.
+
+To play the pages in order for a while without losing the flow, untick **On** beside **Page flow** in the menu (or **Use this flow** at the top of the panel). Tick it again to bring the flow back. You stay on the page you're looking at either way. Like the flow itself, the switch is yours alone and comes with you to other devices; offline it can't be changed.
 
 ## Dark scores
 

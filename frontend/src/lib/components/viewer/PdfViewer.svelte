@@ -405,8 +405,11 @@
     }
   }
 
+  // Only `url` opens a document: whatever open() reads before its first
+  // await (the page on screen, the flow, the screen size) must not.
   $effect(() => {
-    void open(url);
+    const source = url;
+    untrack(() => void open(source));
   });
 
   onDestroy(() => {
@@ -418,9 +421,12 @@
 
   async function open(source: string) {
     const token = ++loadToken;
-    retire();
+    // Take the piece out of standby before retiring the one on screen:
+    // retiring closes what isn't either side, and this one is about to be
+    // on screen, not beside it.
     const ready = standby.get(source);
     standby.delete(source);
+    retire();
     openedUrl = source;
     status = 'loading';
     painted = false;

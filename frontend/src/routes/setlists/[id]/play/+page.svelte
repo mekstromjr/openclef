@@ -49,7 +49,9 @@
   // Opened from the copy saved on this device: the server can't be reached.
   let fromDevice = $state(false);
 
-  // Prefetched PDFs by part id. Only the upcoming piece is kept.
+  // Fetched PDFs by part id, for the pieces either side. Fetched when the
+  // viewer opens one ahead (openclef#90), not before: a piece it already
+  // holds open isn't downloaded again.
   const prefetched = new Map<string, Promise<ArrayBuffer>>();
 
   const entry = $derived<SetlistEntry | null>(setlist?.items[index] ?? null);
@@ -61,7 +63,7 @@
   function neighbourAt(at: number): Neighbour | null {
     const partId = setlist?.items[at]?.effective_part_id;
     if (!partId) return null;
-    return { url: `${fileUrl(partId)}#${at}`, partId, bytes: () => prefetched.get(partId) ?? savedBytes(partId) };
+    return { url: `${fileUrl(partId)}#${at}`, partId, bytes: () => bytesFor(partId) };
   }
   const neighbours = $derived<Neighbours>({ next: neighbourAt(index + 1), previous: neighbourAt(index - 1) });
 
@@ -118,23 +120,26 @@
     void load(id);
   });
 
-  function prefetchUpcoming() {
-    const partId = setlist?.items[index + 1]?.effective_part_id;
-    for (const key of prefetched.keys()) if (key !== partId) prefetched.delete(key);
-    if (partId && !prefetched.has(partId)) {
-      const saved = savedBytes(partId);
-      if (saved) {
-        saved.catch(() => prefetched.delete(partId));
-        prefetched.set(partId, saved);
-        return;
-      }
-      const request = fetch(fileUrl(partId), { credentials: 'include' }).then((r) => {
+  /** A part's PDF: the saved copy, or fetched once and kept while the
+   * piece is either side. */
+  function bytesFor(partId: string): Promise<ArrayBuffer> {
+    const held = prefetched.get(partId);
+    if (held) return held;
+    const request =
+      savedBytes(partId) ??
+      fetch(fileUrl(partId), { credentials: 'include' }).then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.arrayBuffer();
       });
-      request.catch(() => prefetched.delete(partId));
-      prefetched.set(partId, request);
-    }
+    request.catch(() => prefetched.delete(partId));
+    prefetched.set(partId, request);
+    return request;
+  }
+
+  /** Drop fetched PDFs no longer either side. */
+  function prefetchUpcoming() {
+    const around = new Set([setlist?.items[index + 1]?.effective_part_id, setlist?.items[index - 1]?.effective_part_id]);
+    for (const key of prefetched.keys()) if (!around.has(key)) prefetched.delete(key);
   }
 
   function goTo(target: number, at: 'first' | 'last' = 'first') {
