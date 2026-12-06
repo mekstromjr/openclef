@@ -48,6 +48,11 @@ class Settings(BaseSettings):
     # brought down to about it in the copy the viewer gets (openclef#87).
     # 300 dpi is print resolution: past any tablet screen at full page.
     display_max_dpi: int = 300
+    # Fax-encoded images larger than this are left for the viewer as they
+    # are: decoding takes ~1.44 bytes a pixel, and 400 MP (~580 MB) is what
+    # a 1 GiB worker holds with room for its own ~250 MB. The Messiah's
+    # 1200 dpi pages are 136 MP.
+    display_max_image_pixels: int = 400_000_000
     # Dramatiq broker. "stub" keeps jobs in memory (tests only).
     worker_broker: Literal["redis", "stub"] = "redis"
 

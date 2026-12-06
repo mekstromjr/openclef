@@ -121,7 +121,12 @@ async def generate_display_copy(part_id: uuid.UUID) -> bool:
                     async for chunk in body:
                         out.write(chunk)
                 try:
-                    result = build_display_copy(source, target, max_dpi=settings.display_max_dpi)
+                    result = build_display_copy(
+                        source,
+                        target,
+                        max_dpi=settings.display_max_dpi,
+                        max_pixels=settings.display_max_image_pixels,
+                    )
                 except Exception as exc:
                     # A PDF pypdf can't rewrite is viewed as it is; pdf.js
                     # may still read it. Deciding it stops the backfill

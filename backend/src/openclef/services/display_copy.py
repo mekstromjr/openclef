@@ -21,7 +21,11 @@ What is shrunk, and how:
 - JPEG scans in grey or colour decode straight at the smaller size
   (libjpeg's draft mode) and are written back as JPEG.
 - Anything else is left as it is: other encodings, masked or
-  soft-masked images, images with a /Decode array, CMYK.
+  soft-masked images, images with a /Decode array, CMYK, and fax images
+  over `max_pixels`. Decoding one takes the worker ~1.44 bytes a pixel
+  (measured on the Messiah's 136 MP pages: ~196 MB); a worker killed for
+  memory isn't an error Dramatiq can retry-limit, it gets the job back
+  and is killed again.
 """
 from __future__ import annotations
 
@@ -105,7 +109,7 @@ def _filters(stream: StreamObject) -> list[str]:
     return [str(item) for item in value] if isinstance(value, list) else [str(value)]
 
 
-def _smaller(stream: StreamObject, k: int, result: Result) -> tuple[Image.Image, dict] | None:
+def _smaller(stream: StreamObject, k: int, max_pixels: int, result: Result) -> tuple[Image.Image, dict] | None:
     """The image k times smaller and how to save it, or None to leave it."""
     if any(key in stream for key in ("/SMask", "/Mask", "/Decode")) or stream.get("/ImageMask"):
         result.skip("masked")
@@ -113,6 +117,9 @@ def _smaller(stream: StreamObject, k: int, result: Result) -> tuple[Image.Image,
     filters = _filters(stream)
     width, height = int(stream["/Width"]), int(stream["/Height"])
     if filters == ["/CCITTFaxDecode"]:
+        if width * height > max_pixels:
+            result.skip("too_large")
+            return None
         # pypdf wraps the fax data in a TIFF header; Pillow decodes it.
         image = Image.open(io.BytesIO(stream.get_data()))
         image.load()
@@ -145,7 +152,7 @@ def _replace(writer: PdfWriter, ref: IndirectObject, image: Image.Image, save: d
     new.indirect_reference = IndirectObject(ref.idnum, 0, writer)
 
 
-def build_display_copy(source: str, target: str, *, max_dpi: int) -> Result:
+def build_display_copy(source: str, target: str, *, max_dpi: int, max_pixels: int) -> Result:
     """Write the viewing copy of the PDF at `source` to `target` when any
     image needs shrinking. Returns what happened; `target` is written only
     when `shrunk` > 0."""
@@ -174,7 +181,7 @@ def build_display_copy(source: str, target: str, *, max_dpi: int) -> Result:
                 if k < 2:
                     continue
                 try:
-                    smaller = _smaller(stream, k, result)
+                    smaller = _smaller(stream, k, max_pixels, result)
                 except Exception as exc:  # a damaged image stays as it was
                     log.warning("openclef.display_copy.image_failed", error=str(exc))
                     result.skip("unreadable")

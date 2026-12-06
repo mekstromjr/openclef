@@ -60,7 +60,7 @@ def _only_image(pdf: bytes):
 def test_a_1200_dpi_fax_scan_comes_down_to_300_and_stays_1_bit(tmp_path):
     source, target = tmp_path / "in.pdf", tmp_path / "out.pdf"
     source.write_bytes(make_scan_pdf(1200))
-    result = build_display_copy(str(source), str(target), max_dpi=300)
+    result = build_display_copy(str(source), str(target), max_dpi=300, max_pixels=10**9)
     assert result.shrunk == 1 and result.skipped == {}
     before, _ = _only_image(source.read_bytes())
     after, image = _only_image(target.read_bytes())
@@ -78,7 +78,7 @@ def test_a_1200_dpi_fax_scan_comes_down_to_300_and_stays_1_bit(tmp_path):
 def test_a_jpeg_scan_comes_down_as_jpeg(tmp_path):
     source, target = tmp_path / "in.pdf", tmp_path / "out.pdf"
     source.write_bytes(make_scan_pdf(1200, mode="RGB", line_px=8))
-    result = build_display_copy(str(source), str(target), max_dpi=300)
+    result = build_display_copy(str(source), str(target), max_dpi=300, max_pixels=10**9)
     assert result.shrunk == 1
     _, image = _only_image(target.read_bytes())
     assert (image["/Width"], image["/Height"]) == (300, 300)
@@ -88,7 +88,7 @@ def test_a_jpeg_scan_comes_down_as_jpeg(tmp_path):
 def test_a_600_dpi_scan_halves(tmp_path):
     source, target = tmp_path / "in.pdf", tmp_path / "out.pdf"
     source.write_bytes(make_scan_pdf(600, mode="L", line_px=4))
-    assert build_display_copy(str(source), str(target), max_dpi=300).shrunk == 1
+    assert build_display_copy(str(source), str(target), max_dpi=300, max_pixels=10**9).shrunk == 1
     _, image = _only_image(target.read_bytes())
     assert image["/Width"] == 300
 
@@ -97,7 +97,7 @@ def test_nothing_to_shrink_writes_nothing(tmp_path):
     for name, pdf in (("plain", make_pdf(pages=2)), ("scan", make_scan_pdf(400))):
         source, target = tmp_path / f"{name}.pdf", tmp_path / f"{name}-out.pdf"
         source.write_bytes(pdf)
-        assert build_display_copy(str(source), str(target), max_dpi=300).shrunk == 0
+        assert build_display_copy(str(source), str(target), max_dpi=300, max_pixels=10**9).shrunk == 0
         assert not target.exists()
 
 
@@ -107,7 +107,7 @@ def test_masked_images_are_left(tmp_path):
     # Give the image a /Decode array: inverting it is pdf.js's job, so it
     # stays as it is.
     source.write_bytes(pdf.replace(b"/BitsPerComponent 1", b"/BitsPerComponent 1 /Decode [1 0]", 1))
-    result = build_display_copy(str(source), str(target), max_dpi=300)
+    result = build_display_copy(str(source), str(target), max_dpi=300, max_pixels=10**9)
     assert result.shrunk == 0 and result.skipped == {"masked": 1}
     assert not target.exists()
 
@@ -116,5 +116,14 @@ def test_the_pixel_limit_is_put_back(tmp_path):
     before = Image.MAX_IMAGE_PIXELS
     source = tmp_path / "in.pdf"
     source.write_bytes(make_scan_pdf(1200))
-    build_display_copy(str(source), str(tmp_path / "out.pdf"), max_dpi=300)
+    build_display_copy(str(source), str(tmp_path / "out.pdf"), max_dpi=300, max_pixels=10**9)
     assert Image.MAX_IMAGE_PIXELS == before
+
+
+def test_a_fax_image_past_the_worker_budget_is_left(tmp_path):
+    source, target = tmp_path / "in.pdf", tmp_path / "out.pdf"
+    source.write_bytes(make_scan_pdf(1200))  # 1200 x 1200 px
+    result = build_display_copy(str(source), str(target), max_dpi=300, max_pixels=1200 * 1200 - 1)
+    assert result.shrunk == 0 and result.skipped == {"too_large": 1}
+    assert not target.exists()
+    assert build_display_copy(str(source), str(target), max_dpi=300, max_pixels=1200 * 1200).shrunk == 1
