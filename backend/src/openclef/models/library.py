@@ -16,7 +16,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Index, SmallInteger, Text, Uuid, text
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Index, SmallInteger, Text, Uuid, false, text
 from sqlalchemy.dialects.postgresql import ARRAY, CITEXT, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -114,6 +114,12 @@ class Part(Base):
     # scans, else the original's own key. Null until the worker has looked.
     display_storage_key: Mapped[str | None] = mapped_column(Text(), nullable=True)
     display_size_bytes: Mapped[int | None] = mapped_column(BigInteger(), nullable=True)
+    # The worker left oversized images at full size (an encoding it can't
+    # decode, say), or couldn't read the PDF: too heavy to draw ahead
+    # (openclef#91).
+    display_left_oversized: Mapped[bool] = mapped_column(
+        Boolean(), server_default=false(), default=False, nullable=False
+    )
     file_hash_sha256: Mapped[str | None] = mapped_column(Text(), nullable=True)
     uploaded_by: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
