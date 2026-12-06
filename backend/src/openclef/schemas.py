@@ -473,6 +473,9 @@ class SetlistEntry(BaseModel):
     effective_part_id: uuid.UUID | None = None
     part_label: str | None = None
     page_count: int | None = None
+    # Size of the file the viewer gets, so a device holding an older copy
+    # (the original, before a lighter one was made) knows to fetch again.
+    view_bytes: int | None = None
     thumbnail_ready: bool = False
 
 

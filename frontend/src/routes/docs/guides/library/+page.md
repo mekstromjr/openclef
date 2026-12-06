@@ -48,3 +48,16 @@ section at once, including sections you folded and values past **Show
 all**. Type part of a tag, composer, instrument, key or period, then pick a
 result to filter by it. Results count only the pieces matching your
 current search and filters.
+
+## Very large scans
+
+Some scans are made at a far higher resolution than any screen can show
+(1200 dpi is common for old vocal scores). A tablet or phone can run out of
+memory drawing their pages. A few minutes after you upload one, OpenClef
+makes a lighter copy for reading, at print resolution, and the viewer opens
+that instead. It looks the same on screen. **Download** always gives the
+file you uploaded.
+
+A setlist you saved for offline use before the lighter copy existed still
+holds the original. Save it again: OpenClef sees the file has changed and
+swaps in the lighter one.

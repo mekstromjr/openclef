@@ -110,6 +110,10 @@ class Part(Base):
     file_size_bytes: Mapped[int] = mapped_column(BigInteger(), nullable=False)
     storage_key: Mapped[str] = mapped_column(Text(), nullable=False)
     thumbnail_storage_key: Mapped[str | None] = mapped_column(Text(), nullable=True)
+    # The copy the viewer gets (openclef#87): a smaller one for oversized
+    # scans, else the original's own key. Null until the worker has looked.
+    display_storage_key: Mapped[str | None] = mapped_column(Text(), nullable=True)
+    display_size_bytes: Mapped[int | None] = mapped_column(BigInteger(), nullable=True)
     file_hash_sha256: Mapped[str | None] = mapped_column(Text(), nullable=True)
     uploaded_by: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
@@ -119,6 +123,14 @@ class Part(Base):
     )
 
     arrangement: Mapped[Arrangement] = relationship(back_populates="parts")
+
+    @property
+    def viewing(self) -> tuple[str, int]:
+        """Storage key and size of the file the viewer gets: the smaller
+        copy of an oversized scan, else the original (openclef#87)."""
+        if self.display_storage_key and self.display_size_bytes is not None:
+            return self.display_storage_key, self.display_size_bytes
+        return self.storage_key, self.file_size_bytes
 
     __table_args__ = (
         Index("ix_parts_arrangement_id", "arrangement_id"),

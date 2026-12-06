@@ -3,8 +3,9 @@
  * The rules live here, apart from Cache Storage, so they can be tested.
  *
  * The manifest records which setlists were prepared, which parts each one
- * needs, and the size of every saved part. A part's file never changes
- * after upload, so a saved copy stays good for as long as it is kept. Two
+ * needs, and the size of every saved part. A part's file changes at most
+ * once: when a lighter copy of an oversized scan is made (openclef#87),
+ * which saving the setlist again picks up by its size. Two
  * setlists can share a part: it is saved once, and removed only when no
  * prepared setlist needs it any more.
  */
@@ -36,6 +37,22 @@ export function emptyManifest(): Manifest {
 export function partsOf(setlist: SetlistDetail): string[] {
   const parts = playable(setlist).items.flatMap((item) => (item.effective_part_id ? [item.effective_part_id] : []));
   return [...new Set(parts)];
+}
+
+/** Whether a part saved at `savedBytes` is still the file the viewer gets
+ * (`viewBytes`, from the setlist). Unknown sizes keep what is saved. */
+export function stillCurrent(savedBytes: number | undefined, viewBytes: number | null | undefined): boolean {
+  if (savedBytes === undefined) return false;
+  return viewBytes == null || viewBytes === savedBytes;
+}
+
+/** The size the server gives for each part of a setlist. */
+export function viewSizes(setlist: SetlistDetail): Record<string, number> {
+  const sizes: Record<string, number> = {};
+  for (const item of playable(setlist).items) {
+    if (item.effective_part_id && item.view_bytes != null) sizes[item.effective_part_id] = item.view_bytes;
+  }
+  return sizes;
 }
 
 /** Everything about a setlist that changes what the player shows. */

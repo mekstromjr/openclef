@@ -55,3 +55,23 @@ def make_raw_pdf(
         out.write(f"{offset:010d} 00000 n \n".encode())
     out.write(f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode())
     return out.getvalue()
+
+
+def make_scan_pdf(dpi: int, *, mode: str = "1", inches: float = 1.0, line_px: int = 1) -> bytes:
+    """A one-page scan at `dpi`: a page `inches` square holding one image.
+    Pillow writes 1-bit images as CCITT G4 and grey/colour as JPEG, the
+    two ways scanners store pages. The image is white with a black
+    horizontal line `line_px` thick across the middle."""
+    from PIL import Image, ImageDraw
+
+    side = round(dpi * inches)
+    image = Image.new("L", (side, side), 255)
+    middle = side // 2
+    ImageDraw.Draw(image).rectangle((0, middle, side - 1, middle + line_px - 1), fill=0)
+    if mode == "1":
+        image = image.convert("1", dither=Image.Dither.NONE)
+    elif mode == "RGB":
+        image = image.convert("RGB")
+    buffer = io.BytesIO()
+    image.save(buffer, "PDF", resolution=dpi)
+    return buffer.getvalue()

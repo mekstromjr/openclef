@@ -201,6 +201,7 @@ async def _detail(db: AsyncSession, setlist: Setlist, user: User) -> SetlistDeta
                 effective_part_id=effective.id if effective else None,
                 part_label=effective.label if effective else None,
                 page_count=effective.page_count if effective else None,
+                view_bytes=effective.viewing[1] if effective else None,
                 thumbnail_ready=bool(effective and effective.thumbnail_storage_key),
             )
         )

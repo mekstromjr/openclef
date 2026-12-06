@@ -11,6 +11,8 @@ import {
   emptyManifest,
   partsOf,
   reconciled,
+  stillCurrent,
+  viewSizes,
   withPrepared,
   withoutSetlist,
   type Manifest
@@ -114,7 +116,9 @@ export interface PrepareResult {
 }
 
 /** Save a setlist and every part it needs. Fetches the setlist fresh, so
- * what's saved is what the server has now. Parts already saved are kept. */
+ * what's saved is what the server has now. Parts already saved are kept,
+ * unless the server now gives a different file (a lighter copy of a large
+ * scan, openclef#87). */
 export async function prepareSetlist(
   setlistId: string,
   user: User,
@@ -130,6 +134,7 @@ export async function prepareSetlist(
   const setlist = playable(whole);
   const cache = await caches.open(CACHE);
   const parts = partsOf(setlist);
+  const current = viewSizes(setlist);
   const saved: Record<string, number> = {};
   const failed: string[] = [];
   let done = 0;
@@ -137,7 +142,7 @@ export async function prepareSetlist(
   for (const part of parts) {
     try {
       const size = offline.manifest.sizes[part];
-      if (size !== undefined && (await cache.match(partUrl(part)))) {
+      if (stillCurrent(size, current[part]) && (await cache.match(partUrl(part)))) {
         saved[part] = size;
       } else {
         saved[part] = await savePart(cache, part);

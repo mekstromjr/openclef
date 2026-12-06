@@ -75,3 +75,7 @@ def score_key(arrangement_id: object, part_id: object) -> str:
 
 def thumbnail_key(part_id: object) -> str:
     return f"thumbnails/{part_id}.png"
+
+
+def display_key(part_id: object) -> str:
+    return f"display/{part_id}.pdf"

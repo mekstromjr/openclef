@@ -1,0 +1,169 @@
+"""Viewing copies (openclef#87): the worker job, /file, deletes, backfill."""
+from __future__ import annotations
+
+import io
+import json
+import uuid
+
+from pypdf import PdfReader
+from sqlalchemy import update
+
+from openclef.auth.hashing import hash_password
+from openclef.models.enums import UserRole
+from openclef.models.library import Part
+from openclef.models.user import User
+from openclef.workers import broker
+from openclef.workers.backfill_display import queue_undecided
+from openclef.workers.tasks import generate_display_copy
+from tests.pdf_fixtures import make_pdf, make_scan_pdf
+
+PASSWORD = "hunter2hunter2"
+
+
+async def _admin_upload(kit, pdf: bytes) -> dict:
+    async with kit.sessionmaker() as s:
+        s.add(User(username="boss", password_hash=hash_password(PASSWORD), role=UserRole.ADMIN))
+        await s.commit()
+    r = await kit.client.post("/api/v1/auth/login", json={"username": "boss", "password": PASSWORD})
+    assert r.status_code == 200
+    r = await kit.client.post(
+        "/api/v1/arrangements/upload", files={"file": ("scan.pdf", pdf, "application/pdf")}
+    )
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def _queued(queue_name: str) -> list[str]:
+    queue = broker.queues.get(queue_name)
+    return [json.loads(message)["args"][0] for message in list(queue.queue)] if queue else []
+
+
+async def _part(kit, part_id: str) -> Part:
+    async with kit.sessionmaker() as s:
+        return await s.get(Part, uuid.UUID(part_id))
+
+
+async def test_upload_queues_the_display_job(app_kit):
+    body = await _admin_upload(app_kit, make_pdf())
+    assert _queued("display") == [body["part"]["id"]]
+
+
+async def test_an_oversized_scan_is_viewed_small_and_downloaded_whole(app_kit):
+    original = make_scan_pdf(1200)
+    part = (await _admin_upload(app_kit, original))["part"]
+    # Before the job: the original, as always.
+    r = await app_kit.client.get(f"/api/v1/parts/{part['id']}/file")
+    assert r.content == original
+
+    assert await generate_display_copy(uuid.UUID(part["id"])) is True
+    row = await _part(app_kit, part["id"])
+    assert row.display_storage_key == f"display/{part['id']}.pdf"
+
+    viewed = await app_kit.client.get(f"/api/v1/parts/{part['id']}/file")
+    assert viewed.status_code == 200
+    assert viewed.headers["content-length"] == str(row.display_size_bytes) == str(len(viewed.content))
+    image = next(iter(PdfReader(io.BytesIO(viewed.content)).pages[0]["/Resources"]["/XObject"].values()))
+    assert image.get_object()["/Width"] == 300
+
+    downloaded = await app_kit.client.get(f"/api/v1/parts/{part['id']}/file", params={"download": "1"})
+    assert downloaded.content == original
+    assert downloaded.headers["content-length"] == str(len(original))
+
+
+async def test_a_scan_that_fits_is_viewed_as_it_is(app_kit):
+    original = make_scan_pdf(400)
+    part = (await _admin_upload(app_kit, original))["part"]
+    assert await generate_display_copy(uuid.UUID(part["id"])) is True
+    row = await _part(app_kit, part["id"])
+    assert (row.display_storage_key, row.display_size_bytes) == (row.storage_key, row.file_size_bytes)
+    assert not await app_kit.storage.exists(f"display/{part['id']}.pdf")
+    assert (await app_kit.client.get(f"/api/v1/parts/{part['id']}/file")).content == original
+
+
+async def test_a_pdf_that_cant_be_rewritten_is_viewed_as_it_is(app_kit, monkeypatch):
+    import openclef.workers.tasks as tasks
+
+    def broken(*args, **kwargs):
+        raise ValueError("damaged")
+
+    monkeypatch.setattr(tasks, "build_display_copy", broken)
+    part = (await _admin_upload(app_kit, make_scan_pdf(1200)))["part"]
+    assert await generate_display_copy(uuid.UUID(part["id"])) is True
+    row = await _part(app_kit, part["id"])
+    assert row.display_storage_key == row.storage_key
+
+
+async def test_a_decided_part_is_left(app_kit):
+    part = (await _admin_upload(app_kit, make_scan_pdf(1200)))["part"]
+    async with app_kit.sessionmaker() as s:
+        await s.execute(
+            update(Part).where(Part.id == uuid.UUID(part["id"])).values(
+                display_storage_key=part["storage_key"], display_size_bytes=part["file_size_bytes"]
+            )
+        )
+        await s.commit()
+    assert await generate_display_copy(uuid.UUID(part["id"])) is True
+    assert not await app_kit.storage.exists(f"display/{part['id']}.pdf")
+
+
+async def test_a_deleted_part_is_a_no_op(app_kit):
+    await _admin_upload(app_kit, make_pdf())
+    assert await generate_display_copy(uuid.uuid4()) is False
+
+
+async def test_deleting_a_part_or_piece_removes_its_copy(app_kit):
+    body = await _admin_upload(app_kit, make_scan_pdf(1200))
+    arrangement_id, part = body["arrangement"]["id"], body["part"]
+    await generate_display_copy(uuid.UUID(part["id"]))
+    copy = f"display/{part['id']}.pdf"
+    assert await app_kit.storage.exists(copy)
+    r = await app_kit.client.delete(f"/api/v1/arrangements/{arrangement_id}/parts/{part['id']}")
+    assert r.status_code == 204
+    assert not await app_kit.storage.exists(copy)
+
+    r = await app_kit.client.post(
+        f"/api/v1/arrangements/{arrangement_id}/parts",
+        files={"file": ("again.pdf", make_scan_pdf(1200), "application/pdf")},
+    )
+    second = r.json()
+    await generate_display_copy(uuid.UUID(second["id"]))
+    copy = f"display/{second['id']}.pdf"
+    assert await app_kit.storage.exists(copy)
+    r = await app_kit.client.delete(f"/api/v1/arrangements/{arrangement_id}")
+    assert r.status_code == 204
+    assert not await app_kit.storage.exists(copy)
+
+
+async def test_backfill_queues_only_undecided_parts(app_kit):
+    body = await _admin_upload(app_kit, make_pdf())
+    decided = body["part"]
+    r = await app_kit.client.post(
+        f"/api/v1/arrangements/{body['arrangement']['id']}/parts",
+        files={"file": ("b.pdf", make_pdf(), "application/pdf")},
+    )
+    undecided = r.json()
+    await generate_display_copy(uuid.UUID(decided["id"]))
+    broker.flush_all()
+    assert await queue_undecided() == 1
+    assert _queued("display") == [undecided["id"]]
+
+
+async def test_setlist_entries_give_the_size_the_viewer_gets(app_kit):
+    """A device that saved the original sees the size change and fetches
+    the lighter copy when the setlist is saved again."""
+    body = await _admin_upload(app_kit, make_scan_pdf(1200))
+    part = body["part"]
+    r = await app_kit.client.post("/api/v1/setlists", json={"name": "Concert"})
+    assert r.status_code == 201, r.text
+    sid = r.json()["id"]
+    r = await app_kit.client.post(f"/api/v1/setlists/{sid}/items", json={"arrangement_id": body["arrangement"]["id"]})
+    assert r.status_code in (200, 201), r.text
+
+    async def view_bytes() -> int:
+        detail = (await app_kit.client.get(f"/api/v1/setlists/{sid}")).json()
+        return detail["items"][0]["view_bytes"]
+
+    assert await view_bytes() == part["file_size_bytes"]
+    await generate_display_copy(uuid.UUID(part["id"]))
+    row = await _part(app_kit, part["id"])
+    assert await view_bytes() == row.display_size_bytes != part["file_size_bytes"]

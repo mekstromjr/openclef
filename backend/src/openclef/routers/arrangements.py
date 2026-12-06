@@ -52,12 +52,13 @@ from openclef.services.uploads import (
     NotPdfError,
     UploadTooLargeError,
     check_upload,
+    display_key,
     score_key,
     store_upload,
     thumbnail_key,
 )
 from openclef.storage import Storage
-from openclef.workers.tasks import render_thumbnail
+from openclef.workers.tasks import make_display_copy, render_thumbnail
 
 log = structlog.get_logger()
 router = APIRouter(prefix="/api/v1/arrangements", tags=["arrangements"])
@@ -97,13 +98,16 @@ async def _delete_quietly(storage: Storage, *keys: str | None) -> None:
             log.warning("openclef.storage.delete_failed", key=key, error=str(exc))
 
 
-async def _enqueue_thumbnail(part_id: uuid.UUID) -> None:
-    """Queue the render after the Part row is committed. A failed enqueue
-    only means no thumbnail yet; the thumbnail endpoint 404s cleanly."""
-    try:
-        await run_in_threadpool(render_thumbnail.send, str(part_id))
-    except Exception as exc:
-        log.warning("openclef.thumbnail.enqueue_failed", part_id=str(part_id), error=str(exc))
+async def _enqueue_jobs(part_id: uuid.UUID) -> None:
+    """Queue the thumbnail and the viewing copy after the Part row is
+    committed. A failed enqueue only means none yet: the thumbnail endpoint
+    404s cleanly and the viewer gets the original (the backfill command
+    queues it again)."""
+    for actor, event in ((render_thumbnail, "thumbnail"), (make_display_copy, "display_copy")):
+        try:
+            await run_in_threadpool(actor.send, str(part_id))
+        except Exception as exc:
+            log.warning(f"openclef.{event}.enqueue_failed", part_id=str(part_id), error=str(exc))
 
 
 async def _enrichment_default(db: AsyncSession, user: User) -> bool:
@@ -335,7 +339,7 @@ async def upload_arrangement(
         await _delete_quietly(storage, key)
         raise
 
-    await _enqueue_thumbnail(part_id)
+    await _enqueue_jobs(part_id)
     await db.refresh(arrangement)
     await db.refresh(part)
     return UploadResponse(
@@ -382,7 +386,7 @@ async def add_part(
     except Exception:
         await _delete_quietly(storage, key)
         raise
-    await _enqueue_thumbnail(part_id)
+    await _enqueue_jobs(part_id)
     await db.refresh(part)
     return PartRead.model_validate(part)
 
@@ -406,7 +410,7 @@ async def delete_part(
     ).scalar_one_or_none()
     if part is None:
         raise HTTPException(status_code=404, detail="part_not_found")
-    keys = (part.storage_key, part.thumbnail_storage_key or thumbnail_key(part_id))
+    keys = (part.storage_key, part.thumbnail_storage_key or thumbnail_key(part_id), display_key(part_id))
     await db.delete(part)
     await db.commit()
     await _delete_quietly(storage, *keys)
@@ -569,7 +573,7 @@ async def delete_arrangement(
                 )
             )
         ).all()
-        for key in (storage_key, thumb or thumbnail_key(part_id))
+        for key in (storage_key, thumb or thumbnail_key(part_id), display_key(part_id))
     ]
     # A SQL DELETE, not session.delete(): Arrangement.parts is lazy="raise",
     # and the FKs already cascade parts, tags and enrichment jobs in Postgres.

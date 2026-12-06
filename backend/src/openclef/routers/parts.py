@@ -1,4 +1,7 @@
-"""Serve a Part's PDF and thumbnail to anyone who can see its piece."""
+"""Serve a Part's PDF and thumbnail to anyone who can see its piece.
+
+The PDF for viewing is the smaller copy of an oversized scan when there
+is one (openclef#87); `?download=1` is always the original."""
 from __future__ import annotations
 
 import uuid
@@ -53,8 +56,11 @@ async def get_part_file(
     download: bool = False,
 ) -> StreamingResponse:
     part = await _load_part(db, part_id, user)
+    # Viewing gets the smaller copy of an oversized scan (openclef#87);
+    # a download is always the original.
+    key, size = (part.storage_key, part.file_size_bytes) if download else part.viewing
     try:
-        body = await storage.get(part.storage_key)
+        body = await storage.get(key)
     except KeyNotFoundError:
         raise HTTPException(status_code=404, detail="file_missing") from None
     filename = f"{part.label}.pdf"
@@ -62,7 +68,7 @@ async def get_part_file(
         body,
         media_type="application/pdf",
         headers={
-            "Content-Length": str(part.file_size_bytes),
+            "Content-Length": str(size),
             "Content-Disposition": content_disposition(
                 "attachment" if download else "inline", filename
             ),
