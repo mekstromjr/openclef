@@ -58,6 +58,10 @@ makes a lighter copy for reading, at print resolution, and the viewer opens
 that instead. It looks the same on screen. **Download** always gives the
 file you uploaded.
 
+A few scans are stored in a form OpenClef can't make a lighter copy of.
+They open at full size, and in a setlist they aren't drawn ahead of time
+while you play the piece before: the first page appears when you turn to it.
+
 A setlist you saved for offline use before the lighter copy existed still
 holds the original. Save it again: OpenClef sees the file has changed and
 swaps in the lighter one.

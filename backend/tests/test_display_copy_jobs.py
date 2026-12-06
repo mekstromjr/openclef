@@ -58,6 +58,7 @@ async def test_an_oversized_scan_is_viewed_small_and_downloaded_whole(app_kit):
     assert await generate_display_copy(uuid.UUID(part["id"])) is True
     row = await _part(app_kit, part["id"])
     assert row.display_storage_key == f"display/{part['id']}.pdf"
+    assert row.display_left_oversized is False
 
     viewed = await app_kit.client.get(f"/api/v1/parts/{part['id']}/file")
     assert viewed.status_code == 200
@@ -91,6 +92,22 @@ async def test_a_pdf_that_cant_be_rewritten_is_viewed_as_it_is(app_kit, monkeypa
     assert await generate_display_copy(uuid.UUID(part["id"])) is True
     row = await _part(app_kit, part["id"])
     assert row.display_storage_key == row.storage_key
+    # Nothing says it's light, so the player won't draw it ahead (#91).
+    assert row.display_left_oversized is True
+
+
+async def test_images_left_full_size_are_recorded(app_kit, monkeypatch):
+    """openclef#91: an encoding the worker can't decode (JBIG2, say)
+    leaves the image full size, and the part says so."""
+    import openclef.workers.tasks as tasks
+    from openclef.services.display_copy import Result
+
+    monkeypatch.setattr(tasks, "build_display_copy", lambda *a, **k: Result(skipped={"encoding": 1}))
+    part = (await _admin_upload(app_kit, make_scan_pdf(1200)))["part"]
+    assert await generate_display_copy(uuid.UUID(part["id"])) is True
+    row = await _part(app_kit, part["id"])
+    assert row.display_storage_key == row.storage_key
+    assert row.display_left_oversized is True
 
 
 async def test_a_decided_part_is_left(app_kit):
@@ -182,3 +199,17 @@ async def test_setlist_entries_say_when_the_viewing_copy_is_decided(app_kit):
     assert await ready() is False
     await generate_display_copy(uuid.UUID(body["part"]["id"]))
     assert await ready() is True
+
+
+async def test_setlist_entries_arent_ready_when_images_were_left_full_size(app_kit, monkeypatch):
+    """openclef#91: decided, but still too heavy to draw ahead."""
+    import openclef.workers.tasks as tasks
+    from openclef.services.display_copy import Result
+
+    monkeypatch.setattr(tasks, "build_display_copy", lambda *a, **k: Result(skipped={"masked": 2}))
+    body = await _admin_upload(app_kit, make_scan_pdf(1200))
+    sid = (await app_kit.client.post("/api/v1/setlists", json={"name": "Concert"})).json()["id"]
+    await app_kit.client.post(f"/api/v1/setlists/{sid}/items", json={"arrangement_id": body["arrangement"]["id"]})
+    await generate_display_copy(uuid.UUID(body["part"]["id"]))
+    item = (await app_kit.client.get(f"/api/v1/setlists/{sid}")).json()["items"][0]
+    assert item["view_ready"] is False

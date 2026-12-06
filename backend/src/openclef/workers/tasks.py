@@ -139,7 +139,12 @@ async def generate_display_copy(part_id: uuid.UUID) -> bool:
             updated = await session.execute(
                 update(Part)
                 .where(Part.id == part_id, Part.display_storage_key.is_(None))
-                .values(display_storage_key=key, display_size_bytes=key_size)
+                .values(
+                    display_storage_key=key,
+                    display_size_bytes=key_size,
+                    # Unread PDFs count too: nothing says they're light.
+                    display_left_oversized=result is None or bool(result.skipped),
+                )
             )
             await session.commit()
             if updated.rowcount == 0 and key != storage_key:
