@@ -60,7 +60,7 @@
   import { sameShape, type PageShape } from '$lib/viewer/half-turn';
   import { halfTurns } from '$lib/viewer/half-turns.svelte';
   import { fitSpread, nextPair, pairStart, pairing, partner, previousPair } from '$lib/viewer/two-page';
-  import { twoPages } from '$lib/viewer/two-pages.svelte';
+  import { setTwoPages, twoPages } from '$lib/viewer/two-pages.svelte';
   import { PageGestures, gestureKind, penDraws, undoPage } from '$lib/viewer/pencil';
   import { pencil } from '$lib/viewer/pencil.svelte';
   import { HALF, SCAN, MIN_GAP_POINTS, gapsFromRows, inkByRow, chooseSplit, type Gap, type Split } from '$lib/viewer/split-line';
@@ -151,6 +151,8 @@
   // Switched off, the flow is kept and pages play in order (openclef#88).
   let flowOn = $state(true);
   let flowSwitching = $state(false);
+  /** The viewer is wider than tall: two pages can show (openclef#89). */
+  let wide = $state(false);
   const order = $derived(sequence(playing({ segments: flowSegments, enabled: flowOn }), pageCount));
   /** A flow is saved for this part, on or off. */
   const flowSaved = $derived(pageCount > 0 && flowSegments.length > 0 && !isPlain(flowSegments, pageCount));
@@ -519,6 +521,7 @@
     // later turn, and a half step leaves `page` the same.
     const token = ++showToken;
     // A flow shows one page at a time: pairs go by page number (1-2, 3-4).
+    wide = container.clientWidth > container.clientHeight;
     paired = !hasFlow && pairing(twoPages.on, container.clientWidth, container.clientHeight);
     if (paired) return showPair(number, token, shown);
     pair = null;
@@ -933,6 +936,16 @@
           {/if}
         </span>
       {/if}
+      <span class="flex items-center gap-1" role="group" aria-label="Pages shown" data-testid="pages-switch">
+        <span class="pl-1 text-xs text-clef-stone-300">Pages</span>
+        <button type="button" onclick={() => setTwoPages(false)} aria-pressed={!twoPages.on} class="rounded px-2 py-1 {twoPages.on ? 'hover:bg-clef-graphite-700' : 'bg-clef-graphite-500 text-clef-ivory'}">One</button>
+        <button type="button" onclick={() => setTwoPages(true)} aria-pressed={twoPages.on} class="rounded px-2 py-1 {twoPages.on ? 'bg-clef-graphite-500 text-clef-ivory' : 'hover:bg-clef-graphite-700'}">Two</button>
+        {#if twoPages.on && !wide}
+          <span class="text-xs text-clef-stone-300/70">(when wider than tall)</span>
+        {:else if twoPages.on && hasFlow}
+          <span class="text-xs text-clef-stone-300/70">(one at a time while a flow is on)</span>
+        {/if}
+      </span>
       <button type="button" onclick={toggleFullscreen} class="rounded px-2 py-1 hover:bg-clef-graphite-700">{fullscreen || fillInstead ? 'Exit fullscreen' : 'Fullscreen'}</button>
       <button type="button" onclick={() => ((menuOpen = false), (toolsOpen = true))} class="rounded px-2 py-1 hover:bg-clef-graphite-700" data-testid="tools-open">Tools</button>
       <a href={downloadUrl} class="rounded px-2 py-1 hover:bg-clef-graphite-700">Download</a>
