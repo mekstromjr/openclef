@@ -33,6 +33,9 @@ async def mark_entries_deleted(
         .values(
             arrangement_id=None,
             part_id=None,
+            # Remembered so restoring the piece puts the entry back.
+            removed_arrangement_id=SetlistItem.arrangement_id,
+            removed_part_id=SetlistItem.part_id,
             title_snapshot=Arrangement.title,
             piece_owner_id=Arrangement.added_by,
             deleted_by=deleted_by,

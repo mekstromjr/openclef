@@ -1,0 +1,205 @@
+"""Deleted pieces and removed files stay recoverable for a while (openclef#45).
+
+- Deleting a piece hides it (`Arrangement.deleted_at`). Its parts, files,
+  tags and notes stay until `purge_deleted` runs after the retention, and
+  an admin can restore it until then: `restore_piece` puts back its
+  setlist entries too.
+- Removing a part deletes its row at once, but its files wait in
+  `storage_purges` until the retention has passed, so a backup's database
+  can still be matched with them.
+
+The worker's housekeeping loop calls `purge_deleted`. Rows go first and
+files after the commit: a failed file delete only leaves an orphan.
+"""
+from __future__ import annotations
+
+import uuid
+from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+
+import structlog
+from sqlalchemy import delete, func, select, update
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from openclef.config import get_settings
+from openclef.models.library import Arrangement, Part
+from openclef.models.operations import StoragePurge
+from openclef.models.setlist import Setlist, SetlistItem
+from openclef.services.uploads import display_key, thumbnail_key
+from openclef.storage import Storage
+
+log = structlog.get_logger()
+
+
+def retention() -> timedelta:
+    return timedelta(days=get_settings().deleted_retention_days)
+
+
+async def schedule_purge(db: AsyncSession, keys: Iterable[str | None]) -> None:
+    """Erase these files once the retention has passed. Part of the
+    caller's transaction, so they're scheduled only if its delete commits."""
+    when = func.now() + retention()
+    rows = [{"key": key, "purge_after": when} for key in dict.fromkeys(k for k in keys if k)]
+    if not rows:
+        return
+    await db.execute(insert(StoragePurge).values(rows).on_conflict_do_nothing(index_elements=["key"]))
+
+
+@dataclass
+class PurgeResult:
+    pieces: int = 0
+    files: int = 0
+    failed: int = 0
+
+
+async def _piece_keys(db: AsyncSession, arrangement_id: uuid.UUID) -> list[str]:
+    rows = (
+        await db.execute(
+            select(Part.storage_key, Part.id, Part.thumbnail_storage_key, Part.display_storage_key).where(
+                Part.arrangement_id == arrangement_id
+            )
+        )
+    ).all()
+    keys: list[str] = []
+    for storage_key, part_id, thumb, display in rows:
+        keys += [storage_key, thumb or thumbnail_key(part_id), display or display_key(part_id)]
+    return list(dict.fromkeys(keys))
+
+
+async def purge_deleted(db: AsyncSession, storage: Storage, *, now: datetime | None = None) -> PurgeResult:
+    """Erase pieces deleted longer ago than the retention, and files whose
+    purge time has passed. One piece per transaction, so a restore never
+    waits long and a failure leaves the rest for the next run."""
+    result = PurgeResult()
+    clock = now or (await db.execute(select(func.now()))).scalar_one()
+    cutoff = clock - retention()
+    due = (
+        await db.execute(
+            select(Arrangement.id)
+            .where(Arrangement.deleted_at.is_not(None), Arrangement.deleted_at < cutoff)
+            .order_by(Arrangement.deleted_at)
+        )
+    ).scalars().all()
+    for arrangement_id in due:
+        # Re-checked under the lock: a restore may have won meanwhile.
+        locked = (
+            await db.execute(
+                select(Arrangement.id)
+                .where(
+                    Arrangement.id == arrangement_id,
+                    Arrangement.deleted_at.is_not(None),
+                    Arrangement.deleted_at < cutoff,
+                )
+                .with_for_update(skip_locked=True)
+            )
+        ).first()
+        if locked is None:
+            await db.rollback()
+            continue
+        keys = await _piece_keys(db, arrangement_id)
+        # Entries can't come back now; they stay as deleted entries.
+        await db.execute(
+            update(SetlistItem)
+            .where(SetlistItem.removed_arrangement_id == arrangement_id)
+            .values(removed_arrangement_id=None, removed_part_id=None)
+            .execution_options(synchronize_session=False)
+        )
+        # The foreign keys cascade parts, tags, flows and notes.
+        await db.execute(delete(Arrangement).where(Arrangement.id == arrangement_id))
+        await db.commit()
+        result.pieces += 1
+        for key in keys:
+            result.failed += not await _erase(storage, key)
+        log.info("openclef.recovery.piece_purged", arrangement_id=str(arrangement_id), files=len(keys))
+
+    files = (
+        await db.execute(
+            select(StoragePurge.key).where(StoragePurge.purge_after <= clock).order_by(StoragePurge.purge_after)
+        )
+    ).scalars().all()
+    for key in files:
+        if await _erase(storage, key):
+            await db.execute(delete(StoragePurge).where(StoragePurge.key == key))
+            await db.commit()
+            result.files += 1
+        else:
+            result.failed += 1  # kept, so the next run tries again
+    return result
+
+
+async def _erase(storage: Storage, key: str) -> bool:
+    try:
+        await storage.delete(key)
+        return True
+    except Exception as exc:
+        log.warning("openclef.storage.delete_failed", key=key, error=str(exc))
+        return False
+
+
+class RestoreError(Exception):
+    pass
+
+
+async def restore_piece(db: AsyncSession, arrangement_id: uuid.UUID) -> int:
+    """Undo a delete: the piece is visible again and its setlist entries
+    point at it again, with the part they had if it still exists. Returns
+    how many entries came back. The caller commits.
+
+    Locks the same way a delete does, setlists first (by id), then the
+    piece, so it can't interleave with a save that would write an entry
+    back as deleted."""
+    holding = select(SetlistItem.setlist_id).where(SetlistItem.removed_arrangement_id == arrangement_id)
+    setlists = (
+        await db.execute(
+            select(Setlist.id).where(Setlist.id.in_(holding)).order_by(Setlist.id).with_for_update()
+        )
+    ).scalars().all()
+    piece = (
+        await db.execute(
+            select(Arrangement.id)
+            .where(Arrangement.id == arrangement_id, Arrangement.deleted_at.is_not(None))
+            .with_for_update()
+        )
+    ).first()
+    if piece is None:
+        raise RestoreError("deleted_piece_not_found")
+    await db.execute(
+        update(Arrangement)
+        .where(Arrangement.id == arrangement_id)
+        .values(deleted_at=None, deleted_by=None)
+        .execution_options(synchronize_session=False)
+    )
+    restored = await db.execute(
+        update(SetlistItem)
+        .where(SetlistItem.removed_arrangement_id == arrangement_id)
+        .values(
+            arrangement_id=arrangement_id,
+            # Null (the piece's first part) if that part was removed since.
+            part_id=select(Part.id)
+            .where(Part.id == SetlistItem.removed_part_id, Part.arrangement_id == arrangement_id)
+            .scalar_subquery(),
+            title_snapshot=None,
+            deleted_by=None,
+            deleted_at=None,
+            piece_owner_id=None,
+            removed_arrangement_id=None,
+            removed_part_id=None,
+        )
+        .returning(SetlistItem.setlist_id)
+        .execution_options(synchronize_session=False)
+    )
+    count = len(restored.all())
+    if setlists:
+        # A tab holding an older copy of these setlists gets 409 on save.
+        await db.execute(
+            update(Setlist)
+            .where(Setlist.id.in_(setlists))
+            .values(updated_at=func.clock_timestamp())
+            .execution_options(synchronize_session=False)
+        )
+    return count
+
+
+__all__ = ["PurgeResult", "RestoreError", "purge_deleted", "restore_piece", "retention", "schedule_purge"]

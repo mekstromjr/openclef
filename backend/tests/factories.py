@@ -210,3 +210,13 @@ __all__ = [
     "make_tag",
     "make_user",
 ]
+
+
+async def purge_after_retention(app_kit, days: int = 31):
+    """Run the worker's purge as if `days` had passed (openclef#45)."""
+    from datetime import UTC, datetime, timedelta
+
+    from openclef.services.recovery import purge_deleted
+
+    async with app_kit.sessionmaker() as session:
+        return await purge_deleted(session, app_kit.storage, now=datetime.now(UTC) + timedelta(days=days))

@@ -15,8 +15,20 @@ FROM python:3.12.7-slim-bookworm AS runtime
 COPY --from=ghcr.io/astral-sh/uv:0.5.13 /uv /uvx /bin/
 
 # libpq5 covers asyncpg's runtime symbol resolution; curl is for HEALTHCHECK.
+# The worker's backups run pg_dump, which must be at least the server's
+# major version: Debian's own client is older, so it comes from the
+# PostgreSQL project's repository (openclef#45). Raise PG_CLIENT_MAJOR
+# along with the database server.
+ARG PG_CLIENT_MAJOR=16
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libpq5 curl \
+    && apt-get install -y --no-install-recommends libpq5 curl ca-certificates gnupg \
+    && curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+       | gpg --dearmor -o /usr/share/keyrings/postgresql.gpg \
+    && echo "deb [signed-by=/usr/share/keyrings/postgresql.gpg] https://apt.postgresql.org/pub/repos/apt bookworm-pgdg main" \
+       > /etc/apt/sources.list.d/pgdg.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends "postgresql-client-${PG_CLIENT_MAJOR}" \
+    && apt-get purge -y gnupg && apt-get autoremove -y \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

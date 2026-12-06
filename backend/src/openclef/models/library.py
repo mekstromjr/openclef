@@ -74,6 +74,13 @@ class Arrangement(Base):
     added_by: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
+    # Set when an admin deletes the piece (openclef#45). It is hidden from
+    # everyone (services.access.visible_arrangements) but keeps its parts
+    # and files until the worker purges it, so an admin can restore it.
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    deleted_by: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=utcnow_aware(), nullable=False
     )
@@ -91,6 +98,7 @@ class Arrangement(Base):
     __table_args__ = (
         Index("ix_arrangements_musicbrainz_work_id", "musicbrainz_work_id"),
         Index("ix_arrangements_added_by", "added_by"),
+        Index("ix_arrangements_deleted_at", "deleted_at", postgresql_where=text("deleted_at IS NOT NULL")),
     )
 
 

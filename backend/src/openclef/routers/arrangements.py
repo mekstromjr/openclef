@@ -14,8 +14,7 @@ from typing import Annotated, Literal
 import structlog
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile
 from pydantic import ValidationError
-from sqlalchemy import and_, func, select
-from sqlalchemy import delete as sql_delete
+from sqlalchemy import and_, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
@@ -44,6 +43,7 @@ from openclef.schemas import (
 from openclef.services.access import can_delete_piece, visible_arrangements, visible_setlists
 from openclef.services.library_search import FACETS, LibraryFilters, facet_queries, facet_query, order_by
 from openclef.services.pdf_meta import InvalidPdfError
+from openclef.services.recovery import schedule_purge
 from openclef.services.setlist_entries import mark_entries_deleted
 from openclef.services.notifications import NotificationKind, notify
 from openclef.services.tags import set_tags, tag_suggestions
@@ -397,11 +397,9 @@ async def delete_part(
     part_id: uuid.UUID,
     user: CurrentUser,
     db: DbSession,
-    storage: StorageDep,
 ) -> Response:
-    """Remove a Part and its files. Any member may, as with adding one
-    (openclef#85). The row goes first; a failed blob delete only leaves an
-    orphan."""
+    """Remove a Part. Any member may, as with adding one (openclef#85).
+    Its files are erased later by the worker (openclef#45)."""
     await _load_arrangement(db, arrangement_id, user)
     part = (
         await db.execute(
@@ -412,8 +410,10 @@ async def delete_part(
         raise HTTPException(status_code=404, detail="part_not_found")
     keys = (part.storage_key, part.thumbnail_storage_key or thumbnail_key(part_id), display_key(part_id))
     await db.delete(part)
+    # The files stay recoverable for a while (openclef#45): the worker
+    # erases them once the retention has passed.
+    await schedule_purge(db, keys)
     await db.commit()
-    await _delete_quietly(storage, *keys)
     return Response(status_code=204)
 
 
@@ -534,15 +534,14 @@ async def _notify_setlist_owners(
 
 
 @router.delete("/{arrangement_id}", status_code=204)
-async def delete_arrangement(
-    arrangement_id: uuid.UUID, user: CurrentUser, db: DbSession, storage: StorageDep
-) -> Response:
-    """Delete a piece, all its parts and their files. Admins only: it's gone
-    for everyone (openclef#85). Rows go first; a failed blob delete only
-    orphans.
+async def delete_arrangement(arrangement_id: uuid.UUID, user: CurrentUser, db: DbSession) -> Response:
+    """Delete a piece. Admins only: it's gone for everyone (openclef#85).
 
-    Setlist entries for the piece stay, marked deleted with the title it had
-    (openclef#64)."""
+    The piece is hidden, not erased: it keeps its parts, files, tags and
+    notes until the worker purges it `deleted_retention_days` later, and an
+    admin can restore it until then (openclef#45). Setlist entries for it
+    show as deleted with the title it had (openclef#64), and come back if
+    it is restored."""
     arrangement = await _load_arrangement(db, arrangement_id, user)
     if not can_delete_piece(user):
         raise HTTPException(status_code=403, detail="admins_only")
@@ -558,26 +557,24 @@ async def delete_arrangement(
         ).scalars()
     )
     # Then the piece, so an add can't land between marking its entries and
-    # deleting it: the add's foreign-key check waits on this lock, then fails
-    # once the row is gone (409 arrangement_not_found), instead of leaving an
-    # entry the RESTRICT key would refuse.
-    await db.execute(select(Arrangement.id).where(Arrangement.id == arrangement_id).with_for_update())
+    # hiding it: the add waits on this lock, then finds the piece hidden
+    # (409 arrangement_not_found) instead of adding an entry to it.
+    still_there = (
+        await db.execute(
+            select(Arrangement.id)
+            .where(Arrangement.id == arrangement_id, Arrangement.deleted_at.is_(None))
+            .with_for_update()
+        )
+    ).first()
+    if still_there is None:  # another admin deleted it while we waited
+        raise HTTPException(status_code=404, detail="arrangement_not_found")
     await _notify_setlist_owners(db, arrangement, user, locked)
     await mark_entries_deleted(db, [arrangement_id], deleted_by=user.id, locked_setlists=locked)
-    keys = [
-        key
-        for storage_key, part_id, thumb in (
-            await db.execute(
-                select(Part.storage_key, Part.id, Part.thumbnail_storage_key).where(
-                    Part.arrangement_id == arrangement_id
-                )
-            )
-        ).all()
-        for key in (storage_key, thumb or thumbnail_key(part_id), display_key(part_id))
-    ]
-    # A SQL DELETE, not session.delete(): Arrangement.parts is lazy="raise",
-    # and the FKs already cascade parts, tags and enrichment jobs in Postgres.
-    await db.execute(sql_delete(Arrangement).where(Arrangement.id == arrangement_id))
+    await db.execute(
+        update(Arrangement)
+        .where(Arrangement.id == arrangement_id)
+        .values(deleted_at=func.now(), deleted_by=user.id)
+        .execution_options(synchronize_session=False)
+    )
     await db.commit()
-    await _delete_quietly(storage, *keys)
     return Response(status_code=204)
