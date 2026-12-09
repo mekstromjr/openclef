@@ -261,6 +261,31 @@ class UploadResponse(BaseModel):
     enrichment_job_id: uuid.UUID | None = None
 
 
+class CandidateRead(BaseModel):
+    """A MusicBrainz work offered for a piece (openclef#42)."""
+
+    id: str
+    title: str
+    disambiguation: str
+    type: str | None
+    composer: list[str]
+    arranger: list[str]
+    lyricist: list[str]
+    catalogue: list[str]
+    passes: bool
+
+
+class LookupState(BaseModel):
+    """A background MusicBrainz lookup the piece page shows: under way
+    (`pending`/`running`), or done with works to suggest (`succeeded`)."""
+
+    job_id: uuid.UUID
+    status: str
+    candidates: list[CandidateRead] = []
+    # The one work that passed the strict check, if any.
+    best: str | None = None
+
+
 class ArrangementDetail(ArrangementRead):
     """One arrangement with its parts (upload order) and tag names."""
 
@@ -272,6 +297,7 @@ class ArrangementDetail(ArrangementRead):
     # confirmation can count them. A count only: names would leak (openclef#62).
     hidden_setlist_count: int = 0
     added_by_username: str | None = None
+    lookup: LookupState | None = None
 
 
 class ArrangementSummary(BaseModel):

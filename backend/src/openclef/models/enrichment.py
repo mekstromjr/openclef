@@ -1,17 +1,17 @@
-"""Enrichment job queue + results.
+"""Background MusicBrainz lookups (openclef#42).
 
-The two-level enrichment cache (search query + work-detail-by-MBID)
-lives in a separate embedded SQLite at `${DATA_DIR}/enrichment-cache
-.sqlite` per TRD §3.3 — that's not represented here. This table only
-tracks job state and the selected candidate so the UI can ask
-"what's the enrichment status of this arrangement?".
+One row per lookup the worker runs for a piece. It keeps the ranked
+candidates so the piece page can offer them without searching again,
+and records how the suggestion was settled: a work chosen
+(`selected_candidate_id`) or put away (`dismissed_at`). Answers from
+MusicBrainz are cached in Redis (services.musicbrainz), not here.
 """
 from __future__ import annotations
 
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Index, SmallInteger, Text, Uuid
+from sqlalchemy import DateTime, ForeignKey, Index, SmallInteger, Text, Uuid, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -33,7 +33,13 @@ class EnrichmentJob(Base):
         default=EnrichmentJobStatus.PENDING,
     )
     candidates_jsonb: Mapped[list | None] = mapped_column(JSONB(), nullable=True)
+    best_candidate_id: Mapped[str | None] = mapped_column(Text(), nullable=True)
     selected_candidate_id: Mapped[str | None] = mapped_column(Text(), nullable=True)
+    batch_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(), nullable=True)
+    requested_by: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    dismissed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text(), nullable=True)
     attempts: Mapped[int] = mapped_column(SmallInteger(), nullable=False, default=0)
     created_at: Mapped[datetime] = mapped_column(
@@ -46,6 +52,11 @@ class EnrichmentJob(Base):
         # Composite index drives the worker's "next pending job" scan
         # and the UI's "recently failed" surfaces.
         Index("ix_enrichment_jobs_status_created_at", "status", "created_at"),
+        Index(
+            "ix_enrichment_jobs_batch_id",
+            "batch_id",
+            postgresql_where=text("batch_id IS NOT NULL"),
+        ),
     )
 
 

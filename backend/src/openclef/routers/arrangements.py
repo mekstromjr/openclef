@@ -32,6 +32,8 @@ from openclef.routers.lookup import Lookup, work_proposal
 from openclef.schemas import (
     MusicBrainzApply,
     ArrangementDetail,
+    CandidateRead,
+    LookupState,
     ArrangementList,
     ArrangementRead,
     ArrangementSummary,
@@ -49,7 +51,7 @@ from openclef.services.pdf_meta import InvalidPdfError
 from openclef.services.recovery import schedule_purge
 from openclef.services.setlist_entries import mark_entries_deleted
 from openclef.services.notifications import NotificationKind, notify
-from openclef.services import work_match
+from openclef.services import lookups, work_match
 from openclef.services.tags import set_tags, tag_suggestions
 from openclef.services.uploads import (
     CheckedUpload,
@@ -62,7 +64,7 @@ from openclef.services.uploads import (
     thumbnail_key,
 )
 from openclef.storage import Storage
-from openclef.workers.tasks import make_display_copy, render_thumbnail
+from openclef.workers.tasks import look_up_piece, make_display_copy, render_thumbnail
 
 log = structlog.get_logger()
 router = APIRouter(prefix="/api/v1/arrangements", tags=["arrangements"])
@@ -114,6 +116,16 @@ async def _enqueue_jobs(part_id: uuid.UUID) -> None:
             log.warning(f"openclef.{event}.enqueue_failed", part_id=str(part_id), error=str(exc))
 
 
+async def _enqueue_lookup(job_id: uuid.UUID) -> None:
+    """Queue a background lookup after its job row is committed. A failed
+    enqueue leaves the job pending; the piece page stops showing it as
+    under way after a day, and Find details still works."""
+    try:
+        await run_in_threadpool(look_up_piece.send, str(job_id))
+    except Exception as exc:
+        log.warning("openclef.lookup.enqueue_failed", job_id=str(job_id), error=str(exc))
+
+
 async def _enrichment_default(db: AsyncSession, user: User) -> bool:
     enabled = (
         await db.execute(
@@ -146,20 +158,23 @@ def library_filters(
     difficulty: Annotated[int | None, Query(ge=1, le=5)] = None,
     tag: Annotated[list[str], Query()] = [],  # noqa: B006
     scope: Literal["all", "mine"] = "all",
+    suggested: bool = False,
 ) -> LibraryFilters:
     """The library's search and filters, shared by the listing and the
     filter search. Repeated `instrument` and `tag` mean "has all of these",
     repeated `composer` "by any of these".
 
     The library is shared (openclef#85): everyone sees every piece.
-    `scope=mine` lists only the pieces the viewer added ("Added by me")."""
+    `scope=mine` lists only the pieces the viewer added ("Added by me").
+    `suggested=true` lists pieces with a MusicBrainz suggestion waiting
+    (openclef#42)."""
     visible = visible_arrangements(user)
     if scope == "mine":
         visible = and_(visible, Arrangement.added_by == user.id)
     return LibraryFilters(
         visible=visible,
         q=q, instrument=instrument, composer=composer, key=key,
-        period=period, difficulty=difficulty, tag=tag,
+        period=period, difficulty=difficulty, tag=tag, suggested=suggested,
     )
 
 
@@ -291,6 +306,7 @@ async def upload_arrangement(
     instrument: Annotated[str | None, Form()] = None,
     enrich: Annotated[bool | None, Form()] = None,
     origins: Annotated[str | None, Form()] = None,
+    batch: Annotated[uuid.UUID | None, Form()] = None,
 ) -> UploadResponse:
     """Create an Arrangement with its first Part from one PDF.
 
@@ -298,7 +314,9 @@ async def upload_arrangement(
     sets wins over what the PDF declares. Omitted `enrich` falls back to
     the user's enrichment default (off unless they turned it on).
     `origins` is a JSON list of metadata fields whose values came from a
-    MusicBrainz lookup.
+    MusicBrainz lookup. With `enrich`, the worker looks the piece up on
+    MusicBrainz afterwards and keeps what it finds as a suggestion; uploads
+    sharing a `batch` id are reported in one notification (openclef#42).
     """
     origins_hint = origins
     try:
@@ -359,9 +377,11 @@ async def upload_arrangement(
         # EnrichmentJob has no ORM relationship to Arrangement, so the unit
         # of work can't order the inserts by itself: flush the parent first.
         await db.flush()
-        # Picked up by the enrichment worker (MusicBrainz) once it exists.
         enrichment_job = EnrichmentJob(
-            arrangement_id=arrangement_id, status=EnrichmentJobStatus.PENDING
+            arrangement_id=arrangement_id,
+            status=EnrichmentJobStatus.PENDING,
+            batch_id=batch,
+            requested_by=user.id,
         )
         db.add(enrichment_job)
     try:
@@ -371,6 +391,8 @@ async def upload_arrangement(
         raise
 
     await _enqueue_jobs(part_id)
+    if enrichment_job is not None:
+        await _enqueue_lookup(enrichment_job.id)
     await db.refresh(arrangement)
     await db.refresh(part)
     return UploadResponse(
@@ -461,6 +483,17 @@ async def _load_arrangement(db: AsyncSession, arrangement_id: uuid.UUID, user: U
     return arrangement
 
 
+def _lookup_state(job: EnrichmentJob | None) -> LookupState | None:
+    if job is None:
+        return None
+    return LookupState(
+        job_id=job.id,
+        status=job.status.value,
+        candidates=[CandidateRead(**c) for c in job.candidates_jsonb or []],
+        best=job.best_candidate_id,
+    )
+
+
 async def _detail(db: AsyncSession, arrangement: Arrangement, user: User) -> ArrangementDetail:
     parts = (
         await db.execute(
@@ -507,6 +540,7 @@ async def _detail(db: AsyncSession, arrangement: Arrangement, user: User) -> Arr
         setlists=[SetlistRef(id=setlist_id, name=name) for setlist_id, name in setlists],
         hidden_setlist_count=hidden_setlist_count,
         added_by_username=added_by_username,
+        lookup=_lookup_state(await lookups.latest(db, arrangement.id)),
     )
 
 
@@ -602,9 +636,22 @@ async def apply_musicbrainz(
     arrangement.field_origins_jsonb = origins
     arrangement.musicbrainz_work_id = uuid.UUID(found.work_id)
     arrangement.external_links_jsonb = work_match.merge_links(arrangement.external_links_jsonb, found.links)
+    # Whichever work was chosen, a waiting suggestion is answered.
+    await lookups.settle(db, arrangement.id, chosen=found.work_id)
     await db.commit()
     await db.refresh(arrangement)
     return await _detail(db, arrangement, user)
+
+
+@router.post("/{arrangement_id}/lookup/dismiss", status_code=204)
+async def dismiss_lookup(arrangement_id: uuid.UUID, user: CurrentUser, db: DbSession) -> Response:
+    """Put away the piece's MusicBrainz suggestion, keeping its details as
+    they are (openclef#42). Any member may, as with editing. Nothing waiting
+    is not an error."""
+    await _load_arrangement(db, arrangement_id, user)
+    await lookups.settle(db, arrangement_id)
+    await db.commit()
+    return Response(status_code=204)
 
 
 @router.delete("/{arrangement_id}", status_code=204)

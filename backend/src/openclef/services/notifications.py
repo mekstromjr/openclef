@@ -36,6 +36,7 @@ class NotificationKind(StrEnum):
     SHARE_REQUESTED = "share_requested"
     SHARE_REQUEST_APPROVED = "share_request_approved"
     SHARE_REQUEST_DECLINED = "share_request_declined"
+    LOOKUPS_FINISHED = "lookups_finished"
 
 
 Named = tuple[uuid.UUID, str] | None
