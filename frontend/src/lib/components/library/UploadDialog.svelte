@@ -64,6 +64,9 @@
   } | null>(null);
 
   const single = $derived(queue.length === 1);
+  // Several files: look each up on MusicBrainz in the background (openclef#42).
+  let lookUpAll = $state(false);
+  let lookedUpBatch = $state(false);
   const finished = $derived(queue.length > 0 && queue.every((q) => q.status === 'done' || q.status === 'failed'));
 
   $effect(() => {
@@ -171,6 +174,8 @@
     title = composer = arranger = instruments = keySignature = difficulty = '';
     tags = [];
     partType = 'Full Score';
+    lookUpAll = false;
+    lookedUpBatch = false;
   }
 
   function close() {
@@ -221,6 +226,9 @@
   async function uploadAll(event: SubmitEvent) {
     event.preventDefault();
     busy = true;
+    // One batch per press of Upload, so the notification counts these files.
+    const lookUp = !single && lookUpAll ? { batch: crypto.randomUUID() } : undefined;
+    lookedUpBatch = Boolean(lookUp);
     const metadata: UploadMetadata = single ? metadataForSingle() : {};
     const origins = single && lookedUp ? lookupHints(lookedUp.filled, formFields()) : [];
     if (tags.length) metadata.tags = tags;
@@ -233,6 +241,7 @@
           metadata,
           partType,
           origins,
+          lookUp,
           onProgress: (fraction) => (item.progress = fraction)
         });
         item.status = 'done';
@@ -443,6 +452,23 @@
         {#if queue.length > 1}<span class="text-xs text-clef-stone-300/60"> (added to every file)</span>{/if}
         <TagInput id="upload-tags" bind:tags placeholder="e.g. Hymns, Choral" />
       </div>
+      {#if queue.length > 1}
+        <label class="flex items-start gap-2 text-sm">
+          <input type="checkbox" bind:checked={lookUpAll} class="mt-0.5 accent-clef-claret" data-testid="upload-look-up" />
+          <span>
+            Look up details on MusicBrainz after uploading
+            <span class="block text-xs text-clef-stone-300/60">
+              Each piece is searched by its title and composer. What's found waits on the piece's page for you to accept; nothing changes by itself.
+            </span>
+          </span>
+        </label>
+      {/if}
+    {/if}
+
+    {#if finished && lookedUpBatch}
+      <p class="text-sm text-clef-stone-300" role="status" data-testid="upload-look-up-notice">
+        MusicBrainz is looking the pieces up. You'll get a notification when the suggestions are ready.
+      </p>
     {/if}
 
     <footer class="flex justify-end gap-2 pt-1">

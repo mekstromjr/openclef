@@ -24,15 +24,21 @@
     current,
     origins = {},
     applyLabel = 'Use these details',
+    saved = null,
     onApply,
-    onClose
+    onClose,
+    onNone = () => onClose('Nothing filled in.')
   }: {
     query: { title: string; composer: string[]; arranger?: string[]; catalogue?: string | null };
     current: Partial<Record<Field, FieldValue>>;
     origins?: Record<string, string>;
     applyLabel?: string;
+    /** Works a background lookup already found: shown without searching. */
+    saved?: CandidateList | null;
     onApply: (fields: Field[], proposal: WorkProposal) => Promise<void> | void;
     onClose: (message?: string) => void;
+    /** "None of these" (or n). */
+    onNone?: () => Promise<void> | void;
   } = $props();
 
   type Stage = 'searching' | 'list' | 'loading' | 'chosen' | 'error';
@@ -56,7 +62,7 @@
     chosen = null;
     proposal = null;
     try {
-      list = await api.get<CandidateList>(`/api/v1/lookup/works?${searchParams(query)}`);
+      list = saved ?? (await api.get<CandidateList>(`/api/v1/lookup/works?${searchParams(query)}`));
       const best = list.candidates.find((c) => c.id === list.best);
       if (best) await choose(best);
       else stage = 'list';
@@ -103,7 +109,7 @@
     if (key === null) return;
     if (key === 'none') {
       event.preventDefault();
-      onClose('Nothing filled in.');
+      void onNone();
       return;
     }
     const candidate = list.candidates[key];
@@ -204,7 +210,7 @@
     {:else}
       <p class="text-clef-stone-300">MusicBrainz has nothing matching “{query.title}”. Check the spelling, or fill the details in yourself.</p>
     {/if}
-    <button type="button" onclick={() => onClose('Nothing filled in.')} class="underline text-clef-stone-300 hover:text-clef-ivory">None of these</button>
+    <button type="button" onclick={() => onNone()} class="underline text-clef-stone-300 hover:text-clef-ivory">None of these</button>
   {/if}
 
   <p class="text-xs text-clef-stone-300/60">

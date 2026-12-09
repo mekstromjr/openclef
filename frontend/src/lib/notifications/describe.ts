@@ -47,6 +47,26 @@ export function itemsList(data: Record<string, unknown> | null): string {
   return `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
 }
 
+/** Background MusicBrainz lookups after an upload ended (openclef#42). */
+export function lookupsFinished(n: Notification): Described {
+  const count = (key: string) => (typeof n.data?.[key] === 'number' ? (n.data[key] as number) : 0);
+  const total = count('total');
+  const suggested = count('suggested');
+  const failed = count('failed');
+  if (n.arrangement) {
+    const href = linked('/arrangements/', n.arrangement);
+    if (suggested) return { text: `MusicBrainz found details for ${quoted(n.arrangement)}`, href };
+    if (failed) return { text: `MusicBrainz couldn't be reached to look up ${quoted(n.arrangement)}`, href };
+    return { text: `MusicBrainz found nothing for ${quoted(n.arrangement)}`, href };
+  }
+  const missed = failed ? ` (${failed} couldn't be looked up)` : '';
+  if (!suggested) return { text: `MusicBrainz found nothing for your ${plural(total, 'piece', 'pieces')}${missed}`, href: null };
+  return {
+    text: `MusicBrainz suggested details for ${suggested} of ${plural(total, 'piece', 'pieces')}${missed}`,
+    href: '/?suggested=true'
+  };
+}
+
 export function describe(n: Notification): Described {
   const who = n.actor_name ?? 'Someone';
   const group = n.group?.name ?? 'a group';
@@ -107,6 +127,8 @@ export function describe(n: Notification): Described {
       };
     case 'share_request_declined':
       return { text: `${who} decided not to share ${quoted(n.arrangement ?? n.setlist)} with ${target(n)}`, href: null };
+    case 'lookups_finished':
+      return lookupsFinished(n);
     default:
       return { text: 'Something changed in your library', href: null };
   }

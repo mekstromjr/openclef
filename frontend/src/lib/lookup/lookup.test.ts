@@ -8,8 +8,13 @@ import {
   lookupError,
   lookupHints,
   pickKey,
+  savedList,
   searchParams,
-  showValue
+  showValue,
+  stillLooking,
+  suggestionLine,
+  type Candidate,
+  type LookupState
 } from './lookup';
 
 const proposed = {
@@ -127,5 +132,43 @@ describe('lookupError', () => {
     expect(lookupError(new ApiError(503, 'lookup_unavailable'))).toMatch(/MusicBrainz/);
     expect(lookupError(new ApiError(404, 'work_not_found'))).toMatch(/no longer/);
     expect(lookupError(new Error('x'))).toMatch(/failed/);
+  });
+});
+
+describe('suggestionLine', () => {
+  const work = (id: string, title: string): Candidate => ({
+    id, title, disambiguation: '', type: 'Sonata', composer: [], arranger: [], lyricist: [], catalogue: [], passes: false
+  });
+  const state = (status: string, candidates: Candidate[] = [], best: string | null = null): LookupState => ({
+    job_id: 'j', status, candidates, best
+  });
+
+  it('says a lookup is under way', () => {
+    expect(suggestionLine(state('pending'))).toBe('Looking this piece up on MusicBrainz…');
+    expect(suggestionLine(state('running'))).toBe('Looking this piece up on MusicBrainz…');
+    expect(stillLooking(state('running'))).toBe(true);
+    expect(stillLooking(state('succeeded'))).toBe(false);
+    expect(stillLooking(null)).toBe(false);
+  });
+
+  it('names the one match', () => {
+    const found = state('succeeded', [work('a', 'Other'), work('b', 'Moonlight')], 'b');
+    expect(suggestionLine(found)).toBe('MusicBrainz found “Moonlight”.');
+  });
+
+  it('counts the works when none is the one', () => {
+    expect(suggestionLine(state('succeeded', [work('a', 'A'), work('b', 'B')]))).toBe('MusicBrainz found 2 possible works.');
+    expect(suggestionLine(state('succeeded', [work('a', 'A')]))).toBe('MusicBrainz found 1 possible work.');
+  });
+
+  it('says nothing otherwise', () => {
+    expect(suggestionLine(null)).toBeNull();
+    expect(suggestionLine(state('succeeded'))).toBeNull();
+    expect(suggestionLine(state('failed', [work('a', 'A')]))).toBeNull();
+  });
+
+  it('opens the picker on the saved works', () => {
+    const found = state('succeeded', [work('a', 'A')], 'a');
+    expect(savedList(found)).toEqual({ candidates: found.candidates, best: 'a' });
   });
 });

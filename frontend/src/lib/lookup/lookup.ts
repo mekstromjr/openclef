@@ -166,3 +166,32 @@ export function searchParams(query: {
   if (query.catalogue?.trim()) params.set('catalogue', query.catalogue.trim());
   return params;
 }
+
+/** A background lookup the piece page shows (openclef#42): under way, or
+ * done with works to suggest. */
+export interface LookupState {
+  job_id: string;
+  status: 'pending' | 'running' | 'succeeded' | string;
+  candidates: Candidate[];
+  best: string | null;
+}
+
+export function stillLooking(state: LookupState | null | undefined): boolean {
+  return state?.status === 'pending' || state?.status === 'running';
+}
+
+/** What the piece page says about its lookup, or null for nothing. */
+export function suggestionLine(state: LookupState | null | undefined): string | null {
+  if (!state) return null;
+  if (stillLooking(state)) return 'Looking this piece up on MusicBrainz…';
+  if (state.status !== 'succeeded' || !state.candidates.length) return null;
+  const best = state.candidates.find((c) => c.id === state.best);
+  if (best) return `MusicBrainz found “${best.title}”.`;
+  const n = state.candidates.length;
+  return `MusicBrainz found ${n} possible ${n === 1 ? 'work' : 'works'}.`;
+}
+
+/** The suggestion as the picker's list, so it opens without searching again. */
+export function savedList(state: LookupState): CandidateList {
+  return { candidates: state.candidates, best: state.best };
+}

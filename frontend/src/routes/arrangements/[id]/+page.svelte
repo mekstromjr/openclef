@@ -19,10 +19,11 @@
   import TagInput from '$lib/components/library/TagInput.svelte';
   import AddToSetlistDialog from '$lib/components/setlists/AddToSetlistDialog.svelte';
   import WorkLookup from '$lib/components/library/WorkLookup.svelte';
-  import type { Field, WorkProposal } from '$lib/lookup/lookup';
+  import { savedList, stillLooking, suggestionLine, type CandidateList, type Field, type WorkProposal } from '$lib/lookup/lookup';
   import PdfViewer from '$lib/components/viewer/PdfViewer.svelte';
   import { authState } from '$lib/stores/auth.svelte';
 
+  const LOOKUP_POLL_MS = 15_000;
   const id = $derived(page.params.id as string);
 
   // Back goes where you came from in the app; opened from a link (nothing
@@ -46,6 +47,10 @@
   let saving = $state(false);
   let saveError = $state<string | null>(null);
   let lookupOpen = $state(false);
+  // Works a background lookup found (openclef#42), when the panel was
+  // opened from its suggestion rather than by Find details.
+  let lookupSaved = $state<CandidateList | null>(null);
+  let dismissing = $state(false);
 
   // Edit form fields (strings; lists are joined for editing).
   let form = $state({
@@ -93,6 +98,45 @@
       ? `Filled in ${fields.length} ${fields.length === 1 ? 'detail' : 'details'} from MusicBrainz.`
       : 'Linked to MusicBrainz.';
   }
+
+  function openSuggestion() {
+    if (!arrangement?.lookup) return;
+    notice = null;
+    lookupSaved = savedList(arrangement.lookup);
+    lookupOpen = true;
+  }
+
+  async function dismissSuggestion() {
+    if (!arrangement) return;
+    dismissing = true;
+    try {
+      await api.post(`/api/v1/arrangements/${arrangement.id}/lookup/dismiss`);
+      arrangement.lookup = null;
+      lookupOpen = false;
+      notice = 'Kept your details.';
+    } catch {
+      notice = 'Could not put the suggestion away. Try again.';
+    } finally {
+      dismissing = false;
+    }
+  }
+
+  // While the worker is still looking, check back now and then so the
+  // suggestion shows up without a reload.
+  $effect(() => {
+    if (!arrangement || !stillLooking(arrangement.lookup)) return;
+    const pieceId = arrangement.id;
+    const timer = setInterval(async () => {
+      if (document.hidden) return;
+      try {
+        const fresh = await api.get<ArrangementDetail>(`/api/v1/arrangements/${pieceId}`);
+        if (arrangement?.id === pieceId) arrangement.lookup = fresh.lookup ?? null;
+      } catch {
+        // Offline or the server restarting: try again next time.
+      }
+    }, LOOKUP_POLL_MS);
+    return () => clearInterval(timer);
+  });
 
   async function load(arrangementId: string) {
     try {
@@ -316,9 +360,25 @@
               <button type="button" onclick={() => (addToSetlistOpen = true)} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret">Add to setlist</button>
             {/if}
             <button type="button" onclick={() => (addPartOpen = true)} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret">Add part</button>
-            <button type="button" onclick={() => { notice = null; lookupOpen = !lookupOpen; }} aria-expanded={lookupOpen} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret" data-testid="find-details">Find details</button>
+            <button type="button" onclick={() => { notice = null; lookupSaved = null; lookupOpen = !lookupOpen; }} aria-expanded={lookupOpen} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret" data-testid="find-details">Find details</button>
             <button type="button" onclick={startEditing} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret">Edit</button>
           </div>
+        </div>
+      {/if}
+
+      {#if !editing && !lookupOpen && suggestionLine(arrangement.lookup)}
+        <div class="max-w-3xl flex flex-wrap items-center gap-x-3 gap-y-2 rounded border border-clef-gold/40 bg-clef-graphite-700/40 px-3 py-2 text-sm" role="status" data-testid="lookup-suggestion">
+          <span>{suggestionLine(arrangement.lookup)}</span>
+          {#if arrangement.lookup && !stillLooking(arrangement.lookup)}
+            <span class="flex flex-wrap gap-2">
+              <button type="button" onclick={openSuggestion} class="px-3 py-1 rounded bg-clef-claret text-clef-ivory font-medium hover:bg-clef-claret/90" data-testid="suggestion-open">
+                {arrangement.lookup.best ? 'Review' : 'Choose'}
+              </button>
+              <button type="button" onclick={dismissSuggestion} disabled={dismissing} class="px-3 py-1 rounded text-clef-stone-300 hover:text-clef-ivory disabled:opacity-50" data-testid="suggestion-dismiss">
+                Keep my details
+              </button>
+            </span>
+          {/if}
         </div>
       {/if}
 
@@ -328,11 +388,18 @@
             query={{ title: arrangement.title, composer: arrangement.composer, arranger: arrangement.arranger, catalogue: arrangement.opus_catalog_number }}
             current={arrangement}
             origins={arrangement.field_origins}
+            saved={lookupSaved}
             onApply={fillFromMusicBrainz}
             onClose={(message) => {
               lookupOpen = false;
               notice = message ?? null;
             }}
+            onNone={lookupSaved
+              ? dismissSuggestion
+              : () => {
+                  lookupOpen = false;
+                  notice = 'Nothing filled in.';
+                }}
           />
         </div>
       {/if}
