@@ -1,3 +1,5 @@
+import type { LookupState } from '$lib/lookup/lookup';
+
 /**
  * Tiny fetch wrapper that always sends cookies (so the session cookie
  * propagates) and JSON-encodes bodies. All API calls go through here.
@@ -209,6 +211,8 @@ export interface ArrangementDetail {
   external_links_jsonb: { type: string; url: string }[] | null;
   /** Where each value came from: user, pdf, filename or musicbrainz. */
   field_origins: Record<string, string>;
+  /** A background MusicBrainz lookup under way or waiting (openclef#42). */
+  lookup?: LookupState | null;
   /** Who added it, for reference only; null once that account is deleted. */
   added_by: string | null;
   created_at: string;
@@ -312,6 +316,9 @@ export function uploadArrangement(
     partType?: PartType;
     /** Metadata fields whose values came from a MusicBrainz lookup. */
     origins?: string[];
+    /** Look the piece up on MusicBrainz afterwards; uploads sharing a batch
+     * id are reported in one notification (openclef#42). */
+    lookUp?: { batch: string };
     onProgress?: (fraction: number) => void;
   }
 ): Promise<{ arrangement: { id: string; title: string } }> {
@@ -322,6 +329,10 @@ export function uploadArrangement(
   }
   if (options.partType) form.append('part_type', options.partType);
   if (options.origins?.length) form.append('origins', JSON.stringify(options.origins));
+  if (options.lookUp) {
+    form.append('enrich', 'true');
+    form.append('batch', options.lookUp.batch);
+  }
   return postMultipart('/api/v1/arrangements/upload', form, options.onProgress);
 }
 

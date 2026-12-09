@@ -11,8 +11,8 @@ keys, catalogue numbers such as *op. 27 no. 2* or *BWV 1068*, and when they
 were written. OpenClef can look a piece up there and fill in what's
 missing.
 
-Nothing is looked up unless you ask, and only the title, composer and
-catalogue number you searched for are sent.
+Nothing is looked up unless you ask, and only a piece's title, composer,
+arranger and catalogue number are sent.
 
 ## On a piece
 
@@ -30,6 +30,26 @@ With one file in **Add music**, type at least the title (the composer
 helps a lot), then choose **Find details on MusicBrainz**. The details fill
 in the form, and the ones the form has no field for, such as the
 catalogue number, are added with the piece.
+
+## After adding several files
+
+With more than one file in **Add music**, tick **Look up details on
+MusicBrainz after uploading**. Each piece is searched in the background by
+the title and composer it was added with (from the PDF or the file name,
+unless you edited them since). Nothing changes on its own:
+
+- A piece MusicBrainz found something likely for shows it on its page.
+  **Review** opens the one clear match, ready to accept; **Choose** opens
+  the list when the composer and title fit several works (*Nocturne* by
+  Chopin, say). **Keep my details** puts the suggestion away.
+- A piece with no composer, or one MusicBrainz has nothing close to (your
+  own arrangement, often), gets no suggestion: try **Find details** on it.
+- When the last piece has been looked up, you get a notification. It
+  links to the library showing only the pieces with a suggestion waiting.
+
+MusicBrainz is sometimes busy. A piece it can't answer for is tried again
+over the next hour or so, then left as it is: use **Find details** on it
+later.
 
 ## What gets filled in
 

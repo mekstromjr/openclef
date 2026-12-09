@@ -23,6 +23,8 @@ from openclef import workers  # noqa: F401  (registers the broker first)
 from openclef.config import get_settings
 from openclef.models.library import Part
 from openclef.services.display_copy import build_display_copy
+from openclef.services.lookups import TryLater, run_lookup
+from openclef.services.musicbrainz import MusicBrainz
 from openclef.services.uploads import display_key, thumbnail_key
 from openclef.storage import KeyNotFoundError, build_storage
 from openclef.workers.housekeeping import Housekeeping, run_once
@@ -176,6 +178,40 @@ async def generate_display_copy(part_id: uuid.UUID) -> bool:
 @dramatiq.actor(queue_name="display", max_retries=2, time_limit=30 * 60_000)
 def make_display_copy(part_id: str) -> None:
     asyncio.run(generate_display_copy(uuid.UUID(part_id)))
+
+
+async def look_up(job_id: uuid.UUID) -> None:
+    """One background MusicBrainz lookup (openclef#42). Raises `TryLater`
+    when MusicBrainz didn't answer and the job has tries left."""
+    from redis.asyncio import Redis
+
+    settings = get_settings()
+    engine = create_async_engine(settings.database_url, poolclass=NullPool)
+    redis = Redis.from_url(settings.redis_url)
+    try:
+        musicbrainz = MusicBrainz(redis, settings, timeout=settings.background_lookup_timeout_seconds)
+        async with AsyncSession(engine, expire_on_commit=False) as session:
+            await run_lookup(
+                session, musicbrainz, job_id, attempts_allowed=settings.background_lookup_attempts
+            )
+    finally:
+        await redis.aclose()
+        await engine.dispose()
+
+
+# Busy MusicBrainz: tried again 2, 4, 8, 16, then 30 minutes later; the
+# job itself counts its tries and marks itself failed after the last.
+# Anything else (the database restarting, say) gets three more goes.
+@dramatiq.actor(
+    queue_name="lookups",
+    max_retries=10,
+    min_backoff=120_000,
+    max_backoff=30 * 60_000,
+    time_limit=10 * 60_000,
+    retry_when=lambda retries, exc: isinstance(exc, TryLater) or retries < 3,
+)
+def look_up_piece(job_id: str) -> None:
+    asyncio.run(look_up(uuid.UUID(job_id)))
 
 
 class HousekeepingBusy(Exception):

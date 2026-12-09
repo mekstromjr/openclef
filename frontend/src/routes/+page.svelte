@@ -26,9 +26,13 @@
   // "Added by me" (openclef#85): the library is shared; this narrows it to
   // the pieces you added.
   const onlyMine = $derived(params.get('scope') === 'mine');
+  // Pieces with a MusicBrainz suggestion waiting (openclef#42): reached from
+  // the notification after a multi-file upload.
+  const onlySuggested = $derived(params.get('suggested') === 'true');
   const filtered = $derived(
     Boolean(params.get('q')) ||
       onlyMine ||
+      onlySuggested ||
       FACET_NAMES.some((name) => params.has(name))
   );
   const pages = $derived(result ? Math.max(1, Math.ceil(result.total / PAGE_SIZE)) : 1);
@@ -127,6 +131,13 @@
     navigate(next);
   }
 
+  function showAllPieces() {
+    const next = new URLSearchParams(params);
+    next.delete('suggested');
+    next.delete('page');
+    navigate(next);
+  }
+
   function goToPage(n: number) {
     const next = new URLSearchParams(params);
     if (n > 1) next.set('page', String(n));
@@ -156,6 +167,18 @@
     >
       Added by me
     </button>
+    {#if onlySuggested}
+      <button
+        type="button"
+        onclick={showAllPieces}
+        aria-pressed="true"
+        title="Show every piece"
+        class="px-3 py-2 max-md:min-h-11 rounded-lg border border-clef-claret bg-clef-graphite-700 text-sm"
+        data-testid="only-suggested"
+      >
+        MusicBrainz suggestions ✕
+      </button>
+    {/if}
     <div class="flex rounded-lg border border-clef-graphite-500 overflow-hidden text-sm" role="group" aria-label="Layout">
       <button type="button" onclick={() => chooseLayout('grid')} aria-pressed={layout === 'grid'} class="px-3 py-2 max-md:min-h-11 {layout === 'grid' ? 'bg-clef-graphite-700' : ''}">Grid</button>
       <button type="button" onclick={() => chooseLayout('list')} aria-pressed={layout === 'list'} class="px-3 py-2 max-md:min-h-11 {layout === 'list' ? 'bg-clef-graphite-700' : ''}">List</button>

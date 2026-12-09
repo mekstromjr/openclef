@@ -58,10 +58,11 @@ class MusicBrainz:
         sleep=asyncio.sleep,
         clock=time.monotonic,
         slot_ms: int = SLOT_MS,
+        timeout: float | None = None,
     ) -> None:
         self._redis = redis
         self._base = settings.musicbrainz_url.rstrip("/")
-        self._timeout = settings.lookup_timeout_seconds
+        self._timeout = timeout if timeout is not None else settings.lookup_timeout_seconds
         self._agent = f"OpenClef/{settings.version} ( https://github.com/mekstromjr/openclef )"
         self._transport = transport
         self._sleep = sleep

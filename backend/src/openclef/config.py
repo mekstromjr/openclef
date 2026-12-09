@@ -74,6 +74,11 @@ class Settings(BaseSettings):
     # whole lookup, waiting for the shared one-per-second slot included.
     musicbrainz_url: str = "https://musicbrainz.org/ws/2"
     lookup_timeout_seconds: float = 12.0
+    # The worker's lookups after a multi-file upload: nobody is waiting, so
+    # a busy MusicBrainz gets longer, and a job is tried this many times
+    # (minutes apart) before it is marked failed.
+    background_lookup_timeout_seconds: float = 90.0
+    background_lookup_attempts: int = 6
     # Dramatiq broker. "stub" keeps jobs in memory (tests only).
     worker_broker: Literal["redis", "stub"] = "redis"
 

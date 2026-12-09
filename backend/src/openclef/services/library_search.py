@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import Select, String, and_, cast, func, literal_column, select
 from sqlalchemy.sql.elements import ColumnElement
 
+from openclef.services.lookups import has_open_suggestion
 from openclef.models.enums import KeySignature, Period
 from openclef.models.library import Arrangement, ArrangementTag, Tag
 
@@ -43,6 +44,8 @@ class LibraryFilters:
     difficulty: int | None = None
     # Every tag listed must be on the piece ("has all of these").
     tag: list[str] = field(default_factory=list)
+    # Only pieces with a MusicBrainz suggestion waiting (openclef#42).
+    suggested: bool = False
 
     def tsquery(self) -> str | None:
         return prefix_tsquery(self.q) if self.q else None
@@ -50,6 +53,8 @@ class LibraryFilters:
     def conditions(self, *, skip: str | None = None) -> list[ColumnElement[bool]]:
         """WHERE clauses for every active filter, except the facet `skip`."""
         clauses: list[ColumnElement[bool]] = [self.visible]
+        if self.suggested:
+            clauses.append(has_open_suggestion())
         if (tsq := self.tsquery()) is not None:
             clauses.append(SEARCH_VECTOR.op("@@")(func.to_tsquery("english", tsq)))
         if self.instrument and skip != "instrument":

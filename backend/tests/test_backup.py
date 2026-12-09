@@ -11,13 +11,18 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from alembic.script import ScriptDirectory
 from sqlalchemy import select, update
 
+import openclef
 from openclef.models.enums import UserRole
 from openclef.models.operations import BackupRun
 from openclef.services import backup as backup_mod
 from openclef.services.backup import BackupError, archive_key, backup_due, backup_step, write_backup
 from tests.test_routers_setlists import _login, _piece, _user
+
+# The newest migration, which the test database is migrated to.
+HEAD = ScriptDirectory(str(Path(openclef.__file__).parent / "alembic")).get_current_head()
 
 NOW = datetime(2026, 12, 6, 12, 0, tzinfo=UTC)
 SIX_HOURS = timedelta(hours=6)
@@ -95,7 +100,7 @@ async def test_an_archive_holds_the_dump_and_every_stored_file(app_kit):
     assert sorted(contents) == ["RESTORE.txt", "manifest.json", "openclef.dump"]
     assert contents["openclef.dump"] == b"PGDMP fake dump"
     listing = json.loads(contents["manifest.json"])
-    assert (listing["format"], listing["app"], listing["schema_revision"]) == (1, "openclef", "0015_recoverable_deletes")
+    assert (listing["format"], listing["app"], listing["schema_revision"]) == (1, "openclef", HEAD)
     uploads = {f["part_id"]: f for f in listing["files"] if f["kind"] == "upload"}
     # Parts of a piece waiting for its purge are listed: it can be restored.
     assert set(parts + gone_parts + removed_parts[:1]) == set(uploads)
@@ -250,7 +255,7 @@ async def test_operations_reports_schema_totals_and_backups(app_kit):
         await write_backup(s, app_kit.storage, reason="requested", dumper=_fake_dump)
     body = (await app_kit.client.get("/api/v1/admin/operations")).json()
     assert body["schema_status"] == {
-        "current": "0015_recoverable_deletes", "expected": "0015_recoverable_deletes", "up_to_date": True,
+        "current": HEAD, "expected": HEAD, "up_to_date": True,
     }
     totals = body["totals"]
     assert (totals["pieces"], totals["deleted_pieces"], totals["parts"]) == (2, 1, 3)

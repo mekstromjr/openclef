@@ -20,7 +20,9 @@ from openclef.auth.deps import get_current_user
 from openclef.config import get_settings
 from openclef.models.user import User
 from openclef.services.musicbrainz import LookupUnavailable, MusicBrainz, WorkNotFound
-from openclef.services.work_match import Candidate, Wanted
+from openclef.schemas import CandidateRead
+from openclef.services.lookups import candidate_json
+from openclef.services.work_match import Wanted
 
 router = APIRouter(prefix="/api/v1/lookup", tags=["lookup"])
 
@@ -35,18 +37,6 @@ def get_musicbrainz(request: Request) -> MusicBrainz:
 Lookup = Annotated[MusicBrainz, Depends(get_musicbrainz)]
 
 
-class CandidateRead(BaseModel):
-    id: str
-    title: str
-    disambiguation: str
-    type: str | None
-    composer: list[str]
-    arranger: list[str]
-    lyricist: list[str]
-    catalogue: list[str]
-    passes: bool
-
-
 class CandidateList(BaseModel):
     candidates: list[CandidateRead]
     best: str | None
@@ -57,21 +47,6 @@ class WorkProposal(BaseModel):
     url: str
     fields: dict[str, Any]
     links: list[dict[str, Any]]
-
-
-def _read(candidate: Candidate) -> CandidateRead:
-    names = lambda credits: [c.sort_name if c.sort_name else c.name for c in credits]  # noqa: E731
-    return CandidateRead(
-        id=candidate.id,
-        title=candidate.title,
-        disambiguation=candidate.disambiguation,
-        type=candidate.type,
-        composer=names(candidate.composers),
-        arranger=names(candidate.arrangers),
-        lyricist=names(candidate.lyricists),
-        catalogue=[r.text for r in candidate.catalogue],
-        passes=candidate.passes,
-    )
 
 
 @router.get("/works", response_model=CandidateList)
@@ -94,7 +69,7 @@ async def find_works(
     except LookupUnavailable:
         raise HTTPException(status_code=503, detail="lookup_unavailable") from None
     return CandidateList(
-        candidates=[_read(c) for c in ranked.candidates],
+        candidates=[CandidateRead(**candidate_json(c)) for c in ranked.candidates],
         best=ranked.best.id if ranked.best else None,
     )
 

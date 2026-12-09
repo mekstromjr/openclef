@@ -91,3 +91,37 @@ group('ago', () => {
     expect(ago('2026-12-01T10:00:00Z', now)).toMatch(/Dec|12/);
   });
 });
+
+group('lookups finished (openclef#42)', () => {
+  const done = (data: Record<string, number>, arrangement: Notification['arrangement'] = null) =>
+    describe(n({ kind: 'lookups_finished', actor_id: null, actor_name: 'MusicBrainz', data, arrangement }));
+
+  it('counts a batch and links to the pieces waiting', () => {
+    expect(done({ total: 12, suggested: 9, failed: 0 })).toEqual({
+      text: 'MusicBrainz suggested details for 9 of 12 pieces',
+      href: '/?suggested=true'
+    });
+    expect(done({ total: 3, suggested: 1, failed: 2 }).text).toBe(
+      "MusicBrainz suggested details for 1 of 3 pieces (2 couldn't be looked up)"
+    );
+  });
+
+  it('has nothing to link when nothing was found', () => {
+    expect(done({ total: 2, suggested: 0, failed: 0 })).toEqual({ text: 'MusicBrainz found nothing for your 2 pieces', href: null });
+    expect(done({ total: 1, suggested: 0, failed: 1 }, null).text).toBe(
+      "MusicBrainz found nothing for your 1 piece (1 couldn't be looked up)"
+    );
+  });
+
+  it('names a single piece and links to it', () => {
+    const piece = { id: 'a1', name: 'Moonlight Sonata' };
+    expect(done({ total: 1, suggested: 1, failed: 0 }, piece)).toEqual({
+      text: 'MusicBrainz found details for “Moonlight Sonata”',
+      href: '/arrangements/a1'
+    });
+    expect(done({ total: 1, suggested: 0, failed: 1 }, piece).text).toBe(
+      "MusicBrainz couldn't be reached to look up “Moonlight Sonata”"
+    );
+    expect(done({ total: 1, suggested: 0, failed: 0 }, piece).text).toBe('MusicBrainz found nothing for “Moonlight Sonata”');
+  });
+});
