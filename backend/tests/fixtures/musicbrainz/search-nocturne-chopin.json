@@ -1,0 +1,672 @@
+{
+ "count": 54,
+ "works": [
+  {
+   "id": "1e14127f-0686-3b29-b56f-501044d019b3",
+   "title": "Nocturne no. 2 in E‐flat major, op. 9 no. 2: Andante",
+   "score": 100,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [
+    {
+     "name": "Nocturne Nr. 2 Es-Dur, op. 9 Nr. 2, BI 54 Nr. 2: Andante",
+     "sort-name": "Nocturne Nr. 2 Es-Dur, op. 9 Nr. 2, BI 54 Nr. 2: Andante",
+     "locale": "de",
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne No. 2 en mi bémol majeur, Op. 9 No. 2",
+     "sort-name": "Nocturne No. 2 en mi bémol majeur, Op. 9 No. 2",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne, Op. 9 No. 2 in E-flat major",
+     "sort-name": "Nocturne, Op. 9 No. 2 in E-flat major",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne in E-flat major, Op. 9 No. 2",
+     "sort-name": "Nocturne in E-flat major, Op. 9 No. 2",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne No. 2 Es-Dur, Op. 9 No. 2: Andante",
+     "sort-name": "Nocturne No. 2 Es-Dur, Op. 9 No. 2: Andante",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne No. 2 in E-flat major, Op. 9 No. 2 (Claudio Arrau, piano)",
+     "sort-name": "Nocturne No. 2 in E-flat major, Op. 9 No. 2 (Claudio Arrau, piano)",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne Op. 9 No. 2 in Es-Dur",
+     "sort-name": "Nocturne Op. 9 No. 2 in Es-Dur",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne in Es-Dur, Op. 9 Nr. 2",
+     "sort-name": "Nocturne in Es-Dur, Op. 9 Nr. 2",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne No. 2 in E-flat major, Op. 9 No. 2",
+     "sort-name": "Nocturne No. 2 in E-flat major, Op. 9 No. 2",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne Op. 9 / 2",
+     "sort-name": "Nocturne Op. 9 / 2",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne, Op. 9 No. 2 in E Flat",
+     "sort-name": "Nocturne, Op. 9 No. 2 in E Flat",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne for piano No. 2 in E flat major, Op. 9/2, CT. 109",
+     "sort-name": "Nocturne for piano No. 2 in E flat major, Op. 9/2, CT. 109",
+     "locale": null,
+     "primary": null,
+     "type": null
+    }
+   ],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "09ff1fe8-d61c-4b98-bb82-18487c74d7b7",
+      "name": "Fryderyk Chopin",
+      "sort-name": "Chopin, Fryderyk"
+     }
+    }
+   ]
+  },
+  {
+   "id": "157a48c0-f201-40bf-83d4-b35ca1a647ee",
+   "title": "Nocturne",
+   "score": 98,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [],
+   "relations": [
+    {
+     "type": "dedication",
+     "direction": "backward",
+     "artist": {
+      "id": "09ff1fe8-d61c-4b98-bb82-18487c74d7b7",
+      "name": "Fryderyk Chopin",
+      "sort-name": "Chopin, Fryderyk"
+     }
+    },
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "19c224c6-33f2-4403-8971-14aa3eb599fe",
+      "name": "Jean Françaix",
+      "sort-name": "Françaix, Jean"
+     }
+    }
+   ]
+  },
+  {
+   "id": "a9aef1f6-db96-366d-b6ee-59c9ddeabeaf",
+   "title": "Nocturne no. 13 in C minor, op. 48 no. 1: Lento",
+   "score": 97,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [
+    {
+     "name": "Nocturne No. 13 en ut mineur, Op. 48 No. 1",
+     "sort-name": "Nocturne No. 13 en ut mineur, Op. 48 No. 1",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne in C minor, Op. 48 No. 1: Lento",
+     "sort-name": "Nocturne in C minor, Op. 48 No. 1: Lento",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne in C minor, Op. 48 No. 1",
+     "sort-name": "Nocturne in C minor, Op. 48 No. 1",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne No. 13 c-Moll, Op. 48 No. 1: Lento",
+     "sort-name": "Nocturne No. 13 c-Moll, Op. 48 No. 1: Lento",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne No. 13 in C minor, Op. 48 No. 1",
+     "sort-name": "Nocturne No. 13 in C minor, Op. 48 No. 1",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne, Op. 48 No. 1 in C minor",
+     "sort-name": "Nocturne, Op. 48 No. 1 in C minor",
+     "locale": null,
+     "primary": null,
+     "type": null
+    }
+   ],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "09ff1fe8-d61c-4b98-bb82-18487c74d7b7",
+      "name": "Fryderyk Chopin",
+      "sort-name": "Chopin, Fryderyk"
+     }
+    }
+   ]
+  },
+  {
+   "id": "4043b9eb-01b2-368a-9ef5-3ea929513e8d",
+   "title": "Nocturne no. 5 in F‐sharp major, op. 15 no. 2: Larghetto",
+   "score": 96,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [
+    {
+     "name": "Nocturne No. 5 in F-sharp major, Op. 15 No. 2",
+     "sort-name": "Nocturne No. 5 in F-sharp major, Op. 15 No. 2",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne No. 5 in F-sharp major, Op. 15 No. 2 (Claudio Arrau, piano)",
+     "sort-name": "Nocturne No. 5 in F-sharp major, Op. 15 No. 2 (Claudio Arrau, piano)",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne, Op. 15 No. 2 in F-sharp major",
+     "sort-name": "Nocturne, Op. 15 No. 2 in F-sharp major",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne in Fis-Dur, Op. 15 Nr. 2",
+     "sort-name": "Nocturne in Fis-Dur, Op. 15 Nr. 2",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne in F-sharp major, Op. 15 No. 2: Larghetto",
+     "sort-name": "Nocturne in F-sharp major, Op. 15 No. 2: Larghetto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne No. 5 en fa dièse mineur, Op. 15 No. 2",
+     "sort-name": "Nocturne No. 5 en fa dièse mineur, Op. 15 No. 2",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne in F-sharp major, Op. 15 No. 2",
+     "sort-name": "Nocturne in F-sharp major, Op. 15 No. 2",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Op. 15, No. 2 in F-sharp major",
+     "sort-name": "Op. 15, No. 2 in F-sharp major",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne No.5 in F Sharp, Op 15 No.3",
+     "sort-name": "Nocturne No.5 in F Sharp, Op 15 No.3",
+     "locale": null,
+     "primary": null,
+     "type": null
+    }
+   ],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "09ff1fe8-d61c-4b98-bb82-18487c74d7b7",
+      "name": "Fryderyk Chopin",
+      "sort-name": "Chopin, Fryderyk"
+     }
+    }
+   ]
+  },
+  {
+   "id": "db13a2b1-1bce-3cfa-945d-1cf4df7eeccf",
+   "title": "Nocturne no. 8 in D‐flat major, op. 27 no. 2: Lento sostenuto",
+   "score": 96,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [
+    {
+     "name": "Nocturne Nr. 9 Des-Dur, op. 27 Nr. 2, BI. 96: Lento sostenuto",
+     "sort-name": "Nocturne Nr. 9 Des-Dur, op. 27 Nr. 2, BI. 96: Lento sostenuto",
+     "locale": "de",
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne No. 8 Des-Dur, Op. 27 No. 2: Lento sostenuto",
+     "sort-name": "Nocturne No. 8 Des-Dur, Op. 27 No. 2: Lento sostenuto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne in D-flat major, Op. 27 No. 2",
+     "sort-name": "Nocturne in D-flat major, Op. 27 No. 2",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne in Des-Dur, Op. 27 Nr. 2",
+     "sort-name": "Nocturne in Des-Dur, Op. 27 Nr. 2",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne No. 8 in D-flat major, Op. 27 No. 2",
+     "sort-name": "Nocturne No. 8 in D-flat major, Op. 27 No. 2",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne No. 8 in D-flat minor, Op. 27 No. 2",
+     "sort-name": "Nocturne No. 8 in D-flat minor, Op. 27 No. 2",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne No. 8 in D-flat major, Op. 27 No. 2 (Claudio Arrau, piano)",
+     "sort-name": "Nocturne No. 8 in D-flat major, Op. 27 No. 2 (Claudio Arrau, piano)",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne No. 8 en ré bémol major, Op. 27 No. 2",
+     "sort-name": "Nocturne No. 8 en ré bémol major, Op. 27 No. 2",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne Op. 27 No. 2 in Des-Dur",
+     "sort-name": "Nocturne Op. 27 No. 2 in Des-Dur",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne, Op. 27 No. 2 in D-flat major",
+     "sort-name": "Nocturne, Op. 27 No. 2 in D-flat major",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Op. 27, No. 2 in D-flat",
+     "sort-name": "Op. 27, No. 2 in D-flat",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne, Op. 27 No. 2",
+     "sort-name": "Nocturne, Op. 27 No. 2",
+     "locale": null,
+     "primary": null,
+     "type": null
+    }
+   ],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "09ff1fe8-d61c-4b98-bb82-18487c74d7b7",
+      "name": "Fryderyk Chopin",
+      "sort-name": "Chopin, Fryderyk"
+     }
+    }
+   ]
+  },
+  {
+   "id": "0e42c133-fe9e-386e-ac26-ffe12249d3cc",
+   "title": "Nocturne no. 19 in E minor, op. 72 no. 1: Andante",
+   "score": 96,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [
+    {
+     "name": "Nocturne in E minor",
+     "sort-name": "Nocturne in E minor",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne No. 19 en mi mineur, Op. 72 No. 1",
+     "sort-name": "Nocturne No. 19 en mi mineur, Op. 72 No. 1",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne No. 19 in E major, Op. 72 No. 1",
+     "sort-name": "Nocturne No. 19 in E major, Op. 72 No. 1",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne No. 19 in E minor, Op. 72 No. 1",
+     "sort-name": "Nocturne No. 19 in E minor, Op. 72 No. 1",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne in E minor, Op. 72 No. 1",
+     "sort-name": "Nocturne in E minor, Op. 72 No. 1",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne No. 19 in E minor, Op. 72, No. 1 (posth.)",
+     "sort-name": "Nocturne No. 19 in E minor, Op. 72, No. 1 (posth.)",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne, Op. 72 No. 1",
+     "sort-name": "Nocturne, Op. 72 No. 1",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne in E minor Op. Posth. 72/1: Andante",
+     "sort-name": "Nocturne in E minor Op. Posth. 72/1: Andante",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne No. 19 e-Moll, Op. posth. 72 No. 1: Andante",
+     "sort-name": "Nocturne No. 19 e-Moll, Op. posth. 72 No. 1: Andante",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne, Op. 71 No. 1 (posth.) in E minor",
+     "sort-name": "Nocturne, Op. 71 No. 1 (posth.) in E minor",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne en mi mineur op. 72 n° 1",
+     "sort-name": "Nocturne en mi mineur op. 72 n° 1",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne, Op. 72 No. 1 in E minor",
+     "sort-name": "Nocturne, Op. 72 No. 1 in E minor",
+     "locale": null,
+     "primary": null,
+     "type": null
+    }
+   ],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "09ff1fe8-d61c-4b98-bb82-18487c74d7b7",
+      "name": "Fryderyk Chopin",
+      "sort-name": "Chopin, Fryderyk"
+     }
+    }
+   ]
+  },
+  {
+   "id": "41c416ce-61b6-3398-ac67-d9d080d3bc07",
+   "title": "Nocturne no. 15 in F minor, op. 55 no. 1: Andante",
+   "score": 96,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [
+    {
+     "name": "Nocturne No. 15 en fa mineur, Op. 55 No. 1",
+     "sort-name": "Nocturne No. 15 en fa mineur, Op. 55 No. 1",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne, Op. 55 No. 1 in F minor",
+     "sort-name": "Nocturne, Op. 55 No. 1 in F minor",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne in F minor, Op. 55 No. 1: Andante",
+     "sort-name": "Nocturne in F minor, Op. 55 No. 1: Andante",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne in F minor, Op. 55 No. 1",
+     "sort-name": "Nocturne in F minor, Op. 55 No. 1",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne No. 15 in F minor, Op. 55 No. 1",
+     "sort-name": "Nocturne No. 15 in F minor, Op. 55 No. 1",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne No. 15 f-Moll, Op. 55 No. 1: Andante",
+     "sort-name": "Nocturne No. 15 f-Moll, Op. 55 No. 1: Andante",
+     "locale": null,
+     "primary": null,
+     "type": null
+    }
+   ],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "09ff1fe8-d61c-4b98-bb82-18487c74d7b7",
+      "name": "Fryderyk Chopin",
+      "sort-name": "Chopin, Fryderyk"
+     }
+    }
+   ]
+  },
+  {
+   "id": "2f7f4732-9b12-4185-b171-02726ad2f3e5",
+   "title": "Nocturne no. 1 in B‐flat minor, op. 9 no. 1: Larghetto",
+   "score": 96,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [
+    {
+     "name": "Nocturne in B Flat Minor, Op.9, No.1",
+     "sort-name": "Nocturne in B Flat Minor, Op.9, No.1",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "夜想曲第1番変ロ短調より",
+     "sort-name": "夜想曲第1番変ロ短調より",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturn nº 1",
+     "sort-name": "Nocturn nº 1",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Op. 9, No. 1 in B-flat minor",
+     "sort-name": "Op. 9, No. 1 in B-flat minor",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne in B-flat minor, Op. 9 No. 1",
+     "sort-name": "Nocturne in B-flat minor, Op. 9 No. 1",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne No. 1 b-Moll, Op. 9 No. 1: Larghetto",
+     "sort-name": "Nocturne No. 1 b-Moll, Op. 9 No. 1: Larghetto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne, Op. 9 No. 1 in B-flat minor",
+     "sort-name": "Nocturne, Op. 9 No. 1 in B-flat minor",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne No. 1 in B-flat minor, Op. 9 No. 1",
+     "sort-name": "Nocturne No. 1 in B-flat minor, Op. 9 No. 1",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne, Op. 9 Nr. 1",
+     "sort-name": "Nocturne, Op. 9 Nr. 1",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne No. 1 in B-flat minor, Op. 9 No. 1 (Claudio Arrau, piano)",
+     "sort-name": "Nocturne No. 1 in B-flat minor, Op. 9 No. 1 (Claudio Arrau, piano)",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Nocturne No. 1 en si bémol majeur, Op. 9 No. 1",
+     "sort-name": "Nocturne No. 1 en si bémol majeur, Op. 9 No. 1",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "夜想曲第1番変ロ短調",
+     "sort-name": "夜想曲第1番変ロ短調",
+     "locale": null,
+     "primary": null,
+     "type": null
+    }
+   ],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "09ff1fe8-d61c-4b98-bb82-18487c74d7b7",
+      "name": "Fryderyk Chopin",
+      "sort-name": "Chopin, Fryderyk"
+     }
+    }
+   ]
+  }
+ ]
+}

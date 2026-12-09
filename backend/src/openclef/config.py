@@ -69,6 +69,11 @@ class Settings(BaseSettings):
     # (the image ships postgresql-client-16).
     pg_dump_path: str = "pg_dump"
     backup_dump_timeout_seconds: int = 1800
+
+    # Looking pieces up on MusicBrainz (openclef#42). One deadline covers a
+    # whole lookup, waiting for the shared one-per-second slot included.
+    musicbrainz_url: str = "https://musicbrainz.org/ws/2"
+    lookup_timeout_seconds: float = 12.0
     # Dramatiq broker. "stub" keeps jobs in memory (tests only).
     worker_broker: Literal["redis", "stub"] = "redis"
 

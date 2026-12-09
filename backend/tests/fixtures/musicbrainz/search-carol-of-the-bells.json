@@ -1,0 +1,245 @@
+{
+ "count": 339254,
+ "works": [
+  {
+   "id": "21a77a1e-5e17-38cf-bc77-9dc0c66e81b1",
+   "title": "Carol of the Bells",
+   "type": "Song",
+   "score": 100,
+   "language": "eng",
+   "languages": [
+    "eng"
+   ],
+   "aliases": [
+    {
+     "name": "Carol of the Bells (no choir)",
+     "sort-name": "Carol of the Bells (no choir)",
+     "locale": null,
+     "primary": null,
+     "type": null
+    }
+   ],
+   "relations": [
+    {
+     "type": "lyricist",
+     "direction": "backward",
+     "artist": {
+      "id": "fe27eaad-5cce-4d3f-bcee-a55cb05779bd",
+      "name": "Peter J. Wilhousky",
+      "sort-name": "Wilhousky, Peter J."
+     }
+    },
+    {
+     "type": "arranger",
+     "direction": "backward",
+     "artist": {
+      "id": "02861daf-f923-49fb-90e3-3ec44a600433",
+      "name": "Микола Леонтович",
+      "sort-name": "Леонтович, Микола"
+     }
+    }
+   ]
+  },
+  {
+   "id": "86a39a11-ccb3-4751-9222-b388a44686ce",
+   "title": "Carol of the Bells",
+   "disambiguation": "for piano, Winston",
+   "score": 92,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "02861daf-f923-49fb-90e3-3ec44a600433",
+      "name": "Микола Леонтович",
+      "sort-name": "Леонтович, Микола"
+     }
+    },
+    {
+     "type": "arranger",
+     "direction": "backward",
+     "artist": {
+      "id": "a6b93c3c-88bc-431c-a46c-155dee9371aa",
+      "name": "George Winston",
+      "sort-name": "Winston, George"
+     }
+    }
+   ]
+  },
+  {
+   "id": "697eb7e7-829f-46ce-9c26-ae16f565d864",
+   "title": "Carol of the Bells",
+   "type": "Song",
+   "score": 92,
+   "language": "eng",
+   "languages": [
+    "eng"
+   ],
+   "aliases": [],
+   "relations": [
+    {
+     "type": "writer",
+     "direction": "backward",
+     "artist": {
+      "id": "1f082d16-fc02-4efb-a8ec-1464ae5aa70e",
+      "name": "Matt Ballesteros",
+      "sort-name": "Ballesteros, Matt"
+     }
+    },
+    {
+     "type": "writer",
+     "direction": "backward",
+     "artist": {
+      "id": "e1e50d1c-6ffe-465e-9a20-a873d5a4ce57",
+      "name": "Kevin Serra",
+      "sort-name": "Kevin Serra"
+     }
+    },
+    {
+     "type": "writer",
+     "direction": "backward",
+     "artist": {
+      "id": "95f7bdce-369b-43ae-a55c-1caea9116e08",
+      "name": "Cynthia Coulter",
+      "sort-name": "Coulter, Cynthia"
+     }
+    },
+    {
+     "type": "writer",
+     "direction": "backward",
+     "artist": {
+      "id": "8232434c-da3a-467d-ae2e-d271a440833f",
+      "name": "Tim Tuttle",
+      "sort-name": "Tim Tuttle"
+     }
+    },
+    {
+     "type": "writer",
+     "direction": "backward",
+     "artist": {
+      "id": "a898fac7-910f-47d3-826e-cecc82dc99ca",
+      "name": "Dru Allen",
+      "sort-name": "Allen, Dru"
+     }
+    }
+   ]
+  },
+  {
+   "id": "8bd7aba1-54ff-4b6f-a36d-3665803a272d",
+   "title": "Carol of the Bells",
+   "score": 91,
+   "languages": [],
+   "aliases": [],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "b61b78cb-000d-4773-a20e-724fe60ac2b2",
+      "name": "Christopher Edmund Elmslie",
+      "sort-name": "Elmslie, Christopher Edmund"
+     }
+    },
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "18ad0682-d557-4ae3-b4fb-de78a3c2ad65",
+      "name": "Stuart Roslyn",
+      "sort-name": "Roslyn, Stuart"
+     }
+    }
+   ]
+  },
+  {
+   "id": "97070536-e420-4d55-a5d3-0c652f87a34b",
+   "title": "Carol of the Bells",
+   "disambiguation": "arr. Robin Bullock",
+   "score": 91,
+   "languages": [],
+   "aliases": [],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "02861daf-f923-49fb-90e3-3ec44a600433",
+      "name": "Микола Леонтович",
+      "sort-name": "Леонтович, Микола"
+     }
+    },
+    {
+     "type": "arranger",
+     "direction": "backward",
+     "artist": {
+      "id": "d27f99bd-8819-49ea-8641-b21b3fc82c0d",
+      "name": "Robin Bullock",
+      "sort-name": "Bullock, Robin"
+     }
+    }
+   ]
+  },
+  {
+   "id": "131a7adc-a077-4fa8-925f-703182408a75",
+   "title": "Carol of the Bells",
+   "disambiguation": "Mannheim Steamroller arrangement",
+   "type": "Song",
+   "score": 91,
+   "language": "eng",
+   "languages": [
+    "eng"
+   ],
+   "aliases": [],
+   "relations": [
+    {
+     "type": "arranger",
+     "direction": "backward",
+     "artist": {
+      "id": "a08020ea-31da-4cd3-8c39-2f760e9e9833",
+      "name": "Chip Davis",
+      "sort-name": "Davis, Chip"
+     }
+    }
+   ]
+  },
+  {
+   "id": "5081ec91-467f-4452-b0f6-7bbe9e2c27fb",
+   "title": "Carol of the Bells",
+   "disambiguation": "Miranda Sings version",
+   "type": "Song",
+   "score": 91,
+   "language": "eng",
+   "languages": [
+    "eng"
+   ],
+   "aliases": [],
+   "relations": []
+  },
+  {
+   "id": "fa94d8b6-4795-4973-9bb9-ae8ec1b784cc",
+   "title": "Carol of the Bells",
+   "score": 91,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "b248eafe-7f2f-400c-853f-8cbf66b30e23",
+      "name": "Сергей Юшкевич",
+      "sort-name": "Yushkevitch, Sergei"
+     }
+    }
+   ]
+  }
+ ]
+}

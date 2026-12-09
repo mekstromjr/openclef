@@ -26,8 +26,6 @@
   }
 
   let settings = $state<UserSettings | null>(null);
-  let saving = $state(false);
-  let saved = $state(false);
   let error = $state<string | null>(null);
   let themeError = $state<string | null>(null);
 
@@ -48,24 +46,6 @@
       error = e instanceof ApiError ? `Failed to load (${e.status}).` : 'Network error.';
     }
   });
-
-  async function save() {
-    if (!settings) return;
-    saving = true;
-    saved = false;
-    error = null;
-    try {
-      // The theme saves itself when chosen.
-      settings = await api.patch<UserSettings>('/api/v1/users/me/settings', {
-        enrichment_default_enabled: settings.enrichment_default_enabled
-      });
-      saved = true;
-    } catch (e) {
-      error = e instanceof ApiError ? `Save failed (${e.status}).` : 'Network error.';
-    } finally {
-      saving = false;
-    }
-  }
 </script>
 
 <div class="oc-phone-taps max-w-xl mx-auto px-4 sm:px-6 py-10 space-y-8">
@@ -105,36 +85,6 @@
       </label>
     </section>
 
-    <section class="space-y-3">
-      <h2 class="text-sm font-medium text-clef-ivory">Enrichment</h2>
-      <label class="flex items-start gap-3 text-sm">
-        <input
-          type="checkbox"
-          bind:checked={settings.enrichment_default_enabled}
-          class="mt-0.5 accent-clef-claret"
-        />
-        <span>
-          <span class="text-clef-ivory"
-            >Enable MusicBrainz enrichment by default</span
-          >
-          <span class="block text-xs text-clef-stone-300/70">
-            New uploads will look up composer + period information automatically.
-          </span>
-        </span>
-      </label>
-    </section>
-
-    <button
-      type="button"
-      onclick={save}
-      disabled={saving}
-      class="px-4 py-2 rounded bg-clef-claret text-clef-ivory font-medium hover:bg-clef-claret/90 disabled:opacity-50"
-    >
-      {saving ? 'Saving…' : 'Save'}
-    </button>
-    {#if saved}
-      <span class="text-sm text-clef-gold ml-3">Saved.</span>
-    {/if}
   {:else if !error}
     <div class="text-sm text-clef-stone-300/70">Loading…</div>
   {/if}

@@ -15,7 +15,17 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Discriminator, Field, StringConstraints, Tag, field_validator
+from pydantic import (
+    AliasChoices,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Discriminator,
+    Field,
+    StringConstraints,
+    Tag,
+    field_validator,
+)
 
 from openclef.models.enums import (
     EditionType,
@@ -119,6 +129,11 @@ class ArrangementRead(BaseModel):
     external_links_jsonb: list[dict[str, Any]] | None
     musicbrainz_work_id: uuid.UUID | None
     movements: list[dict[str, Any]] | None
+    # Where each field's value came from: "user", "pdf", "filename" or
+    # "musicbrainz" (openclef#42). A lookup never overwrites "user".
+    field_origins: Annotated[dict[str, str], BeforeValidator(lambda v: v or {})] = Field(
+        default_factory=dict, validation_alias=AliasChoices("field_origins_jsonb", "field_origins")
+    )
     # Who added it, for reference only (openclef#85); null once that account
     # is deleted.
     added_by: uuid.UUID | None
@@ -228,6 +243,16 @@ class ArrangementUploadMetadata(ArrangementCreate):
 
     title: str | None = Field(default=None, min_length=1)
     tags: list[TagName] = Field(default_factory=list)
+
+
+class MusicBrainzApply(BaseModel):
+    """Fill a piece from a MusicBrainz work (openclef#42). The server reads
+    the values itself; the client only names the fields it wants."""
+
+    model_config = _WRITE_CONFIG
+
+    work_id: Annotated[uuid.UUID, Field(strict=False)]
+    fields: list[str] = Field(default_factory=list, max_length=20)
 
 
 class UploadResponse(BaseModel):

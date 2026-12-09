@@ -194,12 +194,21 @@ export interface ArrangementDetail {
   subtitle: string | null;
   composer: string[];
   arranger: string[];
+  lyricist: string[];
   instrumentation: string[];
   key_signature: string | null;
+  opus_catalog_number: string | null;
+  composition_year: number | null;
+  language: string[];
   period: string | null;
   difficulty: number | null;
   notes: string | null;
   description: string | null;
+  /** The MusicBrainz work it was matched to (openclef#42). */
+  musicbrainz_work_id: string | null;
+  external_links_jsonb: { type: string; url: string }[] | null;
+  /** Where each value came from: user, pdf, filename or musicbrainz. */
+  field_origins: Record<string, string>;
   /** Who added it, for reference only; null once that account is deleted. */
   added_by: string | null;
   created_at: string;
@@ -240,8 +249,11 @@ export type ArrangementPatch = Partial<
     | 'subtitle'
     | 'composer'
     | 'arranger'
+    | 'lyricist'
     | 'instrumentation'
     | 'key_signature'
+    | 'opus_catalog_number'
+    | 'composition_year'
     | 'period'
     | 'difficulty'
     | 'notes'
@@ -257,6 +269,12 @@ export interface UploadMetadata {
   key_signature?: string;
   difficulty?: number;
   tags?: string[];
+  lyricist?: string[];
+  opus_catalog_number?: string;
+  composition_year?: number;
+  language?: string[];
+  musicbrainz_work_id?: string;
+  external_links_jsonb?: { type: string; url: string }[];
 }
 
 /**
@@ -289,7 +307,13 @@ function postMultipart<T>(url: string, form: FormData, onProgress?: (fraction: n
 /** Upload one PDF as a new arrangement. */
 export function uploadArrangement(
   file: File,
-  options: { metadata?: UploadMetadata; partType?: PartType; onProgress?: (fraction: number) => void }
+  options: {
+    metadata?: UploadMetadata;
+    partType?: PartType;
+    /** Metadata fields whose values came from a MusicBrainz lookup. */
+    origins?: string[];
+    onProgress?: (fraction: number) => void;
+  }
 ): Promise<{ arrangement: { id: string; title: string } }> {
   const form = new FormData();
   form.append('file', file);
@@ -297,6 +321,7 @@ export function uploadArrangement(
     form.append('metadata', JSON.stringify(options.metadata));
   }
   if (options.partType) form.append('part_type', options.partType);
+  if (options.origins?.length) form.append('origins', JSON.stringify(options.origins));
   return postMultipart('/api/v1/arrangements/upload', form, options.onProgress);
 }
 

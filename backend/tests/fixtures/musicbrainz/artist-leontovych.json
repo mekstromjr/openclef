@@ -1,0 +1,70 @@
+{
+ "artists": [
+  {
+   "id": "061fb28c-b48a-46a4-b64d-f1e4b685c6e3",
+   "name": "Микола Леонтович",
+   "sort-name": "Леонтович, Микола",
+   "type": "Person",
+   "score": 100,
+   "aliases": [
+    {
+     "sort-name": "Leontovych, Mykola",
+     "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+     "name": "Mykola Leontovych",
+     "locale": "en",
+     "type": "Artist name",
+     "primary": true,
+     "begin-date": null,
+     "end-date": null
+    }
+   ]
+  },
+  {
+   "id": "02861daf-f923-49fb-90e3-3ec44a600433",
+   "name": "Микола Леонтович",
+   "sort-name": "Леонтович, Микола",
+   "type": "Person",
+   "score": 96,
+   "disambiguation": "Ukraininan composer",
+   "aliases": [
+    {
+     "sort-name": "Леонтович, Микола Дмитрович",
+     "name": "Микола Дмитрович Леонтович",
+     "locale": null,
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Leontovich, Nikolay",
+     "name": "Николай Леонтович",
+     "locale": null,
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Mykola Dmytrovich Leontovich",
+     "name": "Mykola Dmytrovich Leontovich",
+     "locale": null,
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Leontovych, Mykola",
+     "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+     "name": "Mykola Leontovych",
+     "locale": "en",
+     "type": "Artist name",
+     "primary": true,
+     "begin-date": null,
+     "end-date": null
+    }
+   ]
+  }
+ ]
+}

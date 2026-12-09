@@ -1,0 +1,360 @@
+{
+ "artists": [
+  {
+   "id": "09ff1fe8-d61c-4b98-bb82-18487c74d7b7",
+   "name": "Fryderyk Chopin",
+   "sort-name": "Chopin, Fryderyk",
+   "type": "Person",
+   "score": 100,
+   "disambiguation": "composer",
+   "aliases": [
+    {
+     "sort-name": "ショパン",
+     "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+     "name": "ショパン",
+     "locale": "ja",
+     "type": "Artist name",
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Chopin, Frédéric",
+     "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+     "name": "Frédéric Chopin",
+     "locale": "nl",
+     "type": "Artist name",
+     "primary": true,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "フレデリック・ショパン",
+     "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+     "name": "フレデリック・ショパン",
+     "locale": "ja",
+     "type": "Artist name",
+     "primary": true,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Chopin",
+     "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+     "name": "Шопен",
+     "locale": "uk",
+     "type": "Artist name",
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Chopin, F.",
+     "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+     "name": "Ф. Шопен",
+     "locale": "uk",
+     "type": "Artist name",
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Szopen, Fryderyk",
+     "name": "Fryderyk Szopen",
+     "locale": "pl",
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Chopin, Fryderyk Franciszek",
+     "type-id": "d4dcd0c0-b341-3612-a332-c0ce797b25cf",
+     "name": "Фридерик Франсуа Шопен",
+     "locale": "uk",
+     "type": "Legal name",
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Chopin, Fryderyk",
+     "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+     "name": "Фридерик Шопен",
+     "locale": "uk",
+     "type": "Artist name",
+     "primary": true,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "프레데리크 쇼팽",
+     "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+     "name": "프레데리크 쇼팽",
+     "locale": "ko",
+     "type": "Artist name",
+     "primary": true,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Chopin, Frederic",
+     "name": "Chopin, Frederic",
+     "locale": null,
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Chopin, Frederick",
+     "name": "Frederick Chopin",
+     "locale": null,
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Chopin, Frederyk",
+     "name": "Frederyk Chopin",
+     "locale": null,
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Chopin, Fr d ric",
+     "name": "Fr d ric Chopin",
+     "locale": null,
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Chopin, Frederik",
+     "name": "Frederik Chopin",
+     "locale": null,
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Chopain, F.",
+     "name": "F. Chopain",
+     "locale": null,
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Chopin",
+     "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+     "name": "Chopin",
+     "locale": null,
+     "type": "Artist name",
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Chopin, Frèdèric",
+     "name": "Frèdèric Chopin",
+     "locale": null,
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Chopin, F.",
+     "name": "F. Chopin",
+     "locale": null,
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Chopin, Fryderyk Franciszek",
+     "type-id": "d4dcd0c0-b341-3612-a332-c0ce797b25cf",
+     "name": "Fryderyk Franciszek Chopin",
+     "locale": "pl",
+     "type": "Legal name",
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Chopin, Fredric",
+     "name": "Fredric Chopin",
+     "locale": null,
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Chopin, Frederic Franciszek",
+     "name": "Frederic Franciszek Chopin",
+     "locale": null,
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Chopion, Frederic",
+     "name": "Frederic Chopion",
+     "locale": null,
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Chopin, Frédéric François",
+     "type-id": "d4dcd0c0-b341-3612-a332-c0ce797b25cf",
+     "name": "Frédéric François Chopin",
+     "locale": "fr",
+     "type": "Legal name",
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Chopin, Frederic",
+     "name": "Frederic Chopin",
+     "locale": null,
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Chopin, Fredrik",
+     "name": "Fredrik Chopin",
+     "locale": null,
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Chopin, Frédéric",
+     "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+     "name": "Frédéric Chopin",
+     "locale": "de",
+     "type": "Artist name",
+     "primary": true,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Šopēns, Frederiks",
+     "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+     "name": "Frederiks Šopēns",
+     "locale": "lv",
+     "type": "Artist name",
+     "primary": true,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Chopin, Fryderyk",
+     "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+     "name": "Fryderyk Chopin",
+     "locale": "pl",
+     "type": "Artist name",
+     "primary": true,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Chopin",
+     "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+     "name": "쇼팽",
+     "locale": "ko",
+     "type": "Artist name",
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Chopin, Frédéric",
+     "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+     "name": "Frédéric Chopin",
+     "locale": "en",
+     "type": "Artist name",
+     "primary": true,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Chopin, Frédéric",
+     "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+     "name": "Frédéric Chopin",
+     "locale": "fr",
+     "type": "Artist name",
+     "primary": true,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Chopin, Frederic",
+     "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+     "name": "Фредерик Шопен",
+     "locale": "ru",
+     "type": "Artist name",
+     "primary": true,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Frédéric Chopin (1810-1849)",
+     "name": "Frédéric Chopin (1810-1849)",
+     "locale": null,
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Chopin",
+     "name": "Шопен",
+     "locale": "ru",
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    }
+   ]
+  },
+  {
+   "id": "d36a5931-b018-4913-af3c-ecd31651af93",
+   "name": "Chopin",
+   "sort-name": "Chopin",
+   "score": 75,
+   "disambiguation": "O2Jam"
+  },
+  {
+   "id": "aa290b9e-7744-4581-af2e-2722eea210e2",
+   "name": "Henri Chopin",
+   "sort-name": "Chopin, Henri",
+   "type": "Person",
+   "score": 72,
+   "disambiguation": "poet"
+  },
+  {
+   "id": "73df1ae4-2d77-4b09-90ec-27f04e34bfb0",
+   "name": "Kézi-Chopin",
+   "sort-name": "Kezi-Chopin",
+   "type": "Group",
+   "score": 68
+  }
+ ]
+}
