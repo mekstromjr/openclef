@@ -186,7 +186,9 @@ export function suggestionLine(state: LookupState | null | undefined): string | 
   if (stillLooking(state)) return 'Looking this piece up on MusicBrainz…';
   if (state.status !== 'succeeded' || !state.candidates.length) return null;
   const best = state.candidates.find((c) => c.id === state.best);
-  if (best) return `MusicBrainz found “${best.title}”.`;
+  // Work titles often carry their own quotation marks (“Moonlight”), so
+  // the title isn't quoted again.
+  if (best) return `MusicBrainz found: ${best.title}`;
   const n = state.candidates.length;
   return `MusicBrainz found ${n} possible ${n === 1 ? 'work' : 'works'}.`;
 }

@@ -458,7 +458,7 @@
           <span>
             Look up details on MusicBrainz after uploading
             <span class="block text-xs text-clef-stone-300/60">
-              Each piece is searched by its title and composer. What's found waits on the piece's page for you to accept; nothing changes by itself.
+              Each piece is searched by its title and composer. Likely matches wait on the piece's page for you to accept; nothing changes by itself.
             </span>
           </span>
         </label>

@@ -153,7 +153,7 @@ describe('suggestionLine', () => {
 
   it('names the one match', () => {
     const found = state('succeeded', [work('a', 'Other'), work('b', 'Moonlight')], 'b');
-    expect(suggestionLine(found)).toBe('MusicBrainz found “Moonlight”.');
+    expect(suggestionLine(found)).toBe('MusicBrainz found: Moonlight');
   });
 
   it('counts the works when none is the one', () => {
