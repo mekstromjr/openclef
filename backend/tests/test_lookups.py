@@ -265,7 +265,7 @@ async def test_two_lookups_ending_together_notify_once(app_kit, redis_client):
         (await _upload(app_kit, batch=batch, title=f"Moonlight Sonata {n}", composer=["Beethoven"]))[
             "enrichment_job_id"
         ]
-        for n in range(4)
+        for n in range(8)
     ]
     await asyncio.gather(*(_run(app_kit, redis_client, job_id) for job_id in jobs))
     assert len(await _notifications(app_kit)) == 1
@@ -308,6 +308,8 @@ async def test_filling_from_musicbrainz_answers_the_suggestion(app_kit, redis_cl
     assert r.json()["lookup"] is None
     job = await _job(app_kit, body["enrichment_job_id"])
     assert job.selected_candidate_id == MOONLIGHT and job.dismissed_at is None
+    listed = (await app_kit.client.get("/api/v1/arrangements", params={"suggested": "true"})).json()
+    assert listed["items"] == []
 
 
 async def test_the_library_lists_pieces_with_a_suggestion_waiting(app_kit, redis_client):
