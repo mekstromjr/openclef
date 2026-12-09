@@ -100,6 +100,21 @@ async def test_an_upload_without_a_lookup_queues_none(app_kit):
     assert _queued() == []
 
 
+async def test_a_stored_default_no_longer_starts_lookups(app_kit):
+    """The per-user default lost its switch: only an upload that asks gets
+    a lookup, whatever is stored."""
+    await _signed_in(app_kit)
+    r = await app_kit.client.patch("/api/v1/users/me/settings", json={"enrichment_default_enabled": True})
+    assert r.status_code == 200, r.text
+    r = await app_kit.client.post(
+        "/api/v1/arrangements/upload",
+        files={"file": ("score.pdf", make_pdf(pages=1), "application/pdf")},
+        data={"metadata": json.dumps({"title": "Moonlight Sonata"})},
+    )
+    assert r.json()["enrichment_job_id"] is None
+    assert _queued() == []
+
+
 async def test_the_piece_page_shows_a_lookup_under_way(app_kit):
     await _signed_in(app_kit)
     body = await _upload(app_kit, title="Moonlight Sonata")
@@ -163,6 +178,20 @@ async def test_nothing_found_is_no_match_and_shows_nothing(app_kit, redis_client
     assert await _run(app_kit, redis_client, body["enrichment_job_id"], NothingFound()) == Status.NO_MATCH
     piece = (await app_kit.client.get(f"/api/v1/arrangements/{body['arrangement']['id']}")).json()
     assert piece["lookup"] is None
+
+
+async def test_works_not_worth_offering_are_kept_but_not_suggested(app_kit, redis_client):
+    """No composer, so nothing can be trusted: the works found are kept on
+    the job, the piece shows nothing and the notification counts none."""
+    await _signed_in(app_kit)
+    body = await _upload(app_kit, title="Moonlight Sonata")
+    assert await _run(app_kit, redis_client, body["enrichment_job_id"]) == Status.NO_MATCH
+    job = await _job(app_kit, body["enrichment_job_id"])
+    assert job.candidates_jsonb and job.best_candidate_id is None
+    piece = (await app_kit.client.get(f"/api/v1/arrangements/{body['arrangement']['id']}")).json()
+    assert piece["lookup"] is None
+    [sent] = await _notifications(app_kit)
+    assert sent.data == {"total": 1, "suggested": 0, "failed": 0}
 
 
 async def test_a_finished_job_is_not_run_again(app_kit, redis_client):

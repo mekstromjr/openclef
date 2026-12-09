@@ -175,7 +175,9 @@ async def run_lookup(
         return None
     job.candidates_jsonb = [candidate_json(c) for c in ranked.candidates]
     job.best_candidate_id = ranked.best.id if ranked.best else None
-    return await _finish(db, job, batch, Status.SUCCEEDED if ranked.candidates else Status.NO_MATCH)
+    # The works are kept either way; only a list worth offering waits on
+    # the piece's page (and counts as suggested).
+    return await _finish(db, job, batch, Status.SUCCEEDED if ranked.worth_suggesting else Status.NO_MATCH)
 
 
 async def _lock(

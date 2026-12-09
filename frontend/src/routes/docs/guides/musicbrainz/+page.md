@@ -38,9 +38,12 @@ MusicBrainz after uploading**. Each piece is searched in the background by
 the title and composer it was added with (from the PDF or the file name,
 unless you edited them since). Nothing changes on its own:
 
-- Each piece's page shows what was found. **Review** opens the one clear
-  match, ready to accept; **Choose** opens the list when there are
-  several. **Keep my details** puts the suggestion away.
+- A piece MusicBrainz found something likely for shows it on its page.
+  **Review** opens the one clear match, ready to accept; **Choose** opens
+  the list when the composer and title fit several works (*Nocturne* by
+  Chopin, say). **Keep my details** puts the suggestion away.
+- A piece with no composer, or one MusicBrainz has nothing close to (your
+  own arrangement, often), gets no suggestion: try **Find details** on it.
 - When the last piece has been looked up, you get a notification. It
   links to the library showing only the pieces with a suggestion waiting.
 

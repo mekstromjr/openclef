@@ -126,15 +126,6 @@ async def _enqueue_lookup(job_id: uuid.UUID) -> None:
         log.warning("openclef.lookup.enqueue_failed", job_id=str(job_id), error=str(exc))
 
 
-async def _enrichment_default(db: AsyncSession, user: User) -> bool:
-    enabled = (
-        await db.execute(
-            select(UserSettings.enrichment_default_enabled).where(UserSettings.user_id == user.id)
-        )
-    ).scalar_one_or_none()
-    return bool(enabled)
-
-
 def _part_label(label: str | None, instrument: str | None, part_type: PartType) -> str:
     label = (label or "").strip()
     if label:
@@ -311,8 +302,7 @@ async def upload_arrangement(
     """Create an Arrangement with its first Part from one PDF.
 
     `metadata` is a JSON object of Arrangement fields; anything the user
-    sets wins over what the PDF declares. Omitted `enrich` falls back to
-    the user's enrichment default (off unless they turned it on).
+    sets wins over what the PDF declares.
     `origins` is a JSON list of metadata fields whose values came from a
     MusicBrainz lookup. With `enrich`, the worker looks the piece up on
     MusicBrainz afterwards and keeps what it finds as a suggestion; uploads
@@ -373,7 +363,9 @@ async def upload_arrangement(
         await db.flush()  # the piece's row must exist before links to it
         await set_tags(db, arrangement_id, tags, user.id)
     enrichment_job = None
-    if enrich if enrich is not None else await _enrichment_default(db, user):
+    # Only when asked: the old per-user default has no switch any more, so
+    # a stored "on" must not start lookups nobody asked for.
+    if enrich:
         # EnrichmentJob has no ORM relationship to Arrangement, so the unit
         # of work can't order the inserts by itself: flush the parent first.
         await db.flush()

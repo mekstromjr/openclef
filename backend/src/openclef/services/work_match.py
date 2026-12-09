@@ -357,6 +357,11 @@ def passes(wanted: Wanted, candidate: Candidate) -> bool:
 class Ranked:
     candidates: list[Candidate]
     best: Candidate | None
+    # Worth offering without being asked (openclef#42's background lookups):
+    # one passes, or the composer is right and the title agrees and only
+    # which one is unsure ("Nocturne" by Chopin). A list the strict check
+    # threw out entirely (no composer, your own arrangement) is not.
+    worth_suggesting: bool = False
 
 
 def rank(wanted: Wanted, candidates: list[Candidate], limit: int = 10) -> Ranked:
@@ -383,7 +388,16 @@ def rank(wanted: Wanted, candidates: list[Candidate], limit: int = 10) -> Ranked
             -c.score,
         )
     )
-    return Ranked(found[:limit], _one_match([c for c in found if c.passes], wanted))
+    shown = found[:limit]
+    # Only what the list shows counts: a work cut from it can't be picked.
+    # (Passing implies all three, so it needs no case of its own.)
+    worth = any(
+        not c.catch_all
+        and composer_matches(wanted, c)
+        and titles_agree(wanted.words, [c.title, *c.aliases])
+        for c in shown
+    )
+    return Ranked(shown, _one_match([c for c in found if c.passes], wanted), worth)
 
 
 def _extra_composers(wanted: Wanted, candidate: Candidate) -> bool:

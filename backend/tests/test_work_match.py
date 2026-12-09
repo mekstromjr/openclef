@@ -394,3 +394,50 @@ def test_links_merge_by_url():
     existing = [{"type": "imslp", "url": "https://imslp.org/x", "note": "mine"}]
     merged = merge_links(existing, [{"type": "imslp", "url": "https://imslp.org/x"}, {"type": "wikidata", "url": "https://w/q"}])
     assert merged == [existing[0], {"type": "wikidata", "url": "https://w/q"}]
+
+
+# --- Worth suggesting unasked (openclef#42) ---------------------------------
+
+
+def test_one_match_is_worth_suggesting():
+    assert ranked("search-nocturne-chopin", "Nocturne in E-flat, Op. 9 No. 2", ["Chopin"]).worth_suggesting
+
+
+def test_the_right_composer_and_title_without_one_match_is_worth_a_list():
+    result = ranked("search-nocturne-chopin", "Nocturne", ["Chopin"])
+    assert result.best is None and not any(c.passes for c in result.candidates)
+    assert result.worth_suggesting
+
+
+def test_your_own_arrangement_is_not_worth_suggesting():
+    assert not ranked("search-carol-of-the-bells", "Carol of the Bells", ["Ekstrom, Michael"]).worth_suggesting
+
+
+def test_no_composer_is_not_worth_suggesting():
+    assert not ranked("search-carol-of-the-bells", "Carol of the Bells", []).worth_suggesting
+    assert not ranked("search-amazing-grace", "Amazing Grace", []).worth_suggesting
+
+
+def test_the_right_composer_with_other_titles_is_not_worth_suggesting():
+    # Bach's works, but none called that: a list of them is noise.
+    assert not ranked("search-air-bach", "Toccata and Fugue", ["Bach"]).worth_suggesting
+
+
+def test_a_title_known_by_another_name_is_worth_suggesting():
+    # "Air on the G String" is an alias of the BWV 1068 Air.
+    assert ranked("search-air-bach", "Air on the G String", ["Bach"]).worth_suggesting
+
+
+def test_a_catch_all_entry_alone_is_not_worth_suggesting():
+    works = [w for w in load("search-air-bach")["works"] if "catch-all" in (w.get("disambiguation") or "")]
+    assert works, "the fixture has a catch-all entry"
+    result = rank(Wanted(works[0]["title"], ["Bach"]), [candidate_from(w) for w in works])
+    assert not result.worth_suggesting
+
+
+def test_only_the_works_shown_make_a_list_worth_suggesting():
+    works = [candidate_from(w) for w in load("search-nocturne-chopin")["works"]]
+    wanted = Wanted("Nocturne", ["Chopin"])
+    assert rank(wanted, works).worth_suggesting
+    # Cut from the list, the agreeing works can't be picked.
+    assert not rank(wanted, works, limit=0).worth_suggesting
