@@ -26,7 +26,7 @@ from openclef.models.enrichment import EnrichmentJob
 from openclef.models.enums import EnrichmentJobStatus, KeySignature, PartType, Period
 from openclef.models.library import Arrangement, ArrangementTag, Part, Tag
 from openclef.models.setlist import Setlist, SetlistItem
-from openclef.models.user import User, UserSettings
+from openclef.models.user import User
 from openclef.routers._deps import get_storage
 from openclef.routers.lookup import Lookup, work_proposal
 from openclef.schemas import (
