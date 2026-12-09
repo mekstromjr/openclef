@@ -1,0 +1,256 @@
+{
+ "count": 1317,
+ "works": [
+  {
+   "id": "a5393197-4f8e-31f3-a535-2de2ff275133",
+   "title": "Amazing Grace",
+   "disambiguation": "popular hymn first published 1779, catch‐all",
+   "type": "Song",
+   "score": 100,
+   "language": "eng",
+   "languages": [
+    "eng"
+   ],
+   "aliases": [
+    {
+     "name": "New Britain",
+     "sort-name": "New Britain",
+     "locale": null,
+     "primary": null,
+     "type": "Search hint"
+    }
+   ],
+   "relations": [
+    {
+     "type": "publishing",
+     "direction": "backward",
+     "artist": {
+      "id": "bac2dcc8-cbda-4e5e-ba46-0da7252aafce",
+      "name": "Alfred Music",
+      "sort-name": "Alfred Music"
+     }
+    },
+    {
+     "type": "lyricist",
+     "direction": "backward",
+     "artist": {
+      "id": "9484dbd2-849b-42e8-ab23-a3c1b9012e9c",
+      "name": "John Newton",
+      "sort-name": "Newton, John"
+     }
+    },
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "364c40f5-020d-41e1-917d-ade1431f60a2",
+      "name": "Edwin Othello Excell",
+      "sort-name": "Excell, Edwin Othello"
+     }
+    },
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "9be7f096-97ec-4615-8957-8d40b5dcbc41",
+      "name": "[traditional]",
+      "sort-name": "[traditional]"
+     }
+    }
+   ]
+  },
+  {
+   "id": "d6a76e73-4686-450a-88ba-b8c8912a2e75",
+   "title": "Amazing Grace",
+   "type": "Song",
+   "score": 85,
+   "language": "eng",
+   "languages": [
+    "eng"
+   ],
+   "aliases": [],
+   "relations": [
+    {
+     "type": "writer",
+     "direction": "backward",
+     "artist": {
+      "id": "2c6c05b2-5e50-431f-bc49-1298efb02288",
+      "name": "John Themis",
+      "sort-name": "Themis, John"
+     }
+    },
+    {
+     "type": "writer",
+     "direction": "backward",
+     "artist": {
+      "id": "2787bddf-6439-4c73-8162-5f4a1e5fa030",
+      "name": "Boy George",
+      "sort-name": "Boy George"
+     }
+    },
+    {
+     "type": "writer",
+     "direction": "backward",
+     "artist": {
+      "id": "2d876f94-ed0c-4509-9126-a7772087948b",
+      "name": "Kinky Roland",
+      "sort-name": "Kinky Roland"
+     }
+    }
+   ]
+  },
+  {
+   "id": "7776efb7-c486-4b0c-80ec-b7f4bbfcd681",
+   "title": "Amazing Grace",
+   "disambiguation": "House of the Rising Sun arrangement",
+   "type": "Song",
+   "score": 85,
+   "language": "eng",
+   "languages": [
+    "eng"
+   ],
+   "aliases": [],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "9be7f096-97ec-4615-8957-8d40b5dcbc41",
+      "name": "[traditional]",
+      "sort-name": "[traditional]"
+     }
+    },
+    {
+     "type": "lyricist",
+     "direction": "backward",
+     "artist": {
+      "id": "9484dbd2-849b-42e8-ab23-a3c1b9012e9c",
+      "name": "John Newton",
+      "sort-name": "Newton, John"
+     }
+    }
+   ]
+  },
+  {
+   "id": "d4cfb04d-e098-4052-907b-6804b820d9c6",
+   "title": "Amazing Grace",
+   "score": 84,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "ea86fb7f-c470-41c4-bf10-eb88d5d429fe",
+      "name": "Frank Ticheli",
+      "sort-name": "Ticheli, Frank"
+     }
+    }
+   ]
+  },
+  {
+   "id": "9289acbf-6813-4208-9ec5-b544dea10a91",
+   "title": "Amazing Grace",
+   "disambiguation": "Yes arrangement",
+   "type": "Song",
+   "score": 83,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "9be7f096-97ec-4615-8957-8d40b5dcbc41",
+      "name": "[traditional]",
+      "sort-name": "[traditional]"
+     }
+    },
+    {
+     "type": "arranger",
+     "direction": "backward",
+     "artist": {
+      "id": "3765dccd-b659-4298-9211-15c3f73b40bf",
+      "name": "Chris Squire",
+      "sort-name": "Squire, Chris"
+     }
+    }
+   ]
+  },
+  {
+   "id": "2f1f8619-209d-4159-948e-994c6cb4cb7f",
+   "title": "Amazing Grace",
+   "disambiguation": "arrangement by Himes of the hymn, for brass band",
+   "score": 81,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "f731ccc4-e22a-43af-a747-64213329e088",
+      "name": "[anonymous]",
+      "sort-name": "[anonymous]"
+     }
+    },
+    {
+     "type": "arranger",
+     "direction": "backward",
+     "artist": {
+      "id": "077977dd-11e8-4804-aaf2-81801845e4ba",
+      "name": "William Himes",
+      "sort-name": "Himes, William"
+     }
+    }
+   ]
+  },
+  {
+   "id": "1daacba9-7920-4389-a22e-4f5be2956789",
+   "title": "Amazing Grace",
+   "score": 81,
+   "languages": [],
+   "aliases": [],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "d8299a2f-3b42-4776-925f-7b83965e5cf3",
+      "name": "Ēriks Ešenvalds",
+      "sort-name": "Ešenvalds, Ēriks"
+     }
+    }
+   ]
+  },
+  {
+   "id": "7385f1bb-128c-4149-bbd8-49b21feaf21d",
+   "title": "Amazing Grace",
+   "disambiguation": "John Rutter's arrangement of the popular hymn",
+   "score": 81,
+   "languages": [],
+   "aliases": [],
+   "relations": [
+    {
+     "type": "arranger",
+     "direction": "backward",
+     "artist": {
+      "id": "c6985804-1f68-436f-b46b-e3e72529568f",
+      "name": "John Rutter",
+      "sort-name": "Rutter, John"
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,776 @@
+{
+ "count": 70,
+ "works": [
+  {
+   "id": "d754d820-2036-39f6-9fd5-636cda85b3b2",
+   "title": "Sonata for Piano no. 14 in C‐sharp minor, op. 27 no. 2 “Moonlight”",
+   "type": "Sonata",
+   "score": 100,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [
+    {
+     "name": "Piano Sonata No. 14 in C-sharp minor \"Quasi una fantasia\", Op. 27 No. 2 \"Moonlight\"",
+     "sort-name": "Piano Sonata No. 14 in C-sharp minor \"Quasi una fantasia\", Op. 27 No. 2 \"Moonlight\"",
+     "locale": "en",
+     "primary": null,
+     "type": "Work name"
+    },
+    {
+     "name": "Måneskinnssonaten",
+     "sort-name": "Måneskinnssonaten",
+     "locale": "no",
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonate pour piano n° 14 en do dièse mineur, opus 27 n° 2 dite \"Sonate au clair de lune\"",
+     "sort-name": "Sonate pour piano n° 14 en do dièse mineur, opus 27 n° 2 dite \"Sonate au clair de lune\"",
+     "locale": "fr",
+     "primary": true,
+     "type": null
+    },
+    {
+     "name": "Klaviersonate No. 14 in cis-Moll, Op. 27 No. 2 \"Mondschein\"",
+     "sort-name": "Klaviersonate No. 14 in cis-Moll, Op. 27 No. 2 \"Mondschein\"",
+     "locale": "de",
+     "primary": true,
+     "type": null
+    },
+    {
+     "name": "Sonata, Op. 27, #2",
+     "sort-name": "Sonata, Op. 27, #2",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonate No. 14, Op. 27 No. 2",
+     "sort-name": "Sonate No. 14, Op. 27 No. 2",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata ao luar, Op. 27 N°2",
+     "sort-name": "Sonata ao luar, Op. 27 N°2",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonate No. 14 cis-Moll, Op. 27 No. 2",
+     "sort-name": "Sonate No. 14 cis-Moll, Op. 27 No. 2",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata no. 14 in C-sharp minor, op. 27 no. 2",
+     "sort-name": "Sonata no. 14 in C-sharp minor, op. 27 no. 2",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Moonlight Sonata (from The Pianist)",
+     "sort-name": "Moonlight Sonata (from The Pianist)",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "'Moonlight' Sonata (Immortal Beloved)",
+     "sort-name": "'Moonlight' Sonata (Immortal Beloved)",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Moonlight Sonata in C-sharp minor, Op. 27 No. 2",
+     "sort-name": "Moonlight Sonata in C-sharp minor, Op. 27 No. 2",
+     "locale": null,
+     "primary": null,
+     "type": null
+    }
+   ],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "1f9df192-a621-4f54-8850-2c5373b7eac9",
+      "name": "Ludwig van Beethoven",
+      "sort-name": "Beethoven, Ludwig van"
+     }
+    }
+   ]
+  },
+  {
+   "id": "11e7e520-f430-306c-90b8-183cbf3cc761",
+   "title": "Sonata for Piano no. 14 in C‐sharp minor, op. 27 no. 2 “Moonlight”: I. Adagio sostenuto",
+   "score": 96,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [
+    {
+     "name": "Klaviersonate nr. 14 Cis-moll op. 27 nr. 2 »Mondschein-Sonate«: 1. Adagio sostenuto",
+     "sort-name": "Klaviersonate nr. 14 Cis-moll op. 27 nr. 2 »Mondschein-Sonate«: 1. Adagio sostenuto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata quasi una Fantasia in C-sharp minor, Op. 27 No. 2 \"Moonlight\": I. Adagio sostenuto",
+     "sort-name": "Sonata quasi una Fantasia in C-sharp minor, Op. 27 No. 2 \"Moonlight\": I. Adagio sostenuto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Klaviersonate Nr. 14 in cis-Moll, Op. 27 Nr. 2: I. Adagio sostenuto",
+     "sort-name": "Klaviersonate Nr. 14 in cis-Moll, Op. 27 Nr. 2: I. Adagio sostenuto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata Op. 27 nº 2 \"Moonlight Sonata\": I. Adágio sostenuto",
+     "sort-name": "Sonata Op. 27 nº 2 \"Moonlight Sonata\": I. Adágio sostenuto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonate für Klavier Nr. 14 in cis-Moll, Op. 27 Nr. 2 \"Mondschein\": I. Adagio sostenuto",
+     "sort-name": "Sonate für Klavier Nr. 14 in cis-Moll, Op. 27 Nr. 2 \"Mondschein\": I. Adagio sostenuto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata No. 14, Op. 27 No. 2 \"Moonlight\": I. Adagio sostenuto",
+     "sort-name": "Sonata No. 14, Op. 27 No. 2 \"Moonlight\": I. Adagio sostenuto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonate für Klavier No. 14 cis-Moll, Op. 27 No. 2 \"Mondschein\": I. Adagio sostenuto",
+     "sort-name": "Sonate für Klavier No. 14 cis-Moll, Op. 27 No. 2 \"Mondschein\": I. Adagio sostenuto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Klaviersonate No. 14 cis-Moll, Op. 27 No. 2 \"Mondschein\": I. Adagio sostenuto",
+     "sort-name": "Klaviersonate No. 14 cis-Moll, Op. 27 No. 2 \"Mondschein\": I. Adagio sostenuto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Moonlight Sonata in C-sharp minor, Op. 27 No. 2: Quasi una fantasia, Adagio sostenuto",
+     "sort-name": "Moonlight Sonata in C-sharp minor, Op. 27 No. 2: Quasi una fantasia, Adagio sostenuto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonate Nr. 14, Op. 27 Nr. 2 \"Mondscheinsonate\": I. Adagio sostenuto",
+     "sort-name": "Sonate Nr. 14, Op. 27 Nr. 2 \"Mondscheinsonate\": I. Adagio sostenuto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata No. 14 in C-sharp minor, Op. 27 No. 2 \"Moonlight\": I. Adagio sostenuto",
+     "sort-name": "Sonata No. 14 in C-sharp minor, Op. 27 No. 2 \"Moonlight\": I. Adagio sostenuto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Klaviersonate Nr. 14 cis-Moll, Op. 27 No. 2 \"Mondschein-Sonate\": I. Adagio sostenuto -",
+     "sort-name": "Klaviersonate Nr. 14 cis-Moll, Op. 27 No. 2 \"Mondschein-Sonate\": I. Adagio sostenuto -",
+     "locale": null,
+     "primary": null,
+     "type": null
+    }
+   ],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "1f9df192-a621-4f54-8850-2c5373b7eac9",
+      "name": "Ludwig van Beethoven",
+      "sort-name": "Beethoven, Ludwig van"
+     }
+    }
+   ]
+  },
+  {
+   "id": "670cf65d-db7d-3ef0-936b-f0817fe647b2",
+   "title": "Sonata for Piano no. 14 in C‐sharp minor, op. 27 no. 2 “Moonlight”: II. Allegretto",
+   "score": 95,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [
+    {
+     "name": "Sonata No. 14, Op. 27 No. 2 \"Moonlight\": II. Allegretto",
+     "sort-name": "Sonata No. 14, Op. 27 No. 2 \"Moonlight\": II. Allegretto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Piano Sonata No. 14 in C-sharp minor \"Quasi una fantasia\", Op. 27 No. 2 \"Moonlight\": II. Allegretto",
+     "sort-name": "Piano Sonata No. 14 in C-sharp minor \"Quasi una fantasia\", Op. 27 No. 2 \"Moonlight\": II. Allegretto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata - Quasi una Fantasia in C-sharp minor, Op. 27 No. 2 \"Moonlight Sonata\": II. Allegretto",
+     "sort-name": "Sonata - Quasi una Fantasia in C-sharp minor, Op. 27 No. 2 \"Moonlight Sonata\": II. Allegretto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata No. 14 in C-sharp minor, Op. 27 No. 2 \"Moonlight\": II. Allegretto & Trio",
+     "sort-name": "Sonata No. 14 in C-sharp minor, Op. 27 No. 2 \"Moonlight\": II. Allegretto & Trio",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata No. 14 in C-sharp minor, Op. 27 No. 2 \"Moonlight/Mondschein\": II. Allegretto",
+     "sort-name": "Sonata No. 14 in C-sharp minor, Op. 27 No. 2 \"Moonlight/Mondschein\": II. Allegretto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Piano Sonata No. 14 in C-sharp minor, Op. 27 No. 2 \"Moonlight\": II. Allegretto",
+     "sort-name": "Piano Sonata No. 14 in C-sharp minor, Op. 27 No. 2 \"Moonlight\": II. Allegretto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata, quasi una fantasia No. 14 in C-sharp minor, Op. 27 No. 2 \"Moonlight\": II. Allegretto",
+     "sort-name": "Sonata, quasi una fantasia No. 14 in C-sharp minor, Op. 27 No. 2 \"Moonlight\": II. Allegretto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Klaviersonate Nr. 14 in cis-Moll, Op. 27 Nr. 2: II. Allegretto",
+     "sort-name": "Klaviersonate Nr. 14 in cis-Moll, Op. 27 Nr. 2: II. Allegretto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Piano Sonata No. 14 in C-sharp minor, Op. 27 No. 2 \"Mondschein\": II. Allegretto. Trio",
+     "sort-name": "Piano Sonata No. 14 in C-sharp minor, Op. 27 No. 2 \"Mondschein\": II. Allegretto. Trio",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata No. 14 in do diesis minore, Op. 27 No. 2 \"Claire de Lune\": II. Allegretto (in re bemolle maggiore)",
+     "sort-name": "Sonata No. 14 in do diesis minore, Op. 27 No. 2 \"Claire de Lune\": II. Allegretto (in re bemolle maggiore)",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata per pianoforte No. 14 in do diesis minore, Op. 27 No. 2 \"Chiaro di luna\": II. Allegretto",
+     "sort-name": "Sonata per pianoforte No. 14 in do diesis minore, Op. 27 No. 2 \"Chiaro di luna\": II. Allegretto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonate pour piano No. 14, Op. 27 No. 2 \"Clair de lune\": II. Allegretto",
+     "sort-name": "Sonate pour piano No. 14, Op. 27 No. 2 \"Clair de lune\": II. Allegretto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    }
+   ],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "1f9df192-a621-4f54-8850-2c5373b7eac9",
+      "name": "Ludwig van Beethoven",
+      "sort-name": "Beethoven, Ludwig van"
+     }
+    }
+   ]
+  },
+  {
+   "id": "9632b37d-010b-3936-9293-36053e95e146",
+   "title": "Sonata for Piano no. 14 in C‐sharp minor, op. 27 no. 2 “Moonlight”: III. Presto agitato",
+   "score": 93,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [
+    {
+     "name": "Klaviersonate nr. 14 Cis-moll op. 27 nr. 2 »Mondschein-Sonate«: 3. Presto agitato",
+     "sort-name": "Klaviersonate nr. 14 Cis-moll op. 27 nr. 2 »Mondschein-Sonate«: 3. Presto agitato",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Piano Sonata No. 14 in C-sharp minor, Op. 27 No. 2 \"Moonlight\": III. Presto agitato",
+     "sort-name": "Piano Sonata No. 14 in C-sharp minor, Op. 27 No. 2 \"Moonlight\": III. Presto agitato",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata, quasi una fantasia No. 14 in C-sharp minor, Op. 27 No. 2 \"Moonlight\": III. Presto agitato",
+     "sort-name": "Sonata, quasi una fantasia No. 14 in C-sharp minor, Op. 27 No. 2 \"Moonlight\": III. Presto agitato",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata No. 14, Op. 27 No. 2 \"Mondschein\": III. Presto agitato",
+     "sort-name": "Sonata No. 14, Op. 27 No. 2 \"Mondschein\": III. Presto agitato",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata No. 14 in do diesis minore, Op. 27 No. 2 \"Claire de Lune\": III. Presto agitato",
+     "sort-name": "Sonata No. 14 in do diesis minore, Op. 27 No. 2 \"Claire de Lune\": III. Presto agitato",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "'Moonlight' Sonata, No. 14 in C-sharp minor, Op. 27/2: III. Presto agitato",
+     "sort-name": "'Moonlight' Sonata, No. 14 in C-sharp minor, Op. 27/2: III. Presto agitato",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata Op. 27 nº 2 \"Moonlight Sonata\": III. Presto agitato",
+     "sort-name": "Sonata Op. 27 nº 2 \"Moonlight Sonata\": III. Presto agitato",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Piano Sonata No. 14 \"quasi una fantasia\" in C-sharp minor, Op. 27 No. 2 \"Moonlight\": III. Presto agitato",
+     "sort-name": "Piano Sonata No. 14 \"quasi una fantasia\" in C-sharp minor, Op. 27 No. 2 \"Moonlight\": III. Presto agitato",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata No. 14, Op. 27 No. 2 \"Moonlight\": III. Presto agitato",
+     "sort-name": "Sonata No. 14, Op. 27 No. 2 \"Moonlight\": III. Presto agitato",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonate en Ut dièse mineur, Op. 27 No. 2: III. Presto agitato",
+     "sort-name": "Sonate en Ut dièse mineur, Op. 27 No. 2: III. Presto agitato",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Klaviersonate Nr. 13 Es-Dur, Op. 27 Nr. 1: IV. Allegro vivace - Presto",
+     "sort-name": "Klaviersonate Nr. 13 Es-Dur, Op. 27 Nr. 1: IV. Allegro vivace - Presto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata No. 14 in C-sharp minor, Op. 27 No. 2 \"Mondscheinsonate\": III. Presto",
+     "sort-name": "Sonata No. 14 in C-sharp minor, Op. 27 No. 2 \"Mondscheinsonate\": III. Presto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    }
+   ],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "1f9df192-a621-4f54-8850-2c5373b7eac9",
+      "name": "Ludwig van Beethoven",
+      "sort-name": "Beethoven, Ludwig van"
+     }
+    }
+   ]
+  },
+  {
+   "id": "877734ad-0a4d-461e-8465-9c844fbbabe6",
+   "title": "Sonata for Piano no. 14 in C-sharp minor, op. 27 no. 2 “Moonlight”: I. Adagio sostenuto",
+   "disambiguation": "catch-all for arrangements",
+   "type": "Soundtrack",
+   "score": 82,
+   "languages": [],
+   "aliases": [
+    {
+     "name": "Piano Sonata No. 14 in C‐sharp minor, op. 27 no. 2 Moonlight: I. Adagio sostenuto",
+     "sort-name": "Piano Sonata No. 14 in C‐sharp minor, op. 27 no. 2 Moonlight: I. Adagio sostenuto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    }
+   ],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "1f9df192-a621-4f54-8850-2c5373b7eac9",
+      "name": "Ludwig van Beethoven",
+      "sort-name": "Beethoven, Ludwig van"
+     }
+    }
+   ]
+  },
+  {
+   "id": "56e36407-22ba-3a74-9a37-75c3b1d0baea",
+   "title": "Sonata for Piano no. 27 in E minor, op. 90: II. Nicht zu geschwind und sehr singbar vorzutragen",
+   "score": 75,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [
+    {
+     "name": "Sonata No. 27 in E minor, Op. 90: II. Nicht zu geschwind und sehr singbar vorzutragen",
+     "sort-name": "Sonata No. 27 in E minor, Op. 90: II. Nicht zu geschwind und sehr singbar vorzutragen",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Klaviersonate Nr. 27 e-Moll, Op. 90: II. Nicht zu geschwind und sehr singbar vorgetragen",
+     "sort-name": "Klaviersonate Nr. 27 e-Moll, Op. 90: II. Nicht zu geschwind und sehr singbar vorgetragen",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata No. 27 in E minor, Op. 90: II. Non tanto mosso e molto cantabile",
+     "sort-name": "Sonata No. 27 in E minor, Op. 90: II. Non tanto mosso e molto cantabile",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Piano Sonata No. 27 in E minor, Op. 90: II. Nicht zu geschwind und sehr singbar vorzutragen (Non troppo presto e molto cantabile)",
+     "sort-name": "Piano Sonata No. 27 in E minor, Op. 90: II. Nicht zu geschwind und sehr singbar vorzutragen (Non troppo presto e molto cantabile)",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Piano Sonata No. 27 in E minor, Op. 90: II. Nicht zu geschwind und sehr singbar vorzutragen",
+     "sort-name": "Piano Sonata No. 27 in E minor, Op. 90: II. Nicht zu geschwind und sehr singbar vorzutragen",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Klaviersonate No. 27 in e-Moll, Op. 90: II. Nicht zu geschwind und sehr singbar vorzutragen",
+     "sort-name": "Klaviersonate No. 27 in e-Moll, Op. 90: II. Nicht zu geschwind und sehr singbar vorzutragen",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonate für Klavier Nr. 27 e-Moll, Op. 90: II. Nicht zu geschwind und sehr singbar vorzutragen",
+     "sort-name": "Sonate für Klavier Nr. 27 e-Moll, Op. 90: II. Nicht zu geschwind und sehr singbar vorzutragen",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata No. 27 in E minor, Op. 90: II. Nicht zu geschwind und doch sehr singbar vorzutragen",
+     "sort-name": "Sonata No. 27 in E minor, Op. 90: II. Nicht zu geschwind und doch sehr singbar vorzutragen",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Piano Sonata No. 27 in E minor, Op. 90: II. Nicht zu geschwind",
+     "sort-name": "Piano Sonata No. 27 in E minor, Op. 90: II. Nicht zu geschwind",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata No. 27 in E minor, Op. 90: II. Nicht zu geschwind",
+     "sort-name": "Sonata No. 27 in E minor, Op. 90: II. Nicht zu geschwind",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Piano Sonata No. 27 in E minor, Op. 90: II. Non troppo vivo e cantabile",
+     "sort-name": "Piano Sonata No. 27 in E minor, Op. 90: II. Non troppo vivo e cantabile",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata No. 27 in E minor, Op. 90: II. Nicht zu geschwind und sehr singbar vorgetragen",
+     "sort-name": "Sonata No. 27 in E minor, Op. 90: II. Nicht zu geschwind und sehr singbar vorgetragen",
+     "locale": null,
+     "primary": null,
+     "type": null
+    }
+   ],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "1f9df192-a621-4f54-8850-2c5373b7eac9",
+      "name": "Ludwig van Beethoven",
+      "sort-name": "Beethoven, Ludwig van"
+     }
+    }
+   ]
+  },
+  {
+   "id": "da187923-a131-364e-b30f-38f8bf2ed0e2",
+   "title": "Sonata for Piano no. 13 in E-flat major, op. 27 no. 1: IV. Allegro vivace",
+   "score": 75,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [
+    {
+     "name": "Klaviersonate nr. 13 Es-dur op. 27 nr. 1 (Sonata quasi una fantasia): 4. Allegro vivace – Presto",
+     "sort-name": "Klaviersonate nr. 13 Es-dur op. 27 nr. 1 (Sonata quasi una fantasia): 4. Allegro vivace – Presto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Piano Sonata No. 13 in E-flat major, Op. 27 No. 1: IV. Allegro vivace - Tempo I - Presto",
+     "sort-name": "Piano Sonata No. 13 in E-flat major, Op. 27 No. 1: IV. Allegro vivace - Tempo I - Presto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata No. 13 in E-flat major, Op. 27 No. 1 \"Sonata quasi una fantasia\": IV. Allegro vivace",
+     "sort-name": "Sonata No. 13 in E-flat major, Op. 27 No. 1 \"Sonata quasi una fantasia\": IV. Allegro vivace",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonate Nr. 13 Es-Dur, Op. 27 Nr. 1: IV. Allegro vivace",
+     "sort-name": "Sonate Nr. 13 Es-Dur, Op. 27 Nr. 1: IV. Allegro vivace",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata No. 13 E-flat major, Op. 27 No. 1: IV. Allegro vivace",
+     "sort-name": "Sonata No. 13 E-flat major, Op. 27 No. 1: IV. Allegro vivace",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata No. 13 in E-flat major, Op. 27 No. 1 \"Quasi una Fantasia\": IV. Finale. Allegro vivace",
+     "sort-name": "Sonata No. 13 in E-flat major, Op. 27 No. 1 \"Quasi una Fantasia\": IV. Finale. Allegro vivace",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Klaviersonate No. 13, Op. 27 No. 1: IV. Allegro vivace",
+     "sort-name": "Klaviersonate No. 13, Op. 27 No. 1: IV. Allegro vivace",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata No. 13 em Mi bemol maior, Op. 27 No. 1 \"Quasi una fantasia\": IV. Allegro vivace",
+     "sort-name": "Sonata No. 13 em Mi bemol maior, Op. 27 No. 1 \"Quasi una fantasia\": IV. Allegro vivace",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Piano Sonata No. 13 in E-flat major, Op. 27 No. 1: IV. Allegro vivace – Tempo I – Presto",
+     "sort-name": "Piano Sonata No. 13 in E-flat major, Op. 27 No. 1: IV. Allegro vivace – Tempo I – Presto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata No. 13 in E-flat major, Op. 27 No. 1 \"Quasi una fantasia\": IV. Allegro vivace",
+     "sort-name": "Sonata No. 13 in E-flat major, Op. 27 No. 1 \"Quasi una fantasia\": IV. Allegro vivace",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Piano Sonata No. 13 in E-flat major, Op. 27 No. 1 \"Sonata quasi una fantasia\": IV. Allegro vivace",
+     "sort-name": "Piano Sonata No. 13 in E-flat major, Op. 27 No. 1 \"Sonata quasi una fantasia\": IV. Allegro vivace",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata No. 13 in E-flat major, Op. 27 No. 1: IV. Allegro vivace",
+     "sort-name": "Sonata No. 13 in E-flat major, Op. 27 No. 1: IV. Allegro vivace",
+     "locale": null,
+     "primary": null,
+     "type": null
+    }
+   ],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "1f9df192-a621-4f54-8850-2c5373b7eac9",
+      "name": "Ludwig van Beethoven",
+      "sort-name": "Beethoven, Ludwig van"
+     }
+    }
+   ]
+  },
+  {
+   "id": "b9d471bf-ac74-3927-abdc-641bf6289ae5",
+   "title": "Sonata for Piano no. 13 in E-flat major, op. 27 no. 1: II. Allegro molto e vivace",
+   "score": 74,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [
+    {
+     "name": "Klaviersonate nr. 13 Es-dur op. 27 nr. 1 (Sonata quasi una fantasia): 2. Allegro molto e vivace",
+     "sort-name": "Klaviersonate nr. 13 Es-dur op. 27 nr. 1 (Sonata quasi una fantasia): 2. Allegro molto e vivace",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Piano Sonata No. 13 in E-flat major, Op. 27 No. 1 \"Sonata quasi una fantasia\": II. Allegro molto e vivace",
+     "sort-name": "Piano Sonata No. 13 in E-flat major, Op. 27 No. 1 \"Sonata quasi una fantasia\": II. Allegro molto e vivace",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonate Nr. 13 Es-Dur, Op. 27 Nr. 1: II. Allegro molto e vivace",
+     "sort-name": "Sonate Nr. 13 Es-Dur, Op. 27 Nr. 1: II. Allegro molto e vivace",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Piano Sonata No. 13 in E-flat major, Op. 27 No. 1 \"Sonata quasi una fantasia\": II. Allegro molto e vivace - attacca",
+     "sort-name": "Piano Sonata No. 13 in E-flat major, Op. 27 No. 1 \"Sonata quasi una fantasia\": II. Allegro molto e vivace - attacca",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Piano Sonata No. 13 in E-flat major, Op. 27 No. 1: II. Allegro molto e vivace – attacca:",
+     "sort-name": "Piano Sonata No. 13 in E-flat major, Op. 27 No. 1: II. Allegro molto e vivace – attacca:",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Piano Sonata No. 13 in E-flat major, Op. 27 No. 1: II. Allegro molto e vivace",
+     "sort-name": "Piano Sonata No. 13 in E-flat major, Op. 27 No. 1: II. Allegro molto e vivace",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Klaviersonate Nr. 13 Es-Dur, Op. 27 Nr. 1: II. Allegro molto e vivace - attacca:",
+     "sort-name": "Klaviersonate Nr. 13 Es-Dur, Op. 27 Nr. 1: II. Allegro molto e vivace - attacca:",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata No. 13 E-flat major, Op. 27 No. 1: II. Allegro molto e vivace – attacca:",
+     "sort-name": "Sonata No. 13 E-flat major, Op. 27 No. 1: II. Allegro molto e vivace – attacca:",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata No. 13 in E-flat major, Op. 27 No. 1 \"Sonata quasi una fantasia\": II. Allegro molto e vivace - attacca",
+     "sort-name": "Sonata No. 13 in E-flat major, Op. 27 No. 1 \"Sonata quasi una fantasia\": II. Allegro molto e vivace - attacca",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata No. 13 em Mi bemol maior, Op. 27 No. 1 \"Quasi una fantasia\": II. Allegro molto e vivace - attacca",
+     "sort-name": "Sonata No. 13 em Mi bemol maior, Op. 27 No. 1 \"Quasi una fantasia\": II. Allegro molto e vivace - attacca",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Piano Sonata No. 13 \"quasi una fantasia\" in E-flat major, Op. 27 No. 1: II. Allegro molto e vivace –",
+     "sort-name": "Piano Sonata No. 13 \"quasi una fantasia\" in E-flat major, Op. 27 No. 1: II. Allegro molto e vivace –",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata No. 13 in E-flat major, Op. 27 No. 1 \"Quasi una fantasia\": II. Allegro molto e vivace",
+     "sort-name": "Sonata No. 13 in E-flat major, Op. 27 No. 1 \"Quasi una fantasia\": II. Allegro molto e vivace",
+     "locale": null,
+     "primary": null,
+     "type": null
+    }
+   ],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "1f9df192-a621-4f54-8850-2c5373b7eac9",
+      "name": "Ludwig van Beethoven",
+      "sort-name": "Beethoven, Ludwig van"
+     }
+    }
+   ]
+  }
+ ]
+}

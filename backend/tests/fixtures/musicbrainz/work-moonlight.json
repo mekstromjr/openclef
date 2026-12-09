@@ -1,0 +1,214 @@
+{
+ "id": "d754d820-2036-39f6-9fd5-636cda85b3b2",
+ "title": "Sonata for Piano no. 14 in C‐sharp minor, op. 27 no. 2 “Moonlight”",
+ "disambiguation": "",
+ "type": "Sonata",
+ "language": "zxx",
+ "languages": [
+  "zxx"
+ ],
+ "attributes": [
+  {
+   "type-id": "31048fcc-3dbb-3979-8f85-805afb933e0c",
+   "type": "JASRAC ID",
+   "value": "0O7-2854-5"
+  },
+  {
+   "value": "C-sharp minor",
+   "value-id": "2b41bd31-464c-3202-9c10-6fbc11a5ee83",
+   "type": "Key",
+   "type-id": "7526c19d-3be4-3420-b6cc-9fb6e49fa1a9"
+  }
+ ],
+ "aliases": [
+  {
+   "name": "'Moonlight' Piano Sonata",
+   "sort-name": "'Moonlight' Piano Sonata",
+   "locale": null,
+   "primary": null,
+   "type": null
+  },
+  {
+   "name": "'Moonlight' Sonata (Immortal Beloved)",
+   "sort-name": "'Moonlight' Sonata (Immortal Beloved)",
+   "locale": null,
+   "primary": null,
+   "type": null
+  },
+  {
+   "name": "Immortal Beloved (Moonlight Sonata, Op. 27 No. 2)",
+   "sort-name": "Immortal Beloved (Moonlight Sonata, Op. 27 No. 2)",
+   "locale": null,
+   "primary": null,
+   "type": null
+  },
+  {
+   "name": "Klaviersonate No. 14 in cis-Moll, Op. 27 No. 2 \"Mondschein\"",
+   "sort-name": "Klaviersonate No. 14 in cis-Moll, Op. 27 No. 2 \"Mondschein\"",
+   "locale": "de",
+   "primary": true,
+   "type": null
+  },
+  {
+   "name": "Klaviersonate Nr. 14 cis-Moll, Op. 27 Nr. 2 \"Mondscheinsonate\"",
+   "sort-name": "Klaviersonate Nr. 14 cis-Moll, Op. 27 Nr. 2 \"Mondscheinsonate\"",
+   "locale": null,
+   "primary": null,
+   "type": null
+  },
+  {
+   "name": "Mondschein Sonate",
+   "sort-name": "Mondschein Sonate",
+   "locale": null,
+   "primary": null,
+   "type": null
+  },
+  {
+   "name": "Mondschein-Sonate",
+   "sort-name": "Mondschein-Sonate",
+   "locale": null,
+   "primary": null,
+   "type": null
+  },
+  {
+   "name": "Mondscheinsonate",
+   "sort-name": "Mondscheinsonate",
+   "locale": null,
+   "primary": null,
+   "type": null
+  },
+  {
+   "name": "Mondscheinsonate Cis-Moll op. 272",
+   "sort-name": "Mondscheinsonate Cis-Moll op. 272",
+   "locale": null,
+   "primary": null,
+   "type": null
+  },
+  {
+   "name": "Mondscheinsonate, Op. 27 No. 2",
+   "sort-name": "Mondscheinsonate, Op. 27 No. 2",
+   "locale": null,
+   "primary": null,
+   "type": null
+  },
+  {
+   "name": "Moonlight (Sonata No. 14 Op. 27 No. 2)",
+   "sort-name": "Moonlight (Sonata No. 14 Op. 27 No. 2)",
+   "locale": null,
+   "primary": null,
+   "type": null
+  },
+  {
+   "name": "Moonlight Piano Sonata No. 14",
+   "sort-name": "Moonlight Piano Sonata No. 14",
+   "locale": null,
+   "primary": null,
+   "type": null
+  }
+ ],
+ "relations": [
+  {
+   "type": "composer",
+   "direction": "backward",
+   "begin": "1801",
+   "attributes": [],
+   "artist": {
+    "id": "1f9df192-a621-4f54-8850-2c5373b7eac9",
+    "name": "Ludwig van Beethoven",
+    "sort-name": "Beethoven, Ludwig van"
+   }
+  },
+  {
+   "type": "allmusic",
+   "direction": "backward",
+   "attributes": [],
+   "url": {
+    "resource": "https://www.allmusic.com/composition/mc0002373304"
+   }
+  },
+  {
+   "type": "download for free",
+   "direction": "backward",
+   "attributes": [],
+   "url": {
+    "resource": "https://imslp.org/wiki/Piano_Sonata_No.14,_Op.27%20No.2_(Beethoven,_Ludwig_van)"
+   }
+  },
+  {
+   "type": "other databases",
+   "direction": "backward",
+   "attributes": [],
+   "url": {
+    "resource": "https://catalogue.bnf.fr/ark:/12148/cb13908188k"
+   }
+  },
+  {
+   "type": "other databases",
+   "direction": "backward",
+   "attributes": [],
+   "url": {
+    "resource": "https://d-nb.info/gnd/300016670"
+   }
+  },
+  {
+   "type": "VIAF",
+   "direction": "backward",
+   "attributes": [],
+   "url": {
+    "resource": "http://viaf.org/viaf/184686463"
+   }
+  },
+  {
+   "type": "wikidata",
+   "direction": "backward",
+   "attributes": [],
+   "url": {
+    "resource": "https://www.wikidata.org/wiki/Q12008"
+   }
+  },
+  {
+   "type": "parts",
+   "direction": "forward",
+   "attributes": [
+    "movement"
+   ],
+   "work": {
+    "id": "670cf65d-db7d-3ef0-936b-f0817fe647b2",
+    "title": "Sonata for Piano no. 14 in C‐sharp minor, op. 27 no. 2 “Moonlight”: II. Allegretto"
+   }
+  },
+  {
+   "type": "parts",
+   "direction": "forward",
+   "attributes": [
+    "movement"
+   ],
+   "work": {
+    "id": "11e7e520-f430-306c-90b8-183cbf3cc761",
+    "title": "Sonata for Piano no. 14 in C‐sharp minor, op. 27 no. 2 “Moonlight”: I. Adagio sostenuto"
+   }
+  },
+  {
+   "type": "parts",
+   "direction": "forward",
+   "attributes": [
+    "movement"
+   ],
+   "work": {
+    "id": "9632b37d-010b-3936-9293-36053e95e146",
+    "title": "Sonata for Piano no. 14 in C‐sharp minor, op. 27 no. 2 “Moonlight”: III. Presto agitato"
+   }
+  },
+  {
+   "type": "parts",
+   "direction": "backward",
+   "attributes": [
+    "part of collection"
+   ],
+   "work": {
+    "id": "bcd958bd-7f94-4f46-803b-dc24a0fbe050",
+    "title": "Two Piano Sonatas, op. 27"
+   }
+  }
+ ]
+}

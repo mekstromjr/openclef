@@ -1,0 +1,216 @@
+{
+ "count": 25307,
+ "works": [
+  {
+   "id": "84e83b46-e81a-414f-b403-2ace9b483dac",
+   "title": "Moonlight Sonata",
+   "disambiguation": "orch. Stokowski",
+   "score": 100,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [],
+   "relations": [
+    {
+     "type": "orchestrator",
+     "direction": "backward",
+     "artist": {
+      "id": "cf446851-7c71-4822-a3b9-333b87ff2b60",
+      "name": "Leopold Stokowski",
+      "sort-name": "Stokowski, Leopold"
+     }
+    },
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "1f9df192-a621-4f54-8850-2c5373b7eac9",
+      "name": "Ludwig van Beethoven",
+      "sort-name": "Beethoven, Ludwig van"
+     }
+    }
+   ]
+  },
+  {
+   "id": "84c23b0a-b121-4960-81ef-0972f08aba07",
+   "title": "Moonlight Sonata",
+   "score": 92,
+   "languages": [],
+   "aliases": [],
+   "relations": []
+  },
+  {
+   "id": "54ce074d-7e5f-409e-8015-d68a145c1b4b",
+   "title": "MOONLIGHT SONATA",
+   "type": "Song",
+   "score": 92,
+   "language": "jpn",
+   "languages": [
+    "jpn"
+   ],
+   "aliases": [],
+   "relations": []
+  },
+  {
+   "id": "c33bc825-345a-4c35-8fd5-a3bb3ba2c625",
+   "title": "Moonlight Sonata",
+   "score": 90,
+   "languages": [],
+   "aliases": [],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "1f9df192-a621-4f54-8850-2c5373b7eac9",
+      "name": "Ludwig van Beethoven",
+      "sort-name": "Beethoven, Ludwig van"
+     }
+    },
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "a77496d9-39d4-4c68-88dd-3a6beec9e861",
+      "name": "Giscard Rasquin",
+      "sort-name": "Rasquin, Giscard"
+     }
+    }
+   ]
+  },
+  {
+   "id": "829f6a92-11f3-4747-a680-b5d3b318497a",
+   "title": "Moonlight Sonata",
+   "disambiguation": "arr. Marcus Miller",
+   "score": 90,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "1f9df192-a621-4f54-8850-2c5373b7eac9",
+      "name": "Ludwig van Beethoven",
+      "sort-name": "Beethoven, Ludwig van"
+     }
+    },
+    {
+     "type": "arranger",
+     "direction": "backward",
+     "artist": {
+      "id": "8fbabd07-4b2b-4f4c-add5-680429a8c44a",
+      "name": "Marcus Miller",
+      "sort-name": "Miller, Marcus"
+     }
+    }
+   ]
+  },
+  {
+   "id": "81cd878b-301b-486d-bd4f-a5913d30e2e0",
+   "title": "Moonlight Sonata",
+   "disambiguation": "Transcribed for Classical Guitar",
+   "type": "Sonata",
+   "score": 86,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [],
+   "relations": [
+    {
+     "type": "arranger",
+     "direction": "backward",
+     "artist": {
+      "id": "e6aba988-3777-4c99-8303-17cdcfa77e08",
+      "name": "Adam Ingua",
+      "sort-name": "Ingua, Adam"
+     }
+    },
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "1f9df192-a621-4f54-8850-2c5373b7eac9",
+      "name": "Ludwig van Beethoven",
+      "sort-name": "Beethoven, Ludwig van"
+     }
+    }
+   ]
+  },
+  {
+   "id": "87cff8fe-ef94-3ec4-a82f-cbdd32def17d",
+   "title": "Moonlight Serenade",
+   "disambiguation": "original instrumental version",
+   "score": 86,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [
+    {
+     "name": "Moonlight Serenade (Theme)",
+     "sort-name": "Moonlight Serenade (Theme)",
+     "locale": null,
+     "primary": null,
+     "type": null
+    }
+   ],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "7b353d3c-2bd9-40e3-a21d-b7da3f941339",
+      "name": "Glenn Miller",
+      "sort-name": "Miller, Glenn"
+     }
+    },
+    {
+     "type": "arranger",
+     "direction": "backward",
+     "artist": {
+      "id": "7b353d3c-2bd9-40e3-a21d-b7da3f941339",
+      "name": "Glenn Miller",
+      "sort-name": "Miller, Glenn"
+     }
+    }
+   ]
+  },
+  {
+   "id": "cbd0989d-3036-3bf7-8492-4fea4b2f43b7",
+   "title": "Moonlight Shadow",
+   "type": "Song",
+   "score": 81,
+   "language": "eng",
+   "languages": [
+    "eng"
+   ],
+   "aliases": [],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "a1684a49-feaa-4150-b758-d9412fc59f12",
+      "name": "Mike Oldfield",
+      "sort-name": "Oldfield, Mike"
+     }
+    },
+    {
+     "type": "lyricist",
+     "direction": "backward",
+     "artist": {
+      "id": "a1684a49-feaa-4150-b758-d9412fc59f12",
+      "name": "Mike Oldfield",
+      "sort-name": "Oldfield, Mike"
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,376 @@
+{
+ "count": 43,
+ "works": [
+  {
+   "id": "51bb8773-8492-3773-ab88-73a89c922c3d",
+   "title": "Orchestersuite Nr. 3 D-Dur, BWV 1068: II. Air",
+   "disambiguation": "Air on the G string",
+   "score": 100,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [
+    {
+     "name": "Orchestral Suite no. 3 in D major, BWV 1068: II. Air",
+     "sort-name": "Orchestral Suite no. 3 in D major, BWV 1068: II. Air",
+     "locale": "en",
+     "primary": true,
+     "type": "Work name"
+    },
+    {
+     "name": "Air on a G String",
+     "sort-name": "Air on a G String",
+     "locale": "en",
+     "primary": null,
+     "type": "Work name"
+    },
+    {
+     "name": "Air from Ouverture No. 3 in d major",
+     "sort-name": "Air from Ouverture No. 3 in d major",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Suite in D major: Air",
+     "sort-name": "Suite in D major: Air",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Air For The G String",
+     "sort-name": "Air For The G String",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Air",
+     "sort-name": "Air",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "\"Air on a G String\" (from Suite III), BWV 1068",
+     "sort-name": "\"Air on a G String\" (from Suite III), BWV 1068",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Ārija no 3.orķestra svītas D-dur",
+     "sort-name": "Ārija no 3.orķestra svītas D-dur",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Suite No. 3: Air",
+     "sort-name": "Suite No. 3: Air",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "'Air On A G String'",
+     "sort-name": "'Air On A G String'",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Air on a G String from Orchestral Suite No. 3, BWV 1068",
+     "sort-name": "Air on a G String from Orchestral Suite No. 3, BWV 1068",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Ouvertüre in D-Dur, BWV 1068: Air",
+     "sort-name": "Ouvertüre in D-Dur, BWV 1068: Air",
+     "locale": null,
+     "primary": null,
+     "type": null
+    }
+   ],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "24f1766e-9635-4d58-a4d4-9413f9f98a4c",
+      "name": "Johann Sebastian Bach",
+      "sort-name": "Bach, Johann Sebastian"
+     }
+    }
+   ]
+  },
+  {
+   "id": "b58b7e13-17df-4122-82de-8031081d9647",
+   "title": "Orchestersuite Nr. 3 D-Dur, BWV 1068: II. Air",
+   "disambiguation": "catch-all for unknown versions/arrangements",
+   "score": 95,
+   "languages": [],
+   "aliases": [
+    {
+     "name": "Air on a G String",
+     "sort-name": "Air on a G String",
+     "locale": null,
+     "primary": null,
+     "type": "Search hint"
+    },
+    {
+     "name": "Air on the G String",
+     "sort-name": "Air on the G String",
+     "locale": null,
+     "primary": null,
+     "type": "Search hint"
+    }
+   ],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "24f1766e-9635-4d58-a4d4-9413f9f98a4c",
+      "name": "Johann Sebastian Bach",
+      "sort-name": "Bach, Johann Sebastian"
+     }
+    }
+   ]
+  },
+  {
+   "id": "96990ba9-4819-3268-86d2-a5a5b0e2fe7b",
+   "title": "Partita no. 6 in E minor, BWV 830: IV. Air",
+   "score": 87,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [
+    {
+     "name": "Clavier-Übung I: Partita No. 6 in E minor, BWV 830: IV. Air",
+     "sort-name": "Clavier-Übung I: Partita No. 6 in E minor, BWV 830: IV. Air",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Partita VI in e minor, BWV 830: IV. Air",
+     "sort-name": "Partita VI in e minor, BWV 830: IV. Air",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Partita No. 6 in E minor, BWV 830: IV Air",
+     "sort-name": "Partita No. 6 in E minor, BWV 830: IV Air",
+     "locale": null,
+     "primary": null,
+     "type": null
+    }
+   ],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "24f1766e-9635-4d58-a4d4-9413f9f98a4c",
+      "name": "Johann Sebastian Bach",
+      "sort-name": "Bach, Johann Sebastian"
+     }
+    }
+   ]
+  },
+  {
+   "id": "327322fe-b139-3951-be04-149588880ef3",
+   "title": "Französische Suite no. 2 c-Moll, BWV 813: IV. Air",
+   "score": 85,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [
+    {
+     "name": "French Suite no. 2 in C minor, BWV 813: IV. Air",
+     "sort-name": "French Suite no. 2 in C minor, BWV 813: IV. Air",
+     "locale": null,
+     "primary": null,
+     "type": null
+    }
+   ],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "24f1766e-9635-4d58-a4d4-9413f9f98a4c",
+      "name": "Johann Sebastian Bach",
+      "sort-name": "Bach, Johann Sebastian"
+     }
+    }
+   ]
+  },
+  {
+   "id": "5574b602-15c3-350b-8b64-0493f087dfcf",
+   "title": "Französische Suite no. 4 Es-Dur, BWV 815: V. Air",
+   "disambiguation": "similar in BWV 815.1 (V), 815.2 (VI) & 815.3 (VII)",
+   "score": 85,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [
+    {
+     "name": "Französische Suite no. 4 Es-Dur, BWV 815.3: VII. Air",
+     "sort-name": "Französische Suite no. 4 Es-Dur, BWV 815.3: VII. Air",
+     "locale": "de",
+     "primary": null,
+     "type": "Work name"
+    },
+    {
+     "name": "Französische Suite no. 4 Es-Dur, BWV 815.2: VI. Air",
+     "sort-name": "Französische Suite no. 4 Es-Dur, BWV 815.2: VI. Air",
+     "locale": "de",
+     "primary": null,
+     "type": "Work name"
+    },
+    {
+     "name": "Französische Suite no. 4 Es-Dur, BWV 815.1: V. Air",
+     "sort-name": "Französische Suite no. 4 Es-Dur, BWV 815.1: V. Air",
+     "locale": "de",
+     "primary": null,
+     "type": "Work name"
+    },
+    {
+     "name": "French Suite no. 4 in E-flat major, BWV 815: VI. Air",
+     "sort-name": "French Suite no. 4 in E-flat major, BWV 815: VI. Air",
+     "locale": null,
+     "primary": null,
+     "type": null
+    }
+   ],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "24f1766e-9635-4d58-a4d4-9413f9f98a4c",
+      "name": "Johann Sebastian Bach",
+      "sort-name": "Bach, Johann Sebastian"
+     }
+    }
+   ]
+  },
+  {
+   "id": "dfd27e08-37d2-4f04-8f3b-38c3874eb108",
+   "title": "Air on the G String",
+   "disambiguation": "for violin & piano, Wilhelmj",
+   "score": 81,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [
+    {
+     "name": "Ayre on a G-String",
+     "sort-name": "Ayre on a G-String",
+     "locale": null,
+     "primary": null,
+     "type": null
+    }
+   ],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "24f1766e-9635-4d58-a4d4-9413f9f98a4c",
+      "name": "Johann Sebastian Bach",
+      "sort-name": "Bach, Johann Sebastian"
+     }
+    },
+    {
+     "type": "arranger",
+     "direction": "backward",
+     "artist": {
+      "id": "33e7d47a-df61-4cf3-b813-527950dc28b4",
+      "name": "August Wilhelmj",
+      "sort-name": "Wilhelmj, August"
+     }
+    }
+   ]
+  },
+  {
+   "id": "515f2ed2-fcfd-4137-a767-392dd28296b0",
+   "title": "Schlaflied (Air)",
+   "type": "Song",
+   "score": 77,
+   "language": "deu",
+   "languages": [
+    "deu"
+   ],
+   "aliases": [],
+   "relations": [
+    {
+     "type": "arranger",
+     "direction": "backward",
+     "artist": {
+      "id": "0b7ee619-16ed-4e60-b871-6a2111c12b76",
+      "name": "James Last",
+      "sort-name": "Last, James"
+     }
+    },
+    {
+     "type": "lyricist",
+     "direction": "backward",
+     "artist": {
+      "id": "61684f28-3b9e-4bb6-b42a-3261e90859c3",
+      "name": "Ron Last",
+      "sort-name": "Last, Ron"
+     }
+    },
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "24f1766e-9635-4d58-a4d4-9413f9f98a4c",
+      "name": "Johann Sebastian Bach",
+      "sort-name": "Bach, Johann Sebastian"
+     }
+    }
+   ]
+  },
+  {
+   "id": "c1a987de-186e-42b8-b914-03ca0c11abae",
+   "title": "Air on a G String",
+   "disambiguation": "Guitar + modern ensemble arr. Myers",
+   "score": 73,
+   "languages": [],
+   "aliases": [],
+   "relations": [
+    {
+     "type": "arranger",
+     "direction": "backward",
+     "artist": {
+      "id": "0179bb0c-704a-4844-b7f3-35cee9c8b954",
+      "name": "Stanley Myers",
+      "sort-name": "Myers, Stanley"
+     }
+    },
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "24f1766e-9635-4d58-a4d4-9413f9f98a4c",
+      "name": "Johann Sebastian Bach",
+      "sort-name": "Bach, Johann Sebastian"
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -18,6 +18,8 @@
   import { backLabel } from '$lib/navigation/back';
   import TagInput from '$lib/components/library/TagInput.svelte';
   import AddToSetlistDialog from '$lib/components/setlists/AddToSetlistDialog.svelte';
+  import WorkLookup from '$lib/components/library/WorkLookup.svelte';
+  import type { Field, WorkProposal } from '$lib/lookup/lookup';
   import PdfViewer from '$lib/components/viewer/PdfViewer.svelte';
   import { authState } from '$lib/stores/auth.svelte';
 
@@ -43,11 +45,12 @@
   let editing = $state(false);
   let saving = $state(false);
   let saveError = $state<string | null>(null);
+  let lookupOpen = $state(false);
 
   // Edit form fields (strings; lists are joined for editing).
   let form = $state({
-    title: '', subtitle: '', composer: '', arranger: '', instruments: '',
-    key: '', period: '', difficulty: '', notes: ''
+    title: '', subtitle: '', composer: '', arranger: '', lyricist: '', instruments: '',
+    key: '', catalogue: '', year: '', period: '', difficulty: '', notes: ''
   });
   let formTags = $state<string[]>([]);
 
@@ -64,6 +67,32 @@
           .join(' — ')
       : ''
   );
+  // Catalogue number, year and words, under the credits.
+  const facts = $derived(
+    arrangement
+      ? [
+          arrangement.opus_catalog_number ?? '',
+          arrangement.composition_year ? String(arrangement.composition_year) : '',
+          arrangement.lyricist.length ? `words ${arrangement.lyricist.join(' · ')}` : '',
+          arrangement.language.join(', ')
+        ].filter(Boolean)
+      : []
+  );
+  const LINK_NAMES: Record<string, string> = { musicbrainz: 'MusicBrainz', imslp: 'IMSLP', wikidata: 'Wikidata' };
+  const links = $derived((arrangement?.external_links_jsonb ?? []).filter((l) => l.url?.startsWith('https://')));
+  const fromMusicBrainz = (field: string) => arrangement?.field_origins[field] === 'musicbrainz';
+
+  async function fillFromMusicBrainz(fields: Field[], proposal: WorkProposal) {
+    if (!arrangement) return;
+    arrangement = await api.post<ArrangementDetail>(`/api/v1/arrangements/${arrangement.id}/musicbrainz`, {
+      work_id: proposal.work_id,
+      fields
+    });
+    lookupOpen = false;
+    notice = fields.length
+      ? `Filled in ${fields.length} ${fields.length === 1 ? 'detail' : 'details'} from MusicBrainz.`
+      : 'Linked to MusicBrainz.';
+  }
 
   async function load(arrangementId: string) {
     try {
@@ -86,6 +115,9 @@
       subtitle: arrangement.subtitle ?? '',
       composer: arrangement.composer.join('; '),
       arranger: arrangement.arranger.join('; '),
+      lyricist: arrangement.lyricist.join('; '),
+      catalogue: arrangement.opus_catalog_number ?? '',
+      year: arrangement.composition_year ? String(arrangement.composition_year) : '',
       instruments: arrangement.instrumentation.join(', '),
       key: arrangement.key_signature ?? '',
       period: arrangement.period ?? '',
@@ -94,6 +126,7 @@
     };
     formTags = [...arrangement.tags];
     saveError = null;
+    lookupOpen = false;
     editing = true;
   }
 
@@ -111,6 +144,9 @@
       // Names are "Last, First": people split on ";", instruments on ",".
       composer: split(form.composer, ';'),
       arranger: split(form.arranger, ';'),
+      lyricist: split(form.lyricist, ';'),
+      opus_catalog_number: form.catalogue.trim() || null,
+      composition_year: /^\d{1,4}$/.test(form.year.trim()) ? Number(form.year.trim()) : null,
       instrumentation: split(form.instruments, ','),
       key_signature: form.key || null,
       period: form.period || null,
@@ -175,17 +211,23 @@
 
       {#if editing}
         <form onsubmit={save} class="grid grid-cols-1 sm:grid-cols-6 gap-3 text-sm max-w-5xl">
-          <label class="sm:col-span-3"><span class="text-clef-stone-300">Title</span>
+          <label class="sm:col-span-3"><span class="text-clef-stone-300">Title</span>{#if fromMusicBrainz('title')}<span class="mb-tag">MusicBrainz</span>{/if}
             <input bind:value={form.title} required class="oc-field" /></label>
           <label class="sm:col-span-3"><span class="text-clef-stone-300">Subtitle</span>
             <input bind:value={form.subtitle} class="oc-field" /></label>
-          <label class="sm:col-span-2"><span class="text-clef-stone-300">Composer</span>
+          <label class="sm:col-span-2"><span class="text-clef-stone-300">Composer</span>{#if fromMusicBrainz('composer')}<span class="mb-tag">MusicBrainz</span>{/if}
             <input bind:value={form.composer} placeholder="Last, First; separate several with ;" class="oc-field" /></label>
           <label class="sm:col-span-2"><span class="text-clef-stone-300">Arranger</span>
             <input bind:value={form.arranger} placeholder="Last, First; separate several with ;" class="oc-field" /></label>
+          <label class="sm:col-span-2"><span class="text-clef-stone-300">Lyricist</span>{#if fromMusicBrainz('lyricist')}<span class="mb-tag">MusicBrainz</span>{/if}
+            <input bind:value={form.lyricist} placeholder="Last, First; separate several with ;" class="oc-field" /></label>
+          <label class="sm:col-span-2"><span class="text-clef-stone-300">Catalogue</span>{#if fromMusicBrainz('opus_catalog_number')}<span class="mb-tag">MusicBrainz</span>{/if}
+            <input bind:value={form.catalogue} placeholder="e.g. op. 27 no. 2, BWV 1068" class="oc-field" /></label>
+          <label class="sm:col-span-2"><span class="text-clef-stone-300">Year composed</span>{#if fromMusicBrainz('composition_year')}<span class="mb-tag">MusicBrainz</span>{/if}
+            <input bind:value={form.year} inputmode="numeric" pattern="\d{'{'}1,4{'}'}" placeholder="e.g. 1801" class="oc-field" /></label>
           <label class="sm:col-span-2"><span class="text-clef-stone-300">Instruments</span>
             <input bind:value={form.instruments} placeholder="e.g. Piano, Cello" class="oc-field" /></label>
-          <label class="sm:col-span-2"><span class="text-clef-stone-300">Key</span>
+          <label class="sm:col-span-2"><span class="text-clef-stone-300">Key</span>{#if fromMusicBrainz('key_signature')}<span class="mb-tag">MusicBrainz</span>{/if}
             <select bind:value={form.key} class="oc-field">
               <option value="">—</option>
               <optgroup label="Major">{#each MAJOR_KEYS as key (key)}<option value={key}>{formatKey(key)}</option>{/each}</optgroup>
@@ -239,8 +281,12 @@
             <h1 class="font-serif text-2xl sm:text-3xl leading-tight">{arrangement.title}</h1>
             {#if arrangement.subtitle}<p class="text-clef-stone-300">{arrangement.subtitle}</p>{/if}
             {#if credits}<p class="text-sm text-clef-stone-300/80">{credits}</p>{/if}
-            {#if arrangement.added_by_username}
-              <p class="text-xs text-clef-stone-300/70">Added by {arrangement.added_by_username}</p>
+            {#if facts.length}<p class="text-sm text-clef-stone-300/80" data-testid="piece-facts">{facts.join(' · ')}</p>{/if}
+            {#if arrangement.added_by_username || links.length}
+              <p class="text-xs text-clef-stone-300/70">
+                {#if arrangement.added_by_username}Added by {arrangement.added_by_username}{/if}
+                {#each links as link, i (link.url)}{#if i || arrangement.added_by_username}<span aria-hidden="true">{' · '}</span>{/if}<a href={link.url} target="_blank" rel="noopener" class="underline hover:text-clef-ivory">{LINK_NAMES[link.type] ?? link.type}</a>{/each}
+              </p>
             {/if}
             <div class="flex flex-wrap items-center gap-2 pt-1 text-xs">
               {#if arrangement.key_signature}<span class="px-2 py-0.5 rounded-full bg-clef-graphite-700">{formatKey(arrangement.key_signature)}</span>{/if}
@@ -270,8 +316,24 @@
               <button type="button" onclick={() => (addToSetlistOpen = true)} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret">Add to setlist</button>
             {/if}
             <button type="button" onclick={() => (addPartOpen = true)} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret">Add part</button>
+            <button type="button" onclick={() => { notice = null; lookupOpen = !lookupOpen; }} aria-expanded={lookupOpen} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret" data-testid="find-details">Find details</button>
             <button type="button" onclick={startEditing} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret">Edit</button>
           </div>
+        </div>
+      {/if}
+
+      {#if lookupOpen && !editing}
+        <div class="max-w-3xl">
+          <WorkLookup
+            query={{ title: arrangement.title, composer: arrangement.composer, arranger: arrangement.arranger, catalogue: arrangement.opus_catalog_number }}
+            current={arrangement}
+            origins={arrangement.field_origins}
+            onApply={fillFromMusicBrainz}
+            onClose={(message) => {
+              lookupOpen = false;
+              notice = message ?? null;
+            }}
+          />
         </div>
       {/if}
 
@@ -343,3 +405,14 @@
 {:else}
   <p class="px-6 py-10 text-sm text-clef-stone-300/70">Loading…</p>
 {/if}
+
+<style>
+  .mb-tag {
+    margin-left: 0.5rem;
+    padding: 0 0.375rem;
+    border-radius: 9999px;
+    font-size: 0.65rem;
+    background: color-mix(in srgb, var(--color-clef-gold) 20%, transparent);
+    color: var(--color-clef-gold);
+  }
+</style>

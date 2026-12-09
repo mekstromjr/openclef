@@ -13,6 +13,8 @@
   import type { Suggestions } from '$lib/pdf/inspect';
   import { tick } from 'svelte';
   import TagInput from './TagInput.svelte';
+  import WorkLookup from './WorkLookup.svelte';
+  import { FIELD_LABELS, lookupHints, sameValue, showValue, type Field, type FieldValue, type WorkProposal } from '$lib/lookup/lookup';
 
   let {
     open = $bindable(false),
@@ -50,6 +52,16 @@
   let previewUrl = $state<string | null>(null);
   let suggestions = $state<Suggestions>({});
   let previewedFile: File | null = null;
+
+  // MusicBrainz lookup (openclef#42): what it put in the form, and the
+  // details the form has no field for, sent with the upload.
+  let lookupOpen = $state(false);
+  let lookupNotice = $state<string | null>(null);
+  let lookedUp = $state<{
+    proposal: WorkProposal;
+    filled: Partial<Record<Field, FieldValue>>;
+    extra: Partial<Record<Field, FieldValue>>;
+  } | null>(null);
 
   const single = $derived(queue.length === 1);
   const finished = $derived(queue.length > 0 && queue.every((q) => q.status === 'done' || q.status === 'failed'));
@@ -98,8 +110,63 @@
     }
   }
 
+  // The form's values as lookup fields, with the details it has no field for.
+  function formFields(): Partial<Record<Field, FieldValue>> {
+    return {
+      ...(lookedUp?.extra ?? {}),
+      title: title.trim(),
+      composer: list(composer, ';') ?? [],
+      arranger: list(arranger, ';') ?? [],
+      key_signature: keySignature
+    };
+  }
+
+  // Where each form value came from, so a lookup leaves typed ones alone.
+  function formOrigins(): Record<string, string> {
+    const now = formFields();
+    const pdf: Partial<Record<Field, string | undefined>> = {
+      title: suggestions.title?.value,
+      composer: suggestions.composer?.value,
+      arranger: suggestions.arranger?.value,
+      key_signature: suggestions.key?.value
+    };
+    const raw: Partial<Record<Field, string>> = { title, composer, arranger, key_signature: keySignature };
+    const origins: Record<string, string> = {};
+    for (const field of ['title', 'composer', 'arranger', 'key_signature'] as Field[]) {
+      if (!raw[field]?.trim()) continue;
+      if (lookedUp && field in lookedUp.filled && sameValue(lookedUp.filled[field], now[field])) origins[field] = 'musicbrainz';
+      else origins[field] = raw[field] === pdf[field] ? 'pdf' : 'user';
+    }
+    return origins;
+  }
+
+  function useLookup(fields: Field[], proposal: WorkProposal) {
+    const filled: Partial<Record<Field, FieldValue>> = {};
+    const extra: Partial<Record<Field, FieldValue>> = {};
+    for (const field of fields) {
+      const value = proposal.fields[field];
+      filled[field] = value;
+      if (field === 'title') title = String(value ?? '');
+      else if (field === 'composer') composer = (value as string[]).join('; ');
+      else if (field === 'arranger') arranger = (value as string[]).join('; ');
+      else if (field === 'key_signature') keySignature = String(value ?? '');
+      else extra[field] = value;
+    }
+    lookedUp = { proposal, filled, extra };
+    lookupOpen = false;
+    const shown = Object.entries(extra).map(([field, value]) => `${FIELD_LABELS[field as Field]} ${showValue(field as Field, value)}`);
+    lookupNotice = shown.length ? `Also added from MusicBrainz: ${shown.join(' · ')}.` : 'Linked to MusicBrainz.';
+  }
+
+  function forgetLookup() {
+    lookedUp = null;
+    lookupNotice = null;
+  }
+
   function reset() {
     clearPreview();
+    lookupOpen = false;
+    forgetLookup();
     queue = [];
     title = composer = arranger = instruments = keySignature = difficulty = '';
     tags = [];
@@ -139,6 +206,15 @@
     if (instrumentList) metadata.instrumentation = instrumentList;
     if (keySignature) metadata.key_signature = keySignature;
     if (difficulty) metadata.difficulty = Number(difficulty);
+    if (lookedUp) {
+      const extra = lookedUp.extra;
+      if (extra.lyricist) metadata.lyricist = extra.lyricist as string[];
+      if (extra.opus_catalog_number) metadata.opus_catalog_number = String(extra.opus_catalog_number);
+      if (extra.composition_year) metadata.composition_year = Number(extra.composition_year);
+      if (extra.language) metadata.language = extra.language as string[];
+      metadata.musicbrainz_work_id = lookedUp.proposal.work_id;
+      metadata.external_links_jsonb = lookedUp.proposal.links;
+    }
     return metadata;
   }
 
@@ -146,6 +222,7 @@
     event.preventDefault();
     busy = true;
     const metadata: UploadMetadata = single ? metadataForSingle() : {};
+    const origins = single && lookedUp ? lookupHints(lookedUp.filled, formFields()) : [];
     if (tags.length) metadata.tags = tags;
     for (const item of queue) {
       if (item.status === 'done') continue;
@@ -155,6 +232,7 @@
         await uploadArrangement(item.file, {
           metadata,
           partType,
+          origins,
           onProgress: (fraction) => (item.progress = fraction)
         });
         item.status = 'done';
@@ -318,6 +396,37 @@
             Nothing to read automatically (likely a scan). Use the preview to fill in the details.
           </p>
         {/if}
+        <div class="sm:col-span-2 space-y-2">
+          {#if lookupOpen}
+            <WorkLookup
+              query={{ title, composer: list(composer, ';') ?? [], arranger: list(arranger, ';') ?? [] }}
+              current={formFields()}
+              origins={formOrigins()}
+              applyLabel="Fill in these details"
+              onApply={useLookup}
+              onClose={(message) => {
+                lookupOpen = false;
+                lookupNotice = message ?? lookupNotice;
+              }}
+            />
+          {:else}
+            <button
+              type="button"
+              onclick={() => (lookupOpen = true)}
+              disabled={!title.trim()}
+              class="text-sm underline text-clef-stone-300 hover:text-clef-ivory disabled:no-underline disabled:opacity-50"
+              data-testid="upload-find-details"
+            >
+              Find details on MusicBrainz
+            </button>
+          {/if}
+          {#if lookupNotice}
+            <p class="text-xs text-clef-gold" role="status">
+              {lookupNotice}
+              {#if lookedUp}<button type="button" onclick={forgetLookup} class="ml-1 underline text-clef-stone-300 hover:text-clef-ivory">Remove</button>{/if}
+            </p>
+          {/if}
+        </div>
       </fieldset>
       </div>
     {/if}

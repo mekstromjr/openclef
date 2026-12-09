@@ -1,0 +1,447 @@
+{
+ "count": 1047,
+ "works": [
+  {
+   "id": "54dd49e4-be88-3d70-9bba-19f5c4452352",
+   "title": "Sonata for Piano no. 9 in E major, op. 14 no. 1: II. Allegretto",
+   "score": 100,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [
+    {
+     "name": "Sonata No. 9 in E major, Op. 14 No. 1: II. Allegretto",
+     "sort-name": "Sonata No. 9 in E major, Op. 14 No. 1: II. Allegretto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Piano Sonata No. 9 in E major, Op. 14 No. 1: II. Allegretto",
+     "sort-name": "Piano Sonata No. 9 in E major, Op. 14 No. 1: II. Allegretto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata for Piano No. 9 in E major, Op. 14 No. 1: II. Allegretto - Maggiore",
+     "sort-name": "Sonata for Piano No. 9 in E major, Op. 14 No. 1: II. Allegretto - Maggiore",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Piano Sonata No. 9 in E major, Op. 14 No. 1: II. Allegretto – Maggiore – Allegretto",
+     "sort-name": "Piano Sonata No. 9 in E major, Op. 14 No. 1: II. Allegretto – Maggiore – Allegretto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Piano Sonata No. 9 in E major, Op. 14 No. 1: II. Allegretto (and Maggiore)",
+     "sort-name": "Piano Sonata No. 9 in E major, Op. 14 No. 1: II. Allegretto (and Maggiore)",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonate No. 9 en mi majeur, Op. 14 No. 1: II. Allegretto",
+     "sort-name": "Sonate No. 9 en mi majeur, Op. 14 No. 1: II. Allegretto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata No. 9 in E-flat major, Op. 14 No. 1: II. Allegretto",
+     "sort-name": "Sonata No. 9 in E-flat major, Op. 14 No. 1: II. Allegretto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Klaviersonate Nr. 9 E-Dur, Op. 14 Nr. 1: II. Allegretto",
+     "sort-name": "Klaviersonate Nr. 9 E-Dur, Op. 14 Nr. 1: II. Allegretto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Pianosonate nr. 9 in E majeur, op. 14 nr. 1: II. Allegretto",
+     "sort-name": "Pianosonate nr. 9 in E majeur, op. 14 nr. 1: II. Allegretto",
+     "locale": null,
+     "primary": null,
+     "type": null
+    }
+   ],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "1f9df192-a621-4f54-8850-2c5373b7eac9",
+      "name": "Ludwig van Beethoven",
+      "sort-name": "Beethoven, Ludwig van"
+     }
+    }
+   ]
+  },
+  {
+   "id": "e8304d7d-f7bd-3129-bc1b-bdd6a4f240bf",
+   "title": "Sonata for Piano no. 10 in G major, op. 14 no. 2: II. Andante",
+   "score": 99,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [
+    {
+     "name": "Piano Sonata No. 10 in G major, Op. 14 No. 2: II. Andante",
+     "sort-name": "Piano Sonata No. 10 in G major, Op. 14 No. 2: II. Andante",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata No. 10 in G major, Op. 14 No. 2: II. Andante",
+     "sort-name": "Sonata No. 10 in G major, Op. 14 No. 2: II. Andante",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonate No. 10 en sol majeur, Op. 14 No. 2: II. Andante",
+     "sort-name": "Sonate No. 10 en sol majeur, Op. 14 No. 2: II. Andante",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Klaviersonate Nr. 10 G-Dur, Op. 14 Nr. 2: II. Andante",
+     "sort-name": "Klaviersonate Nr. 10 G-Dur, Op. 14 Nr. 2: II. Andante",
+     "locale": null,
+     "primary": null,
+     "type": null
+    }
+   ],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "1f9df192-a621-4f54-8850-2c5373b7eac9",
+      "name": "Ludwig van Beethoven",
+      "sort-name": "Beethoven, Ludwig van"
+     }
+    }
+   ]
+  },
+  {
+   "id": "1cbc82c9-8808-34cc-ad23-3ebcc7942fb1",
+   "title": "Sonata for Piano no. 9 in E major, op. 14 no. 1: I. Allegro",
+   "score": 99,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [
+    {
+     "name": "Piano Sonata No. 9 in E major, Op. 14 No. 1: I. Allegro",
+     "sort-name": "Piano Sonata No. 9 in E major, Op. 14 No. 1: I. Allegro",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata No. 9 in E major, Op. 14 No. 1: I. Allegro",
+     "sort-name": "Sonata No. 9 in E major, Op. 14 No. 1: I. Allegro",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonate No. 9 en mi majeur, Op. 14 No. 1: I. Allegro",
+     "sort-name": "Sonate No. 9 en mi majeur, Op. 14 No. 1: I. Allegro",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata No. 9 in E-flat major, Op. 14 No. 1: I. Allegro",
+     "sort-name": "Sonata No. 9 in E-flat major, Op. 14 No. 1: I. Allegro",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Klaviersonate Nr. 9 E-Dur, Op. 14 Nr. 1: I. Allegro",
+     "sort-name": "Klaviersonate Nr. 9 E-Dur, Op. 14 Nr. 1: I. Allegro",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Pianosonate nr. 9 in E majeur, op. 14 nr. 1: I. Allegro",
+     "sort-name": "Pianosonate nr. 9 in E majeur, op. 14 nr. 1: I. Allegro",
+     "locale": null,
+     "primary": null,
+     "type": null
+    }
+   ],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "1f9df192-a621-4f54-8850-2c5373b7eac9",
+      "name": "Ludwig van Beethoven",
+      "sort-name": "Beethoven, Ludwig van"
+     }
+    }
+   ]
+  },
+  {
+   "id": "84e50be4-86da-336e-a1f2-ce196d4ce6f7",
+   "title": "Sonata for Piano no. 10 in G major, op. 14 no. 2: I. Allegro",
+   "score": 99,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [
+    {
+     "name": "Sonata No. 10 in G major, Op. 14 No. 2: I. Allegro",
+     "sort-name": "Sonata No. 10 in G major, Op. 14 No. 2: I. Allegro",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Piano Sonata No. 10 in G major, Op. 14 No. 2: I. Allegro",
+     "sort-name": "Piano Sonata No. 10 in G major, Op. 14 No. 2: I. Allegro",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonate No. 10 en sol majeur, Op. 14 No. 2: I. Allegro",
+     "sort-name": "Sonate No. 10 en sol majeur, Op. 14 No. 2: I. Allegro",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Klaviersonate Nr. 10 G-Dur, Op. 14 Nr. 2: I. Allegro",
+     "sort-name": "Klaviersonate Nr. 10 G-Dur, Op. 14 Nr. 2: I. Allegro",
+     "locale": null,
+     "primary": null,
+     "type": null
+    }
+   ],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "1f9df192-a621-4f54-8850-2c5373b7eac9",
+      "name": "Ludwig van Beethoven",
+      "sort-name": "Beethoven, Ludwig van"
+     }
+    }
+   ]
+  },
+  {
+   "id": "ab2150e6-632a-3aef-b869-99e31fc613cd",
+   "title": "Sonata for Piano no. 10 in G major, op. 14 no. 2: III. Scherzo. Allegro assai",
+   "score": 95,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [
+    {
+     "name": "Piano Sonata No. 10 in G major, Op. 14 No. 2: III. Scherzo - Allegro assai",
+     "sort-name": "Piano Sonata No. 10 in G major, Op. 14 No. 2: III. Scherzo - Allegro assai",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Piano Sonata No. 10 in G major, Op. 14 No. 2: III. Rondo. Allegro assai",
+     "sort-name": "Piano Sonata No. 10 in G major, Op. 14 No. 2: III. Rondo. Allegro assai",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata No. 10 in G major, Op. 14 No. 2: III. Scherzo. Allegro assai",
+     "sort-name": "Sonata No. 10 in G major, Op. 14 No. 2: III. Scherzo. Allegro assai",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Piano Sonata No. 10 in G major, Op. 14 No. 2: III. Scherzo. Allegro assai",
+     "sort-name": "Piano Sonata No. 10 in G major, Op. 14 No. 2: III. Scherzo. Allegro assai",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonate No. 10 en sol majeur, Op. 14 No. 2: III. Scherzo. Allegro assai",
+     "sort-name": "Sonate No. 10 en sol majeur, Op. 14 No. 2: III. Scherzo. Allegro assai",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Klaviersonate Nr. 10 G-Dur, Op. 14 Nr. 2: III. Scherzo. Allegro assai",
+     "sort-name": "Klaviersonate Nr. 10 G-Dur, Op. 14 Nr. 2: III. Scherzo. Allegro assai",
+     "locale": null,
+     "primary": null,
+     "type": null
+    }
+   ],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "1f9df192-a621-4f54-8850-2c5373b7eac9",
+      "name": "Ludwig van Beethoven",
+      "sort-name": "Beethoven, Ludwig van"
+     }
+    }
+   ]
+  },
+  {
+   "id": "7356c482-e19d-3e79-ae37-ec0b8447b270",
+   "title": "Sonata for Piano no. 9 in E major, op. 14 no. 1: III. Rondo. Allegro comodo",
+   "score": 95,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [
+    {
+     "name": "Sonata for Piano No. 9 in E major, Op. 14 No. 1: III. Rondo. Allegro commodo",
+     "sort-name": "Sonata for Piano No. 9 in E major, Op. 14 No. 1: III. Rondo. Allegro commodo",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata No. 9 in E major, Op. 14 No. 1: III. Rondo. Allegro commodo",
+     "sort-name": "Sonata No. 9 in E major, Op. 14 No. 1: III. Rondo. Allegro commodo",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Piano Sonata No. 9 in E major, Op. 14 No. 1: III. Rondo. Allegro commodo",
+     "sort-name": "Piano Sonata No. 9 in E major, Op. 14 No. 1: III. Rondo. Allegro commodo",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Piano Sonata No. 9 in E major, Op. 14 No. 1: III. Rondo. Allegro comodo",
+     "sort-name": "Piano Sonata No. 9 in E major, Op. 14 No. 1: III. Rondo. Allegro comodo",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata No. 9 in E major, Op. 14 No. 1: III. Rondo. Allegro comodo",
+     "sort-name": "Sonata No. 9 in E major, Op. 14 No. 1: III. Rondo. Allegro comodo",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonata No. 9 in E-flat major, Op. 14 No. 1: III. Rondo. Allegro commodo",
+     "sort-name": "Sonata No. 9 in E-flat major, Op. 14 No. 1: III. Rondo. Allegro commodo",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Sonate No. 9 en mi majeur, Op. 14 No. 1: III. Rondo. Allegro comodo",
+     "sort-name": "Sonate No. 9 en mi majeur, Op. 14 No. 1: III. Rondo. Allegro comodo",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Klaviersonate Nr. 9 E-Dur, Op. 14 Nr. 1: III. Rondo. Allegretto comodo",
+     "sort-name": "Klaviersonate Nr. 9 E-Dur, Op. 14 Nr. 1: III. Rondo. Allegretto comodo",
+     "locale": null,
+     "primary": null,
+     "type": null
+    },
+    {
+     "name": "Pianosonate nr. 9 in E majeur, op. 14 nr. 1: III. Rondo",
+     "sort-name": "Pianosonate nr. 9 in E majeur, op. 14 nr. 1: III. Rondo",
+     "locale": null,
+     "primary": null,
+     "type": null
+    }
+   ],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "1f9df192-a621-4f54-8850-2c5373b7eac9",
+      "name": "Ludwig van Beethoven",
+      "sort-name": "Beethoven, Ludwig van"
+     }
+    }
+   ]
+  },
+  {
+   "id": "ee8cc1d1-eda4-4505-964f-ba5bce7d577c",
+   "title": "Sonata for Piano no. 9 in E major, op. 14 no. 1",
+   "type": "Sonata",
+   "score": 93,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "1f9df192-a621-4f54-8850-2c5373b7eac9",
+      "name": "Ludwig van Beethoven",
+      "sort-name": "Beethoven, Ludwig van"
+     }
+    }
+   ]
+  },
+  {
+   "id": "bab36973-3546-4f24-8bc1-2c7bc3e14e83",
+   "title": "Sonata for Piano no. 10 in G major, op. 14 no. 2",
+   "type": "Sonata",
+   "score": 93,
+   "language": "zxx",
+   "languages": [
+    "zxx"
+   ],
+   "aliases": [],
+   "relations": [
+    {
+     "type": "composer",
+     "direction": "backward",
+     "artist": {
+      "id": "1f9df192-a621-4f54-8850-2c5373b7eac9",
+      "name": "Ludwig van Beethoven",
+      "sort-name": "Beethoven, Ludwig van"
+     }
+    }
+   ]
+  }
+ ]
+}

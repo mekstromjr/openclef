@@ -1,0 +1,358 @@
+{
+ "artists": [
+  {
+   "id": "1f9df192-a621-4f54-8850-2c5373b7eac9",
+   "name": "Ludwig van Beethoven",
+   "sort-name": "Beethoven, Ludwig van",
+   "type": "Person",
+   "score": 100,
+   "disambiguation": "German composer",
+   "aliases": [
+    {
+     "sort-name": "ベートーヴェン",
+     "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+     "name": "ベートーヴェン",
+     "locale": "ja",
+     "type": "Artist name",
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "ルートヴィヒ・ヴァン・ベートーヴェン",
+     "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+     "name": "ルートヴィヒ・ヴァン・ベートーヴェン",
+     "locale": "ja",
+     "type": "Artist name",
+     "primary": true,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "路德維希・范・貝多芬",
+     "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+     "name": "路德維希・范・貝多芬",
+     "locale": "zh_Hant_TW",
+     "type": "Artist name",
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "貝多芬",
+     "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+     "name": "貝多芬",
+     "locale": "zh_Hant_TW",
+     "type": "Artist name",
+     "primary": true,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Bethovenas, Liudvigas van",
+     "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+     "name": "Liudvigas van Bethovenas",
+     "locale": "lt",
+     "type": "Artist name",
+     "primary": true,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Beethoven",
+     "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+     "name": "Beethoven",
+     "locale": "en",
+     "type": "Artist name",
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Бетховен, Людвиг ван",
+     "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+     "name": "Людвиг ван Бетховен",
+     "locale": "ru",
+     "type": "Artist name",
+     "primary": true,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Beethoven",
+     "name": "Бетховен",
+     "locale": "ru",
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Бетховен, Л.",
+     "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+     "name": "Л. Бетховен",
+     "locale": "ru",
+     "type": "Artist name",
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Bēthovens, Ludvigs van",
+     "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+     "name": "Ludvigs van Bēthovens",
+     "locale": "lv",
+     "type": "Artist name",
+     "primary": true,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Beethoven, L.Van",
+     "name": "L.Van Beethoven",
+     "locale": "en",
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "bèi duō fēn",
+     "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+     "name": "貝多芬",
+     "locale": "zh_Hant",
+     "type": "Artist name",
+     "primary": true,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Bēthovens, L. Van",
+     "name": "L. Van Bēthovens",
+     "locale": "lv",
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Beethoven, Ludvig Von",
+     "name": "Ludvig Von Beethoven",
+     "locale": null,
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Beethoven, Ludwid van",
+     "name": "Ludwid van Beethoven",
+     "locale": null,
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Beethoven, Ludwig",
+     "name": "Ludwig Beethoven",
+     "locale": null,
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Bethoveen",
+     "type-id": "1937e404-b981-3cb7-8151-4c86ebfc8d8e",
+     "name": "Bethoveen",
+     "locale": null,
+     "type": "Search hint",
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Beethoven, L. van",
+     "name": "L. van Beethoven",
+     "locale": null,
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Beethoven, Ludwig Von",
+     "name": "Ludwig Von Beethoven",
+     "locale": null,
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Beethoven, Ludwig Van (1770-1827)",
+     "name": "Ludwig Van Beethoven (1770-1827)",
+     "locale": null,
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Beethoven, Ludwig van (1770-1827)",
+     "name": "Beethoven, Ludwig van (1770-1827)",
+     "locale": null,
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Beethoven, Ludwig Van (1770 - 1827)",
+     "name": "Beethoven, Ludwig Van (1770 - 1827)",
+     "locale": null,
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Beethoven, Ludwig Van",
+     "name": "Beethoven, Ludwig Van",
+     "locale": null,
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "L v Beethoven",
+     "name": "L v Beethoven",
+     "locale": null,
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "bheetoven",
+     "type-id": "1937e404-b981-3cb7-8151-4c86ebfc8d8e",
+     "name": "bheetoven",
+     "locale": null,
+     "type": "Search hint",
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Beethoven, Ludwig",
+     "name": "Beethoven, Ludwig",
+     "locale": null,
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Beethoven",
+     "name": "베토벤",
+     "locale": "ko",
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Beethoven, L. Von",
+     "name": "L. Von Beethoven",
+     "locale": null,
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "LvB",
+     "type-id": "1937e404-b981-3cb7-8151-4c86ebfc8d8e",
+     "name": "LvB",
+     "locale": null,
+     "type": "Search hint",
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Beethoven, Ludwig Von",
+     "name": "Beethoven, Ludwig Von",
+     "locale": null,
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Beethoven, Ludvig van",
+     "name": "Ludvig van Beethoven",
+     "locale": null,
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Beethoven _ Ludwig Van",
+     "name": "Beethoven _ Ludwig Van",
+     "locale": null,
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Beethoven, Ludwig van, 1770-1827",
+     "name": "Beethoven, Ludwig van, 1770-1827",
+     "locale": null,
+     "type": null,
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    },
+    {
+     "sort-name": "Beethoven, Ludwig van",
+     "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+     "name": "Ludwig van Beethoven",
+     "locale": "en",
+     "type": "Artist name",
+     "primary": true,
+     "begin-date": null,
+     "end-date": null
+    }
+   ]
+  },
+  {
+   "id": "a44b4408-057d-49d5-a503-f092918f978e",
+   "name": "Beethoven",
+   "sort-name": "Beethoven",
+   "type": "Group",
+   "score": 75,
+   "disambiguation": "Late 80's short living post-punk band"
+  },
+  {
+   "id": "b160e4df-52f8-4487-8375-e8fc7de4970b",
+   "name": "Beethoven",
+   "sort-name": "Beethoven",
+   "type": "Person",
+   "score": 75,
+   "disambiguation": "Marc Trauner"
+  },
+  {
+   "id": "7c83f92b-da71-405f-9db3-c27f4f137ba8",
+   "name": "Beethoven",
+   "sort-name": "Beethoven",
+   "type": "Person",
+   "score": 74,
+   "disambiguation": "Peter Vas"
+  }
+ ]
+}

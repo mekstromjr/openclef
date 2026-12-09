@@ -6,6 +6,7 @@ an upload returns as soon as the file is safely stored.
 """
 from __future__ import annotations
 
+import json
 import uuid
 from enum import Enum
 from pathlib import Path
@@ -27,7 +28,9 @@ from openclef.models.library import Arrangement, ArrangementTag, Part, Tag
 from openclef.models.setlist import Setlist, SetlistItem
 from openclef.models.user import User, UserSettings
 from openclef.routers._deps import get_storage
+from openclef.routers.lookup import Lookup, work_proposal
 from openclef.schemas import (
+    MusicBrainzApply,
     ArrangementDetail,
     ArrangementList,
     ArrangementRead,
@@ -46,6 +49,7 @@ from openclef.services.pdf_meta import InvalidPdfError
 from openclef.services.recovery import schedule_purge
 from openclef.services.setlist_entries import mark_entries_deleted
 from openclef.services.notifications import NotificationKind, notify
+from openclef.services import work_match
 from openclef.services.tags import set_tags, tag_suggestions
 from openclef.services.uploads import (
     CheckedUpload,
@@ -258,6 +262,23 @@ async def list_tags(
     return [FacetCount(value=value, count=count) for value, count in rows]
 
 
+_NOT_TYPED = {"musicbrainz_work_id", "external_links_jsonb"}
+
+
+def _origin_hints(raw: str | None) -> list[str]:
+    """Field names from the upload's `origins` hint; anything malformed is
+    ignored (it only labels where a value came from)."""
+    if not raw:
+        return []
+    try:
+        names = json.loads(raw)
+    except ValueError:
+        return []
+    if not isinstance(names, list):
+        return []
+    return [n for n in names if isinstance(n, str) and n in work_match.FILLABLE]
+
+
 @router.post("/upload", response_model=UploadResponse, status_code=201)
 async def upload_arrangement(
     user: CurrentUser,
@@ -269,13 +290,17 @@ async def upload_arrangement(
     label: Annotated[str | None, Form()] = None,
     instrument: Annotated[str | None, Form()] = None,
     enrich: Annotated[bool | None, Form()] = None,
+    origins: Annotated[str | None, Form()] = None,
 ) -> UploadResponse:
     """Create an Arrangement with its first Part from one PDF.
 
     `metadata` is a JSON object of Arrangement fields; anything the user
     sets wins over what the PDF declares. Omitted `enrich` falls back to
     the user's enrichment default (off unless they turned it on).
+    `origins` is a JSON list of metadata fields whose values came from a
+    MusicBrainz lookup.
     """
+    origins_hint = origins
     try:
         meta = ArrangementUploadMetadata.model_validate_json(metadata or "{}")
     except ValidationError as exc:
@@ -285,7 +310,13 @@ async def upload_arrangement(
     fields = meta.model_dump(exclude_unset=True)
     # Tags are rows of their own, not an Arrangement column.
     tags = fields.pop("tags", [])
-    origins = {name: "user" for name in fields}
+    # The work id and its links aren't values anyone fills in by hand.
+    origins = {name: "user" for name in fields if name not in _NOT_TYPED}
+    # The dialog says which values it took from a MusicBrainz lookup
+    # (openclef#42), so a later lookup may still replace them.
+    for name in _origin_hints(origins_hint):
+        if name in fields:
+            origins[name] = "musicbrainz"
     if not fields.get("title"):
         if checked.pdf.title:
             fields["title"], origins["title"] = checked.pdf.title, "pdf"
@@ -502,11 +533,15 @@ async def update_arrangement(
     tags = changes.pop("tags", None)
     if tags is not None:
         await set_tags(db, arrangement.id, tags, user.id)
+    # Only a value that actually changed becomes "user": the edit form
+    # sends every field, and an untouched one must stay fillable by a
+    # lookup (openclef#42).
+    changed = [name for name, value in changes.items() if getattr(arrangement, name) != value]
     for name, value in changes.items():
         setattr(arrangement, name, value)
-    if changes:
+    if changed:
         origins = dict(arrangement.field_origins_jsonb or {})
-        origins.update({name: "user" for name in changes})
+        origins.update({name: "user" for name in changed})
         arrangement.field_origins_jsonb = origins
     await db.commit()
     await db.refresh(arrangement)
@@ -531,6 +566,45 @@ async def _notify_setlist_owners(
             db, [owner_id], NotificationKind.SETLIST_PIECE_DELETED,
             actor=user, arrangement=(arrangement.id, arrangement.title), setlist=(setlist_id, name),
         )
+
+
+def _empty(value: object) -> bool:
+    return value is None or value == "" or value == []
+
+
+@router.post("/{arrangement_id}/musicbrainz", response_model=ArrangementDetail)
+async def apply_musicbrainz(
+    arrangement_id: uuid.UUID,
+    payload: MusicBrainzApply,
+    user: CurrentUser,
+    db: DbSession,
+    musicbrainz: Lookup,
+) -> ArrangementDetail:
+    """Fill a piece from a MusicBrainz work (openclef#42). Any member may,
+    as with editing. Only the named fields change, and only where the
+    piece has nothing or a value nobody typed: a field marked "user" with
+    a value is never overwritten. The work's id and links are always kept."""
+    arrangement = await _load_arrangement(db, arrangement_id, user)
+    found = await work_proposal(musicbrainz, payload.work_id)
+    origins = dict(arrangement.field_origins_jsonb or {})
+    for name in payload.fields:
+        # The proposal only ever holds fields a lookup may fill.
+        if name not in found.fields:
+            continue
+        current = getattr(arrangement, name)
+        if origins.get(name) == "user" and not _empty(current):
+            continue
+        value = found.fields[name]
+        if name == "key_signature":
+            value = KeySignature(value)
+        setattr(arrangement, name, value)
+        origins[name] = "musicbrainz"
+    arrangement.field_origins_jsonb = origins
+    arrangement.musicbrainz_work_id = uuid.UUID(found.work_id)
+    arrangement.external_links_jsonb = work_match.merge_links(arrangement.external_links_jsonb, found.links)
+    await db.commit()
+    await db.refresh(arrangement)
+    return await _detail(db, arrangement, user)
 
 
 @router.delete("/{arrangement_id}", status_code=204)
