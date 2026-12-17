@@ -147,7 +147,7 @@ async def test_successful_login_clears_rate_limit(app_kit, monkeypatch):
 async def test_setup_status_when_empty(app_kit):
     r = await app_kit.client.get("/api/v1/setup/status")
     assert r.status_code == 200
-    assert r.json() == {"users_exist": False}
+    assert r.json() == {"users_exist": False, "can_restore": True}
 
 
 async def test_setup_creates_first_admin(app_kit):
@@ -178,7 +178,7 @@ async def test_setup_status_after_admin_exists(app_kit):
     async with app_kit.sessionmaker() as s:
         await _seed_user(s, username="someone")
     r = await app_kit.client.get("/api/v1/setup/status")
-    assert r.json() == {"users_exist": True}
+    assert r.json() == {"users_exist": True, "can_restore": False}
 
 
 async def test_setup_password_min_length_enforced(app_kit):

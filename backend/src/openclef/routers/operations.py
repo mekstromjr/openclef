@@ -19,7 +19,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy import func, select, text
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from sqlalchemy.orm import aliased
 from starlette.concurrency import run_in_threadpool
 
@@ -348,6 +348,13 @@ async def run_restore(
                 status_code=_REFUSED_STATUS.get(refused.code, 422),
                 detail={"code": refused.code, "message": refused.detail},
             ) from None
+    if not dry_run:
+        # The tables were recreated: pooled connections hold statements
+        # prepared against the old ones. Start afresh.
+        engine = db.bind
+        await db.close()
+        if isinstance(engine, AsyncEngine):
+            await engine.dispose()
     return RestoreCheck(**checked.__dict__, restored=not dry_run)
 
 

@@ -116,6 +116,15 @@ test:backend:
     OPENCLEF_TEST_S3_ACCESS_KEY: openclef-ci
     OPENCLEF_TEST_S3_SECRET_KEY: openclef-ci-only
   script:
+    # pg_dump, pg_restore and psql 16, as in the image (Dockerfile), so the
+    # backup and restore tests run against the real tools (openclef#45).
+    - apt-get update -qq
+    - apt-get install -y -qq --no-install-recommends curl ca-certificates gnupg > /dev/null
+    - curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | gpg --dearmor -o /usr/share/keyrings/postgresql.gpg
+    - echo "deb [signed-by=/usr/share/keyrings/postgresql.gpg] https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo $VERSION_CODENAME)-pgdg main" > /etc/apt/sources.list.d/pgdg.list
+    - apt-get update -qq
+    - apt-get install -y -qq --no-install-recommends postgresql-client-16 > /dev/null
+    - pg_restore --version
     - cd backend
     - uv python install 3.12
     - uv venv -p 3.12
