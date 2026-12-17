@@ -109,6 +109,11 @@ export function describe(n: Notification): Described {
         text: `${who} deleted ${quoted(n.arrangement)}, which was on your setlist ${quoted(n.setlist)}`,
         href: linked('/setlists/', n.setlist)
       };
+    case 'setlist_piece_restored':
+      return {
+        text: `${who} restored ${quoted(n.arrangement)}, which is back on your setlist ${quoted(n.setlist)}`,
+        href: linked('/setlists/', n.setlist)
+      };
     case 'items_transferred':
       return { text: `${who}'s account was deleted: ${itemsList(n.data)} passed to you`, href: '/?scope=mine' };
     case 'share_requested':

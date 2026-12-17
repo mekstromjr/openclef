@@ -84,6 +84,11 @@
           class="block px-3 py-2 max-sm:py-3 text-sm text-clef-ivory hover:bg-clef-graphite-500"
         >Documentation</a>
         <a
+          href="/recently-deleted"
+          onclick={close}
+          class="block px-3 py-2 max-sm:py-3 text-sm text-clef-ivory hover:bg-clef-graphite-500"
+        >Recently deleted</a>
+        <a
           href="/settings"
           onclick={close}
           class="block px-3 py-2 max-sm:py-3 text-sm text-clef-ivory hover:bg-clef-graphite-500"

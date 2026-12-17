@@ -39,19 +39,6 @@ export type Operations = {
   restore_available: boolean;
 };
 
-export type DeletedPiece = {
-  id: string;
-  title: string;
-  composer: string[];
-  parts: number;
-  setlist_entries: number;
-  deleted_at: string;
-  deleted_by_username: string | null;
-  purge_after: string;
-};
-
-export type DeletedPieceList = { items: DeletedPiece[]; retention_days: number };
-
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** "1.2 GB", "48 MB", "650 KB". */

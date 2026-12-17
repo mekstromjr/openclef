@@ -22,6 +22,7 @@
   import { savedList, stillLooking, suggestionLine, type CandidateList, type Field, type WorkProposal } from '$lib/lookup/lookup';
   import PdfViewer from '$lib/components/viewer/PdfViewer.svelte';
   import { authState } from '$lib/stores/auth.svelte';
+  import { offerUndo } from '$lib/recovery/undo.svelte';
 
   const LOOKUP_POLL_MS = 15_000;
   const id = $derived(page.params.id as string);
@@ -212,7 +213,9 @@
     if (!arrangement) return;
     if (!confirm(deleteQuestion())) return;
     try {
-      await api.delete(`/api/v1/arrangements/${arrangement.id}`);
+      const { id, title } = arrangement;
+      await api.delete(`/api/v1/arrangements/${id}`);
+      offerUndo('piece', id, title, () => goto(`/arrangements/${id}`));
       await goto('/');
     } catch {
       saveError = 'Deleting failed.';
@@ -224,17 +227,22 @@
   // setlist holding your piece), without naming them.
   function deleteQuestion(): string {
     if (!arrangement) return '';
-    const question = `Delete "${arrangement.title}" and all its parts for everyone? This can't be undone.`;
+    const question = `Delete "${arrangement.title}" and all its parts for everyone? Anyone can restore it from Recently deleted.`;
     const count = arrangement.setlists.length + arrangement.hidden_setlist_count;
     if (!count) return question;
     return `${question}\n\nIt's on ${count} ${count === 1 ? 'setlist' : 'setlists'}, which will show it as deleted.`;
   }
 
   async function removePart(part: Part) {
-    if (!arrangement || !confirm(`Remove the "${part.label}" part?`)) return;
+    if (!arrangement || !confirm(`Remove the "${part.label}" part? Anyone can restore it from Recently deleted.`)) return;
     try {
-      await api.delete(`/api/v1/arrangements/${arrangement.id}/parts/${part.id}`);
-      await load(arrangement.id);
+      const id = arrangement.id;
+      await api.delete(`/api/v1/arrangements/${id}/parts/${part.id}`);
+      offerUndo('part', part.id, part.label, async () => {
+        // Still on this piece? Show the part again.
+        if (arrangement?.id === id) await load(id);
+      });
+      await load(id);
     } catch {
       saveError = 'Removing the part failed. Try again.';
     }
