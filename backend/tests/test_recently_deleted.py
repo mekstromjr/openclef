@@ -273,6 +273,8 @@ async def test_a_deleted_setlist_comes_back_for_its_owner_with_entries_and_share
     await share_setlist(app_kit, setlist["id"], user_id=friend.id)
     before = (await app_kit.client.get(f"{BASE}/{setlist['id']}")).json()
     assert (await app_kit.client.delete(f"{BASE}/{setlist['id']}")).status_code == 204
+    async with app_kit.sessionmaker() as s:
+        deleted_version = (await s.get(Setlist, uuid.UUID(setlist["id"]))).updated_at
 
     detail = (await app_kit.client.get(f"/api/v1/arrangements/{piece}")).json()
     assert detail["setlists"] == []
@@ -291,7 +293,8 @@ async def test_a_deleted_setlist_comes_back_for_its_owner_with_entries_and_share
     assert [(e["id"], e["title"]) for e in after["items"]] == [(e["id"], e["title"]) for e in before["items"]]
     assert after["shared"] is True
     # A tab holding the old copy must reload before saving.
-    assert after["updated_at"] != before["updated_at"]
+    assert after["updated_at"] not in (before["updated_at"], deleted_version.isoformat())
+    assert after["updated_at"] > deleted_version.isoformat()
     await _logout_login(app_kit, "friend")
     assert (await app_kit.client.get(f"{BASE}/{setlist['id']}")).status_code == 200
     # Restoring twice: nothing deleted to restore.
@@ -389,3 +392,29 @@ async def test_the_part_count_in_operations_leaves_out_deleted_parts(app_kit):
     assert totals["parts"] == 1
     async with app_kit.sessionmaker() as s:
         assert (await s.get(Part, uuid.UUID(cello))).deleted_at is not None
+
+
+async def test_the_library_cover_skips_a_deleted_first_part(app_kit):
+    await _user(app_kit, "member")
+    await _login(app_kit, "member")
+    piece, (full, cello) = await _piece(app_kit, "Trio", extra_part="Cello")
+    await app_kit.client.delete(f"/api/v1/arrangements/{piece}/parts/{full}")
+    library = (await app_kit.client.get("/api/v1/arrangements")).json()["items"][0]
+    assert library["cover_part_id"] == cello
+
+
+async def test_a_deleted_setlist_is_not_counted_on_the_piece_page(app_kit):
+    """The admin's delete question counts setlists they can't see; a
+    deleted one would make it say the piece is on more setlists than it is."""
+    await _user(app_kit, "boss", role=UserRole.ADMIN)
+    await _user(app_kit, "singer")
+    await _login(app_kit, "boss")
+    piece, _ = await _piece(app_kit, "Hymn")
+    await _logout_login(app_kit, "singer")
+    for name in ("Kept", "Gone"):
+        setlist = await _setlist(app_kit, name)
+        await app_kit.client.post(f"{BASE}/{setlist['id']}/items", json={"arrangement_id": piece})
+    await app_kit.client.delete(f"{BASE}/{setlist['id']}")
+    await _logout_login(app_kit, "boss")
+    detail = (await app_kit.client.get(f"/api/v1/arrangements/{piece}")).json()
+    assert detail["hidden_setlist_count"] == 1
