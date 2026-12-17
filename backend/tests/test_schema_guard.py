@@ -130,3 +130,25 @@ async def test_the_app_refuses_to_start_on_a_newer_database(monkeypatch):
     with pytest.raises(SchemaAhead):
         async with main.lifespan(main.app):
             pass
+
+
+def test_the_entrypoint_check_explains_and_fails(monkeypatch, capsys):
+    from openclef.services import schema_guard
+
+    async def ahead(_engine, *, process):
+        assert process == "entrypoint"
+        raise SchemaAhead("The database is on migration 0099_future")
+
+    monkeypatch.setattr(schema_guard, "check_schema", ahead)
+    assert schema_guard.main() == 1
+    assert "0099_future" in capsys.readouterr().err
+
+
+def test_the_entrypoint_check_passes_quietly(monkeypatch):
+    from openclef.services import schema_guard
+
+    async def fine(_engine, *, process):
+        return None
+
+    monkeypatch.setattr(schema_guard, "check_schema", fine)
+    assert schema_guard.main() == 0

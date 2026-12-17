@@ -66,3 +66,34 @@ async def check_schema(engine: AsyncEngine, *, process: str) -> None:
         return
     judge(revision, known_revisions())
     log.info("openclef.schema_check.ok", process=process, revision=revision)
+
+
+def main() -> int:
+    """`python -m openclef.services.schema_guard`: the entrypoint's check
+    before it migrates, so a newer database is explained, not just a
+    "Can't locate revision" from Alembic."""
+    import asyncio
+    import sys
+
+    from sqlalchemy.ext.asyncio import create_async_engine
+    from sqlalchemy.pool import NullPool
+
+    from openclef.config import get_settings
+
+    async def run() -> None:
+        engine = create_async_engine(get_settings().database_url, poolclass=NullPool)
+        try:
+            await check_schema(engine, process="entrypoint")
+        finally:
+            await engine.dispose()
+
+    try:
+        asyncio.run(run())
+    except SchemaAhead as exc:
+        print(f"[entrypoint] {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
