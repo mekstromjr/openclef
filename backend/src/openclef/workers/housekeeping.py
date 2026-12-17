@@ -25,6 +25,7 @@ from sqlalchemy.pool import NullPool
 
 from openclef.config import get_settings
 from openclef.services.backup import backup_step
+from openclef.services.schema_guard import SchemaAhead, check_schema
 from openclef.services.recovery import purge_deleted
 from openclef.storage import build_storage
 
@@ -104,3 +105,29 @@ if __name__ == "__main__":
 
     requested = "--backup-now" in sys.argv[1:]
     print("ran" if asyncio.run(run_once(requested_backup=requested)) else "another pass is running")
+
+
+class SchemaRefused(dramatiq.middleware.MiddlewareError):
+    """Raised from before_worker_boot, the one hook whose errors Dramatiq
+    lets through: the worker process stops instead of starting."""
+
+
+async def _check_schema() -> None:
+    engine = create_async_engine(get_settings().database_url, poolclass=NullPool)
+    try:
+        await check_schema(engine, process="worker")
+    finally:
+        await engine.dispose()
+
+
+class SchemaGuard(dramatiq.Middleware):
+    """Refuse to start the worker on a database a newer release wrote
+    (openclef#45). An unreachable database is left to the jobs to report."""
+
+    def before_worker_boot(self, broker: dramatiq.Broker, worker: dramatiq.Worker) -> None:
+        try:
+            asyncio.run(_check_schema())
+        except SchemaAhead as exc:
+            log.critical("openclef.schema_check.refused", process="worker", error=str(exc))
+            raise SchemaRefused(str(exc)) from exc
+

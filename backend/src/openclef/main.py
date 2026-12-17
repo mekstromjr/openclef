@@ -26,6 +26,7 @@ from openclef.routers import operations as operations_router
 from openclef.routers import share_requests as share_requests_router
 from openclef.routers import sharing as sharing_router
 from openclef.routers import users as users_router
+from openclef.services.schema_guard import check_schema
 from openclef.storage import build_storage
 
 log = structlog.get_logger()
@@ -37,6 +38,8 @@ STATIC_DIR = Path(os.environ.get("OPENCLEF_STATIC_DIR", "/app/static"))
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     log.info("openclef.startup", version=settings.version, env=settings.env)
+    # Never serve a database a newer release wrote (openclef#45).
+    await check_schema(engine, process="app")
     # Redis pool used by auth (revocation set) and rate-limit. One
     # client per app process is fine; redis-py multiplexes commands
     # over a connection pool internally.

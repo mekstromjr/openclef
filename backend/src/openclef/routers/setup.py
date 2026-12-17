@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
 from pydantic import BaseModel, Field
 from redis.asyncio import Redis
 from sqlalchemy import func, select, text
@@ -27,7 +27,11 @@ from openclef.config import get_settings
 from openclef.db import get_session
 from openclef.models.enums import UserRole
 from openclef.models.user import User
+from openclef.routers._deps import get_storage
+from openclef.routers.operations import RestoreCheck, run_restore
 from openclef.schemas import UserRead
+from openclef.services.restore import rows_in_the_way
+from openclef.storage import Storage
 
 
 router = APIRouter(prefix="/api/v1", tags=["setup"])
@@ -52,7 +56,9 @@ async def setup_status(db: Annotated[AsyncSession, Depends(get_session)]):
     setup wizard or the login page. Returns `{users_exist: bool}` —
     intentionally minimal."""
     count = (await db.execute(select(func.count()).select_from(User))).scalar_one()
-    return {"users_exist": count > 0}
+    # A brand-new install may be filled from a backup instead (openclef#45).
+    can_restore = count == 0 and not await rows_in_the_way(db, None)
+    return {"users_exist": count > 0, "can_restore": can_restore}
 
 
 @router.post("/setup", response_model=UserRead, status_code=201)
@@ -92,3 +98,20 @@ async def setup(
     )
     await db.commit()
     return admin
+
+
+@router.post("/setup/restore", response_model=RestoreCheck)
+async def setup_restore(
+    db: Annotated[AsyncSession, Depends(get_session)],
+    storage: Annotated[Storage, Depends(get_storage)],
+    file: Annotated[UploadFile, File()],
+    dry_run: Annotated[bool, Query()] = False,
+):
+    """Fill a brand-new install from a backup instead of creating the first
+    admin (openclef#45). Like /setup, it needs no sign-in, and only works
+    while nothing at all exists: the restore's own guard checks again,
+    under locks, in the transaction that loads the backup. Afterwards the
+    backup's accounts sign in as before (with the same pepper)."""
+    if (await db.execute(select(func.count()).select_from(User))).scalar_one() > 0:
+        raise HTTPException(status_code=409, detail={"code": "setup_already_complete", "message": ""})
+    return await run_restore(file, db, storage, allowed_user=None, dry_run=dry_run)

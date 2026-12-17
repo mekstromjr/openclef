@@ -15,7 +15,8 @@ from typing import Annotated
 
 import structlog
 from alembic.script import ScriptDirectory
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -31,7 +32,10 @@ from openclef.models.operations import BackupRun
 from openclef.models.setlist import SetlistItem
 from openclef.models.user import User
 from openclef.services.backup import change_counter
+from openclef.routers._deps import get_storage
 from openclef.services.recovery import RestoreError, restore_piece, retention
+from openclef.services.restore import RestoreRefused, restore_upload, rows_in_the_way
+from openclef.storage import KeyNotFoundError, Storage
 
 log = structlog.get_logger()
 
@@ -161,6 +165,9 @@ class Operations(BaseModel):
     schema_status: SchemaStatus
     totals: LibraryTotals
     backups: BackupStatus
+    # Restoring a backup is offered only while this admin is the install's
+    # only account and nothing else exists (openclef#45).
+    restore_available: bool = False
 
 
 @cache
@@ -175,7 +182,7 @@ def _run(run: BackupRun) -> BackupRunRead:
 
 
 @router.get("/operations", response_model=Operations)
-async def operations(_: AdminUser, db: DbSession) -> Operations:
+async def operations(user: AdminUser, db: DbSession) -> Operations:
     settings = get_settings()
     current = (await db.execute(text("SELECT version_num FROM alembic_version"))).scalar_one_or_none()
     expected = await run_in_threadpool(expected_revision)
@@ -223,6 +230,7 @@ async def operations(_: AdminUser, db: DbSession) -> Operations:
             last_ok=_run(last_ok) if last_ok else None,
             recent=[_run(run) for run in runs],
         ),
+        restore_available=await restore_available(db, user.id),
     )
 
 
@@ -263,3 +271,100 @@ async def fix_missing(_: AdminUser, db: DbSession) -> Queued:
         log.warning("openclef.fix_missing.enqueue_failed", error=str(exc))
         raise HTTPException(status_code=503, detail="worker_unreachable") from None
     return Queued(thumbnails=len(no_thumb), viewing_copies=len(no_copy))
+
+
+# --- Downloading and restoring backups (openclef#45 part 2) --------------
+
+StorageDep = Annotated[Storage, Depends(get_storage)]
+
+
+@router.get("/operations/backups/{run_id}/download")
+async def download_backup(run_id: uuid.UUID, _: AdminUser, db: DbSession, storage: StorageDep) -> StreamingResponse:
+    """One backup archive, found by its run: never by a key the browser
+    names. It holds the catalogue and the file list, not the music."""
+    run = await db.get(BackupRun, run_id)
+    if run is None or run.status != "ok" or not run.storage_key:
+        raise HTTPException(status_code=404, detail="backup_not_found")
+    try:
+        body = await storage.get(run.storage_key)
+    except KeyNotFoundError:
+        raise HTTPException(status_code=404, detail="backup_not_found") from None
+    name = run.storage_key.rsplit("/", 1)[-1]
+    headers = {"Content-Disposition": f'attachment; filename="{name}"'}
+    if run.size_bytes:
+        headers["Content-Length"] = str(run.size_bytes)
+    return StreamingResponse(body, media_type="application/x-tar", headers=headers)
+
+
+class RestoreCheck(BaseModel):
+    created_at: str
+    version: str
+    schema_revision: str
+    files_total: int
+    files_found: int
+    # Some of the files the backup refers to that storage doesn't have.
+    missing: list[str]
+    restored: bool
+
+
+# What each refusal is, to whoever asked. Problems with the archive are 422.
+_REFUSED_STATUS = {"not_empty": 409, "busy": 503, "tools_missing": 503, "timed_out": 503, "restore_failed": 500}
+
+
+async def _saved_upload(file: UploadFile, folder: Path) -> Path:
+    """The uploaded archive on disk, refusing more than an upload may be."""
+    limit = get_settings().max_upload_mb * 1024 * 1024
+    target = folder / "upload.tar"
+    size = 0
+    with open(target, "wb") as out:
+        while chunk := await file.read(1024 * 1024):
+            size += len(chunk)
+            if size > limit:
+                raise HTTPException(status_code=413, detail="upload_too_large")
+            out.write(chunk)
+    return target
+
+
+async def run_restore(
+    file: UploadFile, db: AsyncSession, storage: Storage, *, allowed_user: uuid.UUID | None, dry_run: bool
+) -> RestoreCheck:
+    """Shared by Settings (a lone admin) and the setup wizard (no accounts)."""
+    import tempfile
+
+    with tempfile.TemporaryDirectory(prefix="openclef-upload-") as tmp:
+        path = await _saved_upload(file, Path(tmp))
+        try:
+            checked = await restore_upload(
+                path,
+                db,
+                storage,
+                allowed_user=allowed_user,
+                expected_revision=await run_in_threadpool(expected_revision),
+                dry_run=dry_run,
+            )
+        except RestoreRefused as refused:
+            log.info("openclef.restore.refused", code=refused.code, detail=refused.detail, dry_run=dry_run)
+            raise HTTPException(
+                status_code=_REFUSED_STATUS.get(refused.code, 422),
+                detail={"code": refused.code, "message": refused.detail},
+            ) from None
+    return RestoreCheck(**checked.__dict__, restored=not dry_run)
+
+
+@router.post("/restore", response_model=RestoreCheck)
+async def restore_backup(
+    user: AdminUser,
+    db: DbSession,
+    storage: StorageDep,
+    file: Annotated[UploadFile, File()],
+    dry_run: Annotated[bool, Query()] = False,
+) -> RestoreCheck:
+    """Restore a backup into an install with no music yet, from Settings.
+    Only while the signing-in admin is the only account and nothing else
+    exists; their account is replaced by the backup's. `dry_run` checks
+    the archive and the files without changing anything."""
+    return await run_restore(file, db, storage, allowed_user=user.id, dry_run=dry_run)
+
+
+async def restore_available(db: AsyncSession, user_id: uuid.UUID | None) -> bool:
+    return not await rows_in_the_way(db, user_id)
