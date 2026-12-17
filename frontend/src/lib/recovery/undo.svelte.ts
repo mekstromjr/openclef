@@ -26,23 +26,28 @@ export function dismissUndo(): void {
  * successful undo (go back to it, or reload the page showing it). */
 export function offerUndo(kind: Kind, id: string, name: string, restored: () => void | Promise<void>): void {
   clearTimeout(timer);
-  const offer: Offer = {
+  undoNotice.offer = {
     text: deletedMessage(kind, name),
     error: null,
     busy: false,
-    undo: async () => {
-      clearTimeout(timer);
-      offer.busy = true;
-      try {
-        await api.post(restoreUrl(kind, id));
-        dismissUndo();
-        await restored();
-      } catch (e) {
-        offer.busy = false;
-        offer.error = restoreError(e instanceof ApiError && typeof e.detail === 'string' ? e.detail : undefined, name);
-      }
-    }
+    undo: () => undo(kind, id, name, restored)
   };
-  undoNotice.offer = offer;
   timer = setTimeout(dismissUndo, UNDO_MS);
+}
+
+async function undo(kind: Kind, id: string, name: string, restored: () => void | Promise<void>): Promise<void> {
+  // The stored offer, not the object offerUndo built: $state keeps a proxy
+  // of it, and only changes made through the proxy reach the notice.
+  const offer = undoNotice.offer;
+  if (!offer || offer.busy) return;
+  clearTimeout(timer);
+  offer.busy = true;
+  try {
+    await api.post(restoreUrl(kind, id));
+    if (undoNotice.offer === offer) dismissUndo();
+    await restored();
+  } catch (e) {
+    offer.busy = false;
+    offer.error = restoreError(e instanceof ApiError && typeof e.detail === 'string' ? e.detail : undefined, name);
+  }
 }
