@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 from alembic.script import ScriptDirectory
-from sqlalchemy import select, update
+from sqlalchemy import select, text, update
 
 import openclef
 from openclef.models.enums import UserRole
@@ -68,8 +68,13 @@ async def _fake_dump(target: Path) -> None:
     target.write_bytes(b"PGDMP fake dump")
 
 
+LEGACY_REMOVED = "uploads/removed-before-0.41.pdf"
+
+
 async def _library(kit):
-    """An admin with a piece (two parts), a deleted piece, and a removed part."""
+    """An admin with a piece (two parts), a deleted piece, a deleted part,
+    and the file of a part removed before 0.41 (row gone, file waiting in
+    storage_purges)."""
     await _user(kit, "boss", role=UserRole.ADMIN)
     await _login(kit, "boss")
     piece, parts = await _piece(kit, "Kept", extra_part="Cello")
@@ -78,6 +83,16 @@ async def _library(kit):
     assert (await kit.client.delete(f"/api/v1/arrangements/{gone}")).status_code == 204
     r = await kit.client.delete(f"/api/v1/arrangements/{removed}/parts/{removed_parts[1]}")
     assert r.status_code == 204
+    async def legacy():
+        yield b"%PDF-1.4 legacy"
+
+    await kit.storage.put(LEGACY_REMOVED, legacy())
+    async with kit.sessionmaker() as s:
+        await s.execute(
+            text("INSERT INTO storage_purges (key, purge_after) VALUES (:k, now() + interval '20 days')"),
+            {"k": LEGACY_REMOVED},
+        )
+        await s.commit()
     return parts, gone_parts, removed_parts
 
 
@@ -102,11 +117,12 @@ async def test_an_archive_holds_the_dump_and_every_stored_file(app_kit):
     listing = json.loads(contents["manifest.json"])
     assert (listing["format"], listing["app"], listing["schema_revision"]) == (1, "openclef", HEAD)
     uploads = {f["part_id"]: f for f in listing["files"] if f["kind"] == "upload"}
-    # Parts of a piece waiting for its purge are listed: it can be restored.
-    assert set(parts + gone_parts + removed_parts[:1]) == set(uploads)
+    # Parts waiting for their purge (or their piece's) are listed: they can
+    # be restored.
+    assert set(parts + gone_parts + removed_parts) == set(uploads)
     assert all(f["sha256"] and f["size"] > 0 for f in uploads.values())
     removed = [f for f in listing["files"] if f["kind"] == "removed"]
-    assert any(removed_parts[1] in f["key"] for f in removed)
+    assert [f["key"] for f in removed] == [LEGACY_REMOVED]
     assert run.files == len(listing["files"])
     for f in listing["files"]:
         if f["kind"] in ("upload", "removed") and "purge_after" not in f:
@@ -287,6 +303,7 @@ async def test_back_up_now_and_fix_missing_queue_worker_jobs(app_kit):
 
     broker.flush_all()
     r = await app_kit.client.post("/api/v1/admin/operations/fix-missing")
-    # Nothing has run the jobs in this test, so every part is missing both.
-    assert (r.status_code, r.json()["thumbnails"], r.json()["viewing_copies"]) == (202, 4, 4)
-    assert broker.queues["thumbnails"].qsize() == 4
+    # Nothing has run the jobs in this test, so every part is missing both,
+    # deleted ones included: they may come back.
+    assert (r.status_code, r.json()["thumbnails"], r.json()["viewing_copies"]) == (202, 5, 5)
+    assert broker.queues["thumbnails"].qsize() == 5

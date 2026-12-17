@@ -1,15 +1,22 @@
-"""Deleted pieces and removed files stay recoverable for a while (openclef#45).
+"""Deleted pieces, parts and setlists wait in Recently deleted (openclef#45).
 
 - Deleting a piece hides it (`Arrangement.deleted_at`). Its parts, files,
   tags and notes stay until `purge_deleted` runs after the retention, and
-  an admin can restore it until then: `restore_piece` puts back its
+  any member can restore it until then: `restore_piece` puts back its
   setlist entries too.
-- Removing a part deletes its row at once, but its files wait in
-  `storage_purges` until the retention has passed, so a backup's database
-  can still be matched with them.
+- Deleting a part hides it the same way (`Part.deleted_at`), with its
+  notes and page flow. Any member can restore it while its piece is in the
+  library. A part deleted on its own keeps its own clock: restoring its
+  piece doesn't bring it back.
+- Deleting a setlist hides it with its entries and shares
+  (`Setlist.deleted_at`); its owner can restore it.
+- Parts removed before release 0.41 deleted their row at once; their files
+  still wait in `storage_purges`.
 
 The worker's housekeeping loop calls `purge_deleted`. Rows go first and
-files after the commit: a failed file delete only leaves an orphan.
+files after the commit: a failed file delete only leaves an orphan. A
+part's file keys are read when it's purged, not when it's deleted, since
+the worker may finish its viewing copy in between.
 """
 from __future__ import annotations
 
@@ -50,8 +57,14 @@ async def schedule_purge(db: AsyncSession, keys: Iterable[str | None]) -> None:
 @dataclass
 class PurgeResult:
     pieces: int = 0
+    parts: int = 0
+    setlists: int = 0
     files: int = 0
     failed: int = 0
+
+
+def _part_keys(storage_key: str, part_id: uuid.UUID, thumb: str | None, display: str | None) -> list[str]:
+    return [storage_key, thumb or thumbnail_key(part_id), display or display_key(part_id)]
 
 
 async def _piece_keys(db: AsyncSession, arrangement_id: uuid.UUID) -> list[str]:
@@ -63,8 +76,8 @@ async def _piece_keys(db: AsyncSession, arrangement_id: uuid.UUID) -> list[str]:
         )
     ).all()
     keys: list[str] = []
-    for storage_key, part_id, thumb, display in rows:
-        keys += [storage_key, thumb or thumbnail_key(part_id), display or display_key(part_id)]
+    for row in rows:
+        keys += _part_keys(*row)
     return list(dict.fromkeys(keys))
 
 
@@ -114,6 +127,56 @@ async def purge_deleted(db: AsyncSession, storage: Storage, *, now: datetime | N
             result.failed += not await _erase(storage, key)
         log.info("openclef.recovery.piece_purged", arrangement_id=str(arrangement_id), files=len(keys))
 
+    for part_id in (
+        await db.execute(
+            select(Part.id)
+            .where(Part.deleted_at.is_not(None), Part.deleted_at < cutoff)
+            .order_by(Part.deleted_at)
+        )
+    ).scalars().all():
+        row = (
+            await db.execute(
+                select(Part.storage_key, Part.id, Part.thumbnail_storage_key, Part.display_storage_key)
+                .where(Part.id == part_id, Part.deleted_at.is_not(None), Part.deleted_at < cutoff)
+                .with_for_update(skip_locked=True)
+            )
+        ).first()
+        if row is None:  # restored meanwhile, or purged with its piece
+            await db.rollback()
+            continue
+        keys = list(dict.fromkeys(_part_keys(*row)))
+        # Notes and the page flow cascade; entries that chose it lose the
+        # choice (SET NULL) and keep playing the first part.
+        await db.execute(delete(Part).where(Part.id == part_id))
+        await db.commit()
+        result.parts += 1
+        for key in keys:
+            result.failed += not await _erase(storage, key)
+        log.info("openclef.recovery.part_purged", part_id=str(part_id), files=len(keys))
+
+    for setlist_id in (
+        await db.execute(
+            select(Setlist.id)
+            .where(Setlist.deleted_at.is_not(None), Setlist.deleted_at < cutoff)
+            .order_by(Setlist.deleted_at)
+        )
+    ).scalars().all():
+        locked = (
+            await db.execute(
+                select(Setlist.id)
+                .where(Setlist.id == setlist_id, Setlist.deleted_at.is_not(None), Setlist.deleted_at < cutoff)
+                .with_for_update(skip_locked=True)
+            )
+        ).first()
+        if locked is None:
+            await db.rollback()
+            continue
+        # Entries and shares cascade.
+        await db.execute(delete(Setlist).where(Setlist.id == setlist_id))
+        await db.commit()
+        result.setlists += 1
+        log.info("openclef.recovery.setlist_purged", setlist_id=str(setlist_id))
+
     files = (
         await db.execute(
             select(StoragePurge.key).where(StoragePurge.purge_after <= clock).order_by(StoragePurge.purge_after)
@@ -139,13 +202,18 @@ async def _erase(storage: Storage, key: str) -> bool:
 
 
 class RestoreError(Exception):
-    pass
+    """`code` is the API's error detail."""
+
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.code = code
 
 
-async def restore_piece(db: AsyncSession, arrangement_id: uuid.UUID) -> int:
+async def restore_piece(db: AsyncSession, arrangement_id: uuid.UUID) -> list[uuid.UUID]:
     """Undo a delete: the piece is visible again and its setlist entries
     point at it again, with the part they had if it still exists. Returns
-    how many entries came back. The caller commits.
+    the setlist of each entry that came back (one per entry). Parts deleted
+    on their own stay deleted. The caller commits.
 
     Locks the same way a delete does, setlists first (by id), then the
     piece, so it can't interleave with a save that would write an entry
@@ -190,7 +258,7 @@ async def restore_piece(db: AsyncSession, arrangement_id: uuid.UUID) -> int:
         .returning(SetlistItem.setlist_id)
         .execution_options(synchronize_session=False)
     )
-    count = len(restored.all())
+    back = [setlist_id for (setlist_id,) in restored.all()]
     if setlists:
         # A tab holding an older copy of these setlists gets 409 on save.
         await db.execute(
@@ -199,7 +267,58 @@ async def restore_piece(db: AsyncSession, arrangement_id: uuid.UUID) -> int:
             .values(updated_at=func.clock_timestamp())
             .execution_options(synchronize_session=False)
         )
-    return count
+    return back
 
 
-__all__ = ["PurgeResult", "RestoreError", "purge_deleted", "restore_piece", "retention", "schedule_purge"]
+async def restore_part(db: AsyncSession, part_id: uuid.UUID) -> uuid.UUID:
+    """Undo a part delete, with its notes and flow; setlist entries that
+    chose it play it again. Only while its piece is in the library: a part
+    of a deleted piece comes back with the piece, if it wasn't deleted on
+    its own. Returns the piece's id. The caller commits."""
+    part = (
+        await db.execute(
+            select(Part).where(Part.id == part_id, Part.deleted_at.is_not(None)).with_for_update()
+        )
+    ).scalar_one_or_none()
+    if part is None:
+        raise RestoreError("deleted_part_not_found")
+    piece_live = (
+        await db.execute(
+            select(Arrangement.id).where(Arrangement.id == part.arrangement_id, Arrangement.deleted_at.is_(None))
+        )
+    ).first()
+    if piece_live is None:
+        raise RestoreError("piece_deleted")
+    part.deleted_at = None
+    part.deleted_by = None
+    return part.arrangement_id
+
+
+async def restore_setlist(db: AsyncSession, setlist_id: uuid.UUID, owner_id: uuid.UUID) -> None:
+    """Undo a setlist delete, for its owner: entries, shares and all. Bumps
+    updated_at so a tab holding the old copy reloads before saving. The
+    caller commits."""
+    setlist = (
+        await db.execute(
+            select(Setlist)
+            .where(Setlist.id == setlist_id, Setlist.owner_id == owner_id, Setlist.deleted_at.is_not(None))
+            .with_for_update()
+        )
+    ).scalar_one_or_none()
+    if setlist is None:
+        raise RestoreError("deleted_setlist_not_found")
+    setlist.deleted_at = None
+    setlist.deleted_by = None
+    setlist.updated_at = func.clock_timestamp()
+
+
+__all__ = [
+    "PurgeResult",
+    "RestoreError",
+    "purge_deleted",
+    "restore_part",
+    "restore_piece",
+    "restore_setlist",
+    "retention",
+    "schedule_purge",
+]

@@ -204,20 +204,23 @@ async def test_add_part_to_missing_arrangement_is_404(app_kit):
     assert r.status_code == 404
 
 
-async def test_delete_part_by_uploader_removes_row_and_blob(app_kit):
+async def test_a_deleted_part_waits_then_its_row_and_file_go(app_kit):
     await _signed_in(app_kit)
     body = (await _upload(app_kit, make_pdf())).json()
     arrangement_id, part = body["arrangement"]["id"], body["part"]
     r = await app_kit.client.delete(f"/api/v1/arrangements/{arrangement_id}/parts/{part['id']}")
     assert r.status_code == 204
     async with app_kit.sessionmaker() as s:
-        assert await s.get(Part, uuid.UUID(part["id"])) is None
-    # The file waits out the retention, then the worker erases it (openclef#45).
+        assert (await s.get(Part, uuid.UUID(part["id"]))).deleted_at is not None
+    # It waits out the retention in Recently deleted, then the worker
+    # erases the row and the file (openclef#45).
     assert await app_kit.storage.exists(part["storage_key"])
-    assert (await purge_after_retention(app_kit, days=29)).files == 0
+    assert (await purge_after_retention(app_kit, days=29)).parts == 0
     assert await app_kit.storage.exists(part["storage_key"])
-    assert (await purge_after_retention(app_kit)).files >= 1
+    assert (await purge_after_retention(app_kit)).parts == 1
     assert not await app_kit.storage.exists(part["storage_key"])
+    async with app_kit.sessionmaker() as s:
+        assert await s.get(Part, uuid.UUID(part["id"])) is None
 
 
 async def test_any_member_deletes_a_part(app_kit):

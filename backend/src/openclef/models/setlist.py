@@ -21,7 +21,10 @@ from openclef.models._types import utcnow_aware
 
 class Setlist(Base):
     __tablename__ = "setlists"
-    __table_args__ = (Index("ix_setlists_owner_id", "owner_id"),)
+    __table_args__ = (
+        Index("ix_setlists_owner_id", "owner_id"),
+        Index("ix_setlists_deleted_at", "deleted_at", postgresql_where=text("deleted_at IS NOT NULL")),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(), primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(Text(), nullable=False)
@@ -33,6 +36,12 @@ class Setlist(Base):
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=utcnow_aware(), onupdate=utcnow_aware(), nullable=False
+    )
+    # A deleted setlist keeps its entries and shares, hidden, until the
+    # worker purges it; its owner may restore it until then.
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    deleted_by: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
 
     items: Mapped[list["SetlistItem"]] = relationship(

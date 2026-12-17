@@ -136,6 +136,13 @@ class Part(Base):
         DateTime(timezone=True), server_default=utcnow_aware(), nullable=False
     )
 
+    # A deleted part is hidden until the worker purges it, and anyone may
+    # restore it until then (services.recovery).
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    deleted_by: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+
     arrangement: Mapped[Arrangement] = relationship(back_populates="parts")
 
     @property
@@ -149,6 +156,7 @@ class Part(Base):
     __table_args__ = (
         Index("ix_parts_arrangement_id", "arrangement_id"),
         Index("ix_parts_file_hash_sha256", "file_hash_sha256"),
+        Index("ix_parts_deleted_at", "deleted_at", postgresql_where=text("deleted_at IS NOT NULL")),
     )
 
 

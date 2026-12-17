@@ -121,10 +121,9 @@ async def test_a_backup_restores_into_an_empty_install_exactly(app_kit):
     assert check.status_code == 200, check.text
     body = check.json()
     assert body["restored"] is False and body["files_total"] > 0
-    # Every upload is there. (No worker ran here, so the removed part's
-    # thumbnail and viewing copy, listed for their purge, were never made.)
-    assert body["files_found"] == body["files_total"] - len(body["missing"])
-    assert body["missing"] and all(k.startswith(("thumbnails/", "display/")) for k in body["missing"])
+    # Every stored file is there, the deleted part's and the one removed
+    # before 0.41 included.
+    assert (body["files_found"], body["missing"]) == (body["files_total"], [])
     assert (await _snapshot(app_kit))["users"] == []  # a check changes nothing
 
     r = await _post(app_kit, "/api/v1/setup/restore", archive)

@@ -15,10 +15,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from openclef.auth.deps import get_current_user
 from openclef.db import get_session
-from openclef.models.library import Arrangement, Part
+from openclef.models.library import Part
 from openclef.models.user import User
 from openclef.routers._deps import get_storage
-from openclef.services.access import visible_arrangements
+from openclef.services.access import visible_parts
 from openclef.storage import KeyNotFoundError, Storage
 
 router = APIRouter(prefix="/api/v1/parts", tags=["parts"])
@@ -37,9 +37,7 @@ async def _load_part(db: AsyncSession, part_id: uuid.UUID, user: User) -> Part:
     """The part, if `user` can see its piece. Hidden parts 404 like missing ones."""
     part = (
         await db.execute(
-            select(Part)
-            .join(Arrangement, Arrangement.id == Part.arrangement_id)
-            .where(Part.id == part_id, visible_arrangements(user))
+            select(Part).where(Part.id == part_id, visible_parts(user))
         )
     ).scalar_one_or_none()
     if part is None:

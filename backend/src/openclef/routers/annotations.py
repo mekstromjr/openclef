@@ -29,7 +29,7 @@ from openclef.auth.deps import get_current_user
 from openclef.db import get_session
 from openclef.models.annotation import Annotation, AnnotationRevision
 from openclef.models.enums import AnnotationVisibility
-from openclef.models.library import Arrangement, Part
+from openclef.models.library import Part
 from openclef.models.user import User
 from openclef.routers._deps import get_storage
 from openclef.routers.parts import _load_part, content_disposition
@@ -38,7 +38,7 @@ from openclef.schemas import (
     AnnotationLayerRead,
     AnnotationLayerWrite,
 )
-from openclef.services.access import visible_arrangements
+from openclef.services.access import visible_parts
 from openclef.services.pdf_export import ExportError, draw_notes
 from openclef.storage import KeyNotFoundError, Storage
 
@@ -66,9 +66,7 @@ async def _can_open(db: AsyncSession, part_id: uuid.UUID, user: User) -> bool:
     return bool(
         await db.scalar(
             select(
-                exists()
-                .where(Part.id == part_id, Part.arrangement_id == Arrangement.id)
-                .where(visible_arrangements(user))
+                exists().where(Part.id == part_id, visible_parts(user))
             )
         )
     )

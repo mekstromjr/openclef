@@ -8,6 +8,7 @@ from openclef.auth.hashing import hash_password
 from openclef.models.enums import UserRole
 from openclef.models.setlist import SetlistItem
 from openclef.models.user import User
+from tests.factories import purge_after_retention
 from tests.pdf_fixtures import make_pdf
 from tests.sharing import share_setlist
 
@@ -195,6 +196,17 @@ async def test_deleted_part_falls_back_to_cover(app_kit):
 
     assert (await app_kit.client.delete(f"/api/v1/arrangements/{trio}/parts/{cello}")).status_code == 204
     item = (await app_kit.client.get(f"{BASE}/{setlist['id']}")).json()["items"][0]
+    # The choice is kept while the part waits in Recently deleted.
+    assert (item["part_id"], item["part_label"]) == (cello, "Full Score")
+    assert item["effective_part_id"] != cello
+    assert (await app_kit.client.post(f"/api/v1/recently-deleted/parts/{cello}/restore")).status_code == 200
+    item = (await app_kit.client.get(f"{BASE}/{setlist['id']}")).json()["items"][0]
+    assert (item["effective_part_id"], item["part_label"]) == (cello, "Cello")
+
+    # Once purged, the entry forgets it.
+    await app_kit.client.delete(f"/api/v1/arrangements/{trio}/parts/{cello}")
+    await purge_after_retention(app_kit)
+    item = (await app_kit.client.get(f"{BASE}/{setlist['id']}")).json()["items"][0]
     assert item["part_id"] is None and item["part_label"] == "Full Score"
 
 
@@ -228,7 +240,7 @@ async def test_deleting_a_piece_leaves_a_deleted_entry(app_kit):
     # A deleted entry can be moved, can't take a part, and goes when left out.
     r = await app_kit.client.put(url, json={"entries": [{"id": kept["id"]}, {"id": gone["id"]}]})
     assert [entry["removed"] for entry in r.json()["items"]] == [None, "deleted"]
-    r = await app_kit.client.put(url, json={"entries": [{"id": gone["id"], "part_id": None}]})
+    r = await app_kit.client.put(url, json={"entries": [{"id": gone["id"], "part_id": part}]})
     assert (r.status_code, r.json()["detail"]) == (422, "item_hidden")
     r = await app_kit.client.put(url, json={"entries": [{"id": kept["id"]}]})
     assert [entry["title"] for entry in r.json()["items"]] == ["Keep"]
