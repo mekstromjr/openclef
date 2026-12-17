@@ -51,18 +51,53 @@ The settings that change this behaviour: `OPENCLEF_BACKUP_ENABLED`,
 `OPENCLEF_BACKUP_INTERVAL_HOURS`, `OPENCLEF_BACKUP_RETENTION_DAYS` and
 `OPENCLEF_DELETED_RETENTION_DAYS`.
 
+## Downloading a backup
+
+Under **Recent backups**, **Download** saves a backup's `.tar` to your
+computer. It holds the library, setlists, notes and accounts, including
+every account's password hash, so keep it somewhere private. It doesn't
+hold the music files: those stay in OpenClef's storage.
+
 ## Restoring a whole server
 
-1. Get a copy of OpenClef's storage taken **after** the backup you'll use,
-   and the backup's `.tar` from it. Extract the `.tar`.
-2. Create an empty database for OpenClef, and don't start OpenClef yet.
-3. Load the dump:
-   `pg_restore --no-owner --role=<database user> -d <database> openclef.dump`
-4. Put the storage copy in place. Every key in `manifest.json` should exist
-   in it. Files the database doesn't list are harmless leftovers.
-5. Set the same `OPENCLEF_PEPPER` and `OPENCLEF_SECRET_KEY` as before, turn
-   auto-migrate back on, and start OpenClef. An older dump is brought up to
-   the current version as it starts.
+Moving OpenClef to a new server, or starting over after losing the
+database:
 
-**Settings > Operations** then shows the database as up to date. If some
-thumbnails are missing, **Queue them again** makes them.
+1. Put a copy of OpenClef's storage in place first, taken **after** the
+   backup you'll use. Files the backup doesn't list are harmless leftovers.
+2. Start the new OpenClef with the same `OPENCLEF_PEPPER` and
+   `OPENCLEF_SECRET_KEY` as before, and the same version that wrote the
+   backup.
+3. Restore the backup:
+   - On a brand-new install, the setup page offers **Restore from a backup
+     instead** before any account exists.
+   - If an admin account was already made (for example from
+     `OPENCLEF_ADMIN_USER`), sign in and use **Settings > Operations >
+     Restore a backup**. That admin is replaced by the backup's accounts.
+4. Choose the `.tar`. OpenClef checks it first, without changing anything,
+   and says how many of the music files it lists are in storage. Then
+   **Restore this backup**, and sign in with an account from the backup.
+
+**A restore never runs over a library.** It is only offered while the
+install has no music, no setlists and no other accounts, and the restore
+checks again, with the database locked, in the same step that loads the
+backup. If anything is there, or anything goes wrong, nothing is changed.
+
+A backup only restores into the OpenClef version that wrote it. To bring an
+older backup forward, restore it with that version, then upgrade.
+
+### By hand
+
+The backup's `RESTORE.txt` has the same steps with `pg_restore`, for an
+empty database you load before starting OpenClef. Loaded this way, an older
+dump is brought up to date as OpenClef starts.
+
+## Running an older version on a newer database
+
+OpenClef refuses to start, app and worker alike, when its database was
+written by a newer release, for example after rolling back a deploy. An
+older version could misread or damage the library. Run the newer release
+again instead. The log names the database's version.
+
+**Settings > Operations** shows whether the database is up to date. If some
+thumbnails are missing after a restore, **Queue them again** makes them.

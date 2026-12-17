@@ -34,6 +34,9 @@ export type Operations = {
     last_ok: BackupRun | null;
     recent: BackupRun[];
   };
+  /** Restoring is offered only while this admin is the install's only
+   * account and nothing else exists. */
+  restore_available: boolean;
 };
 
 export type DeletedPiece = {

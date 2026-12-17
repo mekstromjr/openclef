@@ -27,13 +27,17 @@ from openclef.services.lookups import TryLater, run_lookup
 from openclef.services.musicbrainz import MusicBrainz
 from openclef.services.uploads import display_key, thumbnail_key
 from openclef.storage import KeyNotFoundError, build_storage
-from openclef.workers.housekeeping import Housekeeping, run_once
+from openclef.workers.housekeeping import Housekeeping, SchemaGuard, run_once
 from openclef.workers.thumbnails import render_first_page_png
 
 log = structlog.get_logger()
 
 # Purges and backups on a timer inside the worker process (openclef#45).
 workers.broker.add_middleware(Housekeeping())
+
+# The worker never runs the entrypoint's migration, yet it purges and
+# writes backups: it must not start on a database a newer release wrote.
+workers.broker.add_middleware(SchemaGuard())
 
 
 async def _single_chunk(payload: bytes) -> AsyncIterator[bytes]:

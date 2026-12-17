@@ -68,6 +68,9 @@ class Settings(BaseSettings):
     # pg_dump from the client package matching the server's major version
     # (the image ships postgresql-client-16).
     pg_dump_path: str = "pg_dump"
+    # Restoring a backup into an empty install (openclef#45).
+    pg_restore_path: str = "pg_restore"
+    psql_path: str = "psql"
     backup_dump_timeout_seconds: int = 1800
 
     # Looking pieces up on MusicBrainz (openclef#42). One deadline covers a

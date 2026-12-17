@@ -109,6 +109,8 @@ export interface UserSettings {
 
 export interface SetupStatus {
   users_exist: boolean;
+  /** A brand-new install may be filled from a backup (openclef#45). */
+  can_restore?: boolean;
 }
 
 // --- Library ---
@@ -306,6 +308,18 @@ function postMultipart<T>(url: string, form: FormData, onProgress?: (fraction: n
     xhr.onerror = () => reject(new ApiError(0, 'network_error'));
     xhr.send(form);
   });
+}
+
+/** Check (dry run) or restore a backup archive into an empty install
+ * (openclef#45): from the setup wizard or Settings. */
+export function uploadRestore<T>(
+  endpoint: '/api/v1/setup/restore' | '/api/v1/admin/restore',
+  file: File,
+  options: { dryRun: boolean; onProgress?: (fraction: number) => void }
+): Promise<T> {
+  const form = new FormData();
+  form.append('file', file);
+  return postMultipart<T>(`${endpoint}${options.dryRun ? '?dry_run=true' : ''}`, form, options.onProgress);
 }
 
 /** Upload one PDF as a new arrangement. */

@@ -26,6 +26,7 @@ from openclef.routers import operations as operations_router
 from openclef.routers import share_requests as share_requests_router
 from openclef.routers import sharing as sharing_router
 from openclef.routers import users as users_router
+from openclef.services.schema_guard import check_schema
 from openclef.storage import build_storage
 
 log = structlog.get_logger()
@@ -37,6 +38,8 @@ STATIC_DIR = Path(os.environ.get("OPENCLEF_STATIC_DIR", "/app/static"))
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     log.info("openclef.startup", version=settings.version, env=settings.env)
+    # Never serve a database a newer release wrote (openclef#45).
+    await check_schema(engine, process="app")
     # Redis pool used by auth (revocation set) and rate-limit. One
     # client per app process is fine; redis-py multiplexes commands
     # over a connection pool internally.
@@ -75,6 +78,12 @@ app = FastAPI(
 )
 
 
+# Paths whose request bodies are uploads, checked before they are read.
+# The restore paths matter most: the setup one needs no sign-in, and the
+# body would be spooled to disk before any check ran (openclef#45).
+LIMITED_UPLOADS = ("/api/v1/arrangements", "/api/v1/setup/restore", "/api/v1/admin/restore")
+
+
 class UploadSizeLimit:
     """Refuse oversized uploads from Content-Length, before FastAPI parses
     (and spools to disk) the multipart body. The upload handlers re-check
@@ -91,7 +100,7 @@ class UploadSizeLimit:
         if (
             scope["type"] == "http"
             and scope["method"] == "POST"
-            and scope["path"].startswith("/api/v1/arrangements")
+            and scope["path"].startswith(LIMITED_UPLOADS)
         ):
             length = dict(scope["headers"]).get(b"content-length", b"")
             if length.isdigit() and int(length) > self.max_bytes:
