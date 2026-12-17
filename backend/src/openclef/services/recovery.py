@@ -21,13 +21,11 @@ the worker may finish its viewing copy in between.
 from __future__ import annotations
 
 import uuid
-from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 import structlog
 from sqlalchemy import delete, func, select, update
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from openclef.config import get_settings
@@ -42,16 +40,6 @@ log = structlog.get_logger()
 
 def retention() -> timedelta:
     return timedelta(days=get_settings().deleted_retention_days)
-
-
-async def schedule_purge(db: AsyncSession, keys: Iterable[str | None]) -> None:
-    """Erase these files once the retention has passed. Part of the
-    caller's transaction, so they're scheduled only if its delete commits."""
-    when = func.now() + retention()
-    rows = [{"key": key, "purge_after": when} for key in dict.fromkeys(k for k in keys if k)]
-    if not rows:
-        return
-    await db.execute(insert(StoragePurge).values(rows).on_conflict_do_nothing(index_elements=["key"]))
 
 
 @dataclass
@@ -320,5 +308,4 @@ __all__ = [
     "restore_piece",
     "restore_setlist",
     "retention",
-    "schedule_purge",
 ]
