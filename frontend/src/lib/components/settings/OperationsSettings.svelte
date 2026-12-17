@@ -3,6 +3,7 @@
   // library totals, missing thumbnails, and recently deleted pieces.
   import { onDestroy, onMount } from 'svelte';
   import { ApiError, api } from '$lib/api';
+  import RestoreBackup from './RestoreBackup.svelte';
   import {
     daysLeft,
     failedSinceLastGood,
@@ -128,7 +129,8 @@
       </button>
       <p class="text-xs text-clef-stone-300/70">
         Each backup holds the database and a list of the stored files, kept {ops.backups.retention_days} days
-        under <code>backups/</code> in OpenClef's storage. Back up that storage too.
+        under <code>backups/</code> in OpenClef's storage. Back up that storage too: a download holds the
+        library, setlists, notes and accounts, not the music files.
         <a href="/docs/guides/backups" class="underline hover:text-clef-ivory">How to restore</a>
       </p>
       {#if ops.backups.recent.length}
@@ -142,12 +144,31 @@
                   {run.status === 'ok' ? formatSize(run.size_bytes ?? 0) : run.status}
                 </span>
                 {#if run.reason === 'requested'}<span class="text-clef-stone-300/70">asked for</span>{/if}
+                {#if run.status === 'ok' && run.storage_key}
+                  <a
+                    href="/api/v1/admin/operations/backups/{run.id}/download"
+                    download
+                    class="underline text-clef-stone-300 hover:text-clef-ivory"
+                    data-testid="backup-download">Download</a
+                  >
+                {/if}
               </li>
             {/each}
           </ul>
         </details>
       {/if}
     </div>
+
+    {#if ops.restore_available}
+      <div class="space-y-2" data-testid="restore-section">
+        <h3 class="text-xs uppercase tracking-wide text-clef-stone-300/70">Restore a backup</h3>
+        <p class="text-xs text-clef-stone-300/70">
+          This install has no music and no other accounts yet, so it can be filled from a backup. Your account here
+          is replaced by the backup's accounts. Once anything is added, this goes away.
+        </p>
+        <RestoreBackup endpoint="/api/v1/admin/restore" onRestored={() => {}} />
+      </div>
+    {/if}
 
     <div class="space-y-1" data-testid="library-totals">
       <h3 class="text-xs uppercase tracking-wide text-clef-stone-300/70">Library</h3>

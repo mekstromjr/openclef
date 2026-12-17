@@ -1,6 +1,8 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
-  import { ApiError } from '$lib/api';
+  import { ApiError, api, type SetupStatus } from '$lib/api';
+  import RestoreBackup from '$lib/components/settings/RestoreBackup.svelte';
   import { setup } from '$lib/stores/auth.svelte';
   import OpenClefWordmark from '$lib/components/OpenClefWordmark.svelte';
 
@@ -10,6 +12,17 @@
   let email = $state('');
   let error = $state<string | null>(null);
   let submitting = $state(false);
+  // A brand-new install may be filled from a backup instead (openclef#45).
+  let canRestore = $state(false);
+  let restoring = $state(false);
+
+  onMount(async () => {
+    try {
+      canRestore = Boolean((await api.get<SetupStatus>('/api/v1/setup/status')).can_restore);
+    } catch {
+      canRestore = false;
+    }
+  });
 
   function validate(): string | null {
     if (username.length < 1) return 'Username is required.';
@@ -116,5 +129,26 @@
     >
       {submitting ? 'Creating…' : 'Create administrator'}
     </button>
+
+    {#if canRestore}
+      <div class="border-t border-clef-graphite-500 pt-4 space-y-3">
+        {#if restoring}
+          <p class="text-sm text-clef-stone-300">
+            Moving OpenClef? Fill this install from a backup instead of creating an account. Its accounts sign in as
+            before.
+          </p>
+          <RestoreBackup endpoint="/api/v1/setup/restore" onRestored={() => (canRestore = true)} />
+        {:else}
+          <button
+            type="button"
+            onclick={() => (restoring = true)}
+            class="text-sm underline text-clef-stone-300 hover:text-clef-ivory"
+            data-testid="setup-restore"
+          >
+            Restore from a backup instead
+          </button>
+        {/if}
+      </div>
+    {/if}
   </form>
 </div>
