@@ -7,7 +7,6 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool
 
 from openclef.routers.operations import expected_revision
-from openclef.services import schema_guard
 from openclef.services.schema_guard import SchemaAhead, check_schema, database_revision, judge, known_revisions
 from openclef.workers import housekeeping
 from openclef.workers.housekeeping import SchemaGuard, SchemaRefused
@@ -52,16 +51,24 @@ async def test_a_database_on_a_newer_migration_is_refused(database_url, apply_mi
         await engine.dispose()
 
 
-async def test_a_fresh_database_with_no_migrations_starts(database_url, apply_migrations, monkeypatch):
-    async def no_table(_engine):
-        return None
+async def test_a_fresh_database_with_no_migrations_starts(database_url, apply_migrations):
+    """A database nobody has migrated yet has no revision table at all."""
+    from sqlalchemy.engine import make_url
 
-    monkeypatch.setattr(schema_guard, "database_revision", no_table)
-    engine = create_async_engine(database_url, poolclass=NullPool)
+    admin = create_async_engine(database_url, poolclass=NullPool, isolation_level="AUTOCOMMIT")
+    name = "openclef_guard_fresh"
+    fresh = create_async_engine(make_url(database_url).set(database=name), poolclass=NullPool)
     try:
-        await check_schema(engine, process="test")
+        async with admin.connect() as conn:
+            await conn.execute(text(f"DROP DATABASE IF EXISTS {name}"))
+            await conn.execute(text(f"CREATE DATABASE {name}"))
+        assert await database_revision(fresh) is None
+        await check_schema(fresh, process="test")
     finally:
-        await engine.dispose()
+        await fresh.dispose()
+        async with admin.connect() as conn:
+            await conn.execute(text(f"DROP DATABASE IF EXISTS {name}"))
+        await admin.dispose()
 
 
 async def test_an_unreachable_database_never_stops_startup():

@@ -354,7 +354,14 @@ async def test_downloads_are_for_admins_and_finished_runs(app_kit):
     await _user(app_kit, "boss", role=UserRole.ADMIN)
     await _login(app_kit, "boss")
     async with app_kit.sessionmaker() as s:
-        failed = BackupRun(status="failed", reason="changes", started_at=datetime.now(UTC), error="x")
+        # A failed run that still names a stored file is not offered.
+        async def body():
+            yield b"partial"
+
+        await app_kit.storage.put("backups/partial.tar", body())
+        failed = BackupRun(
+            status="failed", reason="changes", started_at=datetime.now(UTC), error="x", storage_key="backups/partial.tar"
+        )
         s.add(failed)
         await s.commit()
     assert (await app_kit.client.get(f"/api/v1/admin/operations/backups/{failed.id}/download")).status_code == 404
@@ -402,3 +409,37 @@ async def test_a_row_written_while_the_restore_starts_stops_it(app_kit, tmp_path
         assert names == ["mid-restore"]
     finally:
         await other.dispose()
+
+
+@needs_pg_tools
+async def test_a_load_that_fails_partway_leaves_nothing_behind(app_kit, tmp_path, monkeypatch):
+    """The guard passes, the tables are recreated and filled, then a last
+    statement fails: the one transaction undoes all of it."""
+    await _library(app_kit)
+    archive_bytes = await _real_archive(app_kit)
+    await _empty_the_install(app_kit)
+    path = tmp_path / "a.tar"
+    path.write_bytes(archive_bytes)
+    folder = tmp_path / "x"
+    folder.mkdir()
+    archive = read_archive(path, folder, expected_revision=expected_revision())
+    real_run = restore_mod._run
+
+    async def failing_at_the_end(args, env, timeout):
+        if args[0] == get_settings().psql_path:
+            args = [*args, "--command=SELECT 1/0"]
+        return await real_run(args, env, timeout)
+
+    monkeypatch.setattr(restore_mod, "_run", failing_at_the_end)
+    with pytest.raises(RestoreRefused) as refused:
+        await restore_mod.load_dump(archive, folder, allowed_user=None, settings=get_settings())
+    assert refused.value.code == "restore_failed"
+    snapshot = await _snapshot(app_kit)
+    assert all(rows == [] for rows in snapshot.values()), {t: len(r) for t, r in snapshot.items() if r}
+
+
+async def test_rows_without_accounts_still_rule_out_a_setup_restore(app_kit):
+    async with app_kit.sessionmaker() as s:
+        await s.execute(text("INSERT INTO tags (id, name) VALUES (gen_random_uuid(), 'left over')"))
+        await s.commit()
+    assert (await app_kit.client.get("/api/v1/setup/status")).json() == {"users_exist": False, "can_restore": False}
