@@ -64,6 +64,12 @@ RESTORED_KINDS = (
 )
 _TOC_ENTRY = re.compile(r"^\d+; \d+ \d+ (?P<kind>" + "|".join(map(re.escape, RESTORED_KINDS)) + r") (?P<schema>\S+) ")
 
+# Tables whose rows never stop a restore: the migration marker, and the
+# worker's own record of backups (a new install's worker writes one within
+# minutes). The restore replaces both with the backup's.
+NOT_COUNTED = ("alembic_version", "backup_runs")
+_NOT_COUNTED_SQL = ", ".join(f"'{name}'" for name in NOT_COUNTED)
+
 # How long the restore waits for other connections to let go of a table.
 LOCK_WAIT = "30s"
 
@@ -175,7 +181,7 @@ DO $guard$
 DECLARE r record; n bigint;
 BEGIN
   FOR r IN SELECT tablename FROM pg_tables
-           WHERE schemaname = 'public' AND tablename <> 'alembic_version'
+           WHERE schemaname = 'public' AND tablename NOT IN ({_NOT_COUNTED_SQL})
            ORDER BY tablename LOOP
     EXECUTE format('LOCK TABLE %I IN ACCESS EXCLUSIVE MODE', r.tablename);
     IF r.tablename = 'users' THEN
@@ -201,18 +207,19 @@ async def rows_in_the_way(db: AsyncSession, allowed_user: uuid.UUID | None) -> l
         await db.execute(
             text(
                 "SELECT tablename FROM pg_tables WHERE schemaname = 'public' "
-                "AND tablename <> 'alembic_version' ORDER BY tablename"
+                f"AND tablename NOT IN ({_NOT_COUNTED_SQL}) ORDER BY tablename"
             )
         )
     ).scalars().all()
     busy: list[str] = []
     for table in tables:
         if table == "users":
-            query, params = "SELECT count(*) FROM users WHERE id IS DISTINCT FROM :u", {"u": allowed_user}
+            query, params = "SELECT EXISTS (SELECT 1 FROM users WHERE id IS DISTINCT FROM :u)", {"u": allowed_user}
         elif table == "user_settings":
-            query, params = "SELECT count(*) FROM user_settings WHERE user_id IS DISTINCT FROM :u", {"u": allowed_user}
+            query = "SELECT EXISTS (SELECT 1 FROM user_settings WHERE user_id IS DISTINCT FROM :u)"
+            params = {"u": allowed_user}
         else:
-            query, params = f'SELECT count(*) FROM "{table}"', {}
+            query, params = f'SELECT EXISTS (SELECT 1 FROM "{table}")', {}
         if (await db.execute(text(query), params)).scalar_one():
             busy.append(table)
     return busy

@@ -78,6 +78,12 @@ app = FastAPI(
 )
 
 
+# Paths whose request bodies are uploads, checked before they are read.
+# The restore paths matter most: the setup one needs no sign-in, and the
+# body would be spooled to disk before any check ran (openclef#45).
+LIMITED_UPLOADS = ("/api/v1/arrangements", "/api/v1/setup/restore", "/api/v1/admin/restore")
+
+
 class UploadSizeLimit:
     """Refuse oversized uploads from Content-Length, before FastAPI parses
     (and spools to disk) the multipart body. The upload handlers re-check
@@ -94,7 +100,7 @@ class UploadSizeLimit:
         if (
             scope["type"] == "http"
             and scope["method"] == "POST"
-            and scope["path"].startswith("/api/v1/arrangements")
+            and scope["path"].startswith(LIMITED_UPLOADS)
         ):
             length = dict(scope["headers"]).get(b"content-length", b"")
             if length.isdigit() and int(length) > self.max_bytes:

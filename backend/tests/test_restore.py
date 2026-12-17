@@ -193,7 +193,7 @@ async def test_the_guard_itself_refuses_when_the_first_check_is_skipped(app_kit,
 
 
 @needs_pg_tools
-@pytest.mark.parametrize("table", ["users", "user_settings", "storage_purges", "backup_runs", "tags"])
+@pytest.mark.parametrize("table", ["users", "user_settings", "storage_purges", "tags"])
 async def test_the_guard_counts_every_table(app_kit, tmp_path, table):
     """One row anywhere stops it, the admin's own excepted."""
     await _library(app_kit)
@@ -211,8 +211,6 @@ async def test_the_guard_counts_every_table(app_kit, tmp_path, table):
                 s.add(UserSettings(user_id=other.id))
         elif table == "storage_purges":
             await s.execute(text("INSERT INTO storage_purges (key, purge_after) VALUES ('x', now())"))
-        elif table == "backup_runs":
-            s.add(BackupRun(status="ok", reason="changes", started_at=datetime.now(UTC)))
         elif table == "tags":
             await s.execute(text("INSERT INTO tags (id, name) VALUES (gen_random_uuid(), 'only')"))
         await s.commit()
@@ -443,3 +441,54 @@ async def test_rows_without_accounts_still_rule_out_a_setup_restore(app_kit):
         await s.execute(text("INSERT INTO tags (id, name) VALUES (gen_random_uuid(), 'left over')"))
         await s.commit()
     assert (await app_kit.client.get("/api/v1/setup/status")).json() == {"users_exist": False, "can_restore": False}
+
+
+async def test_the_workers_own_backups_never_stop_a_restore(app_kit):
+    """A new install's worker writes a backup within minutes; restore must
+    still be offered afterwards."""
+    async with app_kit.sessionmaker() as s:
+        s.add(BackupRun(status="ok", reason="changes", started_at=datetime.now(UTC)))
+        await s.commit()
+    assert (await app_kit.client.get("/api/v1/setup/status")).json() == {"users_exist": False, "can_restore": True}
+
+
+@needs_pg_tools
+async def test_a_restore_replaces_the_new_installs_backup_record(app_kit):
+    await _library(app_kit)
+    archive = await _real_archive(app_kit)
+    await _empty_the_install(app_kit)
+    async with app_kit.sessionmaker() as s:
+        s.add(BackupRun(status="ok", reason="changes", started_at=datetime.now(UTC), storage_key="backups/new.tar"))
+        await s.commit()
+    app_kit.client.cookies.clear()
+    r = await _post(app_kit, "/api/v1/setup/restore", archive)
+    assert r.status_code == 200, r.text
+    async with app_kit.sessionmaker() as s:
+        keys = (await s.execute(select(BackupRun.storage_key))).scalars().all()
+    assert "backups/new.tar" not in keys
+
+
+@pytest.mark.parametrize("path", ["/api/v1/setup/restore", "/api/v1/admin/restore"])
+async def test_an_oversized_restore_upload_is_refused_before_it_is_read(path):
+    """The setup path needs no sign-in: its body must not be spooled to
+    disk before anything checks it."""
+    from openclef.main import UploadSizeLimit
+
+    reached = []
+
+    async def inner(scope, receive, send):
+        reached.append(scope["path"])
+
+    sent = []
+
+    async def send(message):
+        sent.append(message)
+
+    async def receive():
+        return {"type": "http.request", "body": b""}
+
+    middleware = UploadSizeLimit(inner, max_bytes=10)
+    big = str(10 + UploadSizeLimit.OVERHEAD_BYTES + 1).encode()
+    scope = {"type": "http", "method": "POST", "path": path, "headers": [(b"content-length", big)]}
+    await middleware(scope, receive, send)
+    assert sent[0]["status"] == 413 and reached == []
