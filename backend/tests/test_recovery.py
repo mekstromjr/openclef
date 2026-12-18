@@ -1,5 +1,5 @@
-"""Recently deleted pieces: hidden, listed for admins, restorable until the
-purge (openclef#45)."""
+"""Recently deleted pieces: hidden, listed for every member, restorable
+until the purge (openclef#45). Parts and setlists: test_recently_deleted."""
 from __future__ import annotations
 
 import asyncio
@@ -13,7 +13,8 @@ from openclef.models.setlist import SetlistItem
 from tests.factories import purge_after_retention
 from tests.test_routers_setlists import BASE, _login, _piece, _setlist, _user
 
-ADMIN = "/api/v1/admin/deleted-pieces"
+LIST = "/api/v1/recently-deleted"
+RESTORE = "/api/v1/recently-deleted/pieces"
 
 
 async def _admin_with_setlist(kit):
@@ -35,19 +36,19 @@ async def test_restore_brings_back_the_piece_and_its_setlist_entry(app_kit):
     before = (await app_kit.client.get(f"{BASE}/{setlist['id']}")).json()
     assert (await app_kit.client.delete(f"/api/v1/arrangements/{piece}")).status_code == 204
 
-    listing = (await app_kit.client.get(ADMIN)).json()
+    listing = (await app_kit.client.get(LIST)).json()
     assert listing["retention_days"] == 30
-    (deleted,) = listing["items"]
+    (deleted,) = listing["pieces"]
     assert (deleted["id"], deleted["title"], deleted["parts"], deleted["setlist_entries"]) == (piece, "Elegy", 2, 1)
     assert deleted["deleted_by_username"] == "boss"
     # Adding a deleted piece to a setlist fails like adding a missing one.
     r = await app_kit.client.post(f"{BASE}/{setlist['id']}/items", json={"arrangement_id": piece})
     assert r.status_code in (404, 409, 422), r.text
 
-    r = await app_kit.client.post(f"{ADMIN}/{piece}/restore")
+    r = await app_kit.client.post(f"{RESTORE}/{piece}/restore")
     assert r.status_code == 200, r.text
-    assert r.json() == {"id": piece, "setlist_entries": 1}
-    assert (await app_kit.client.get(ADMIN)).json()["items"] == []
+    assert r.json() == {"id": piece, "setlist_entries": 1, "arrangement_id": None}
+    assert (await app_kit.client.get(LIST)).json()["pieces"] == []
     assert (await app_kit.client.get(f"/api/v1/arrangements/{piece}")).status_code == 200
     assert (await app_kit.client.get(f"/api/v1/parts/{parts[1]}/file")).status_code == 200
 
@@ -77,7 +78,7 @@ async def test_an_entry_survives_a_save_while_its_piece_is_deleted(app_kit):
     entries = [{"id": gone["id"]}, {"id": kept["id"]}, {"arrangement_id": added}]
     r = await app_kit.client.put(url, json={"entries": entries})
     assert r.status_code == 200, r.text
-    assert (await app_kit.client.post(f"{ADMIN}/{piece}/restore")).json()["setlist_entries"] == 1
+    assert (await app_kit.client.post(f"{RESTORE}/{piece}/restore")).json()["setlist_entries"] == 1
     items = (await app_kit.client.get(f"{BASE}/{setlist['id']}")).json()["items"]
     assert [item["title"] for item in items] == ["Elegy", "Other", "Added"]
     assert items[0]["arrangement_id"] == piece
@@ -91,27 +92,32 @@ async def test_an_entry_whose_part_went_comes_back_on_the_first_part(app_kit):
     async with app_kit.sessionmaker() as s:
         await s.execute(text("DELETE FROM parts WHERE id = :id"), {"id": uuid.UUID(parts[1])})
         await s.commit()
-    assert (await app_kit.client.post(f"{ADMIN}/{piece}/restore")).status_code == 200
+    assert (await app_kit.client.post(f"{RESTORE}/{piece}/restore")).status_code == 200
     entry = (await app_kit.client.get(f"{BASE}/{setlist['id']}")).json()["items"][0]
     assert (entry["arrangement_id"], entry["part_id"]) == (piece, None)
 
 
-async def test_only_admins_see_and_restore_deleted_pieces(app_kit):
+async def test_any_member_sees_and_restores_a_deleted_piece(app_kit):
+    """The library is shared, so its recently deleted pieces are too. Only
+    the delete itself stays with admins."""
     piece, _, _ = await _admin_with_setlist(app_kit)
     await app_kit.client.delete(f"/api/v1/arrangements/{piece}")
     await _user(app_kit, "member")
     await _login(app_kit, "member")
-    assert (await app_kit.client.get(ADMIN)).status_code == 403
-    assert (await app_kit.client.post(f"{ADMIN}/{piece}/restore")).status_code == 403
     assert (await app_kit.client.get(f"/api/v1/arrangements/{piece}")).status_code == 404
     names = [p["title"] for p in (await app_kit.client.get("/api/v1/arrangements")).json()["items"]]
     assert names == ["Other"]
+    assert [p["id"] for p in (await app_kit.client.get(LIST)).json()["pieces"]] == [piece]
+    other = (await app_kit.client.get("/api/v1/arrangements")).json()["items"][0]["id"]
+    assert (await app_kit.client.delete(f"/api/v1/arrangements/{other}")).status_code == 403
+    assert (await app_kit.client.post(f"{RESTORE}/{piece}/restore")).status_code == 200
+    assert (await app_kit.client.get(f"/api/v1/arrangements/{piece}")).status_code == 200
 
 
 async def test_restore_needs_a_deleted_piece(app_kit):
     piece, _, _ = await _admin_with_setlist(app_kit)
     for target in (piece, str(uuid.uuid4())):
-        r = await app_kit.client.post(f"{ADMIN}/{target}/restore")
+        r = await app_kit.client.post(f"{RESTORE}/{target}/restore")
         assert (r.status_code, r.json()["detail"]) == (404, "deleted_piece_not_found")
 
 
@@ -120,8 +126,8 @@ async def test_after_the_purge_the_entry_stays_deleted_for_good(app_kit):
     await app_kit.client.delete(f"/api/v1/arrangements/{piece}")
     result = await purge_after_retention(app_kit)
     assert (result.pieces, result.failed) == (1, 0)
-    assert (await app_kit.client.get(ADMIN)).json()["items"] == []
-    assert (await app_kit.client.post(f"{ADMIN}/{piece}/restore")).status_code == 404
+    assert (await app_kit.client.get(LIST)).json()["pieces"] == []
+    assert (await app_kit.client.post(f"{RESTORE}/{piece}/restore")).status_code == 404
     gone = (await app_kit.client.get(f"{BASE}/{setlist['id']}")).json()["items"][0]
     assert (gone["removed"], gone["title"]) == ("deleted", "Elegy")
     async with app_kit.sessionmaker() as s:
@@ -132,7 +138,7 @@ async def test_after_the_purge_the_entry_stays_deleted_for_good(app_kit):
 async def test_a_restored_piece_is_not_purged(app_kit):
     piece, _, _ = await _admin_with_setlist(app_kit)
     await app_kit.client.delete(f"/api/v1/arrangements/{piece}")
-    await app_kit.client.post(f"{ADMIN}/{piece}/restore")
+    await app_kit.client.post(f"{RESTORE}/{piece}/restore")
     assert (await purge_after_retention(app_kit)).pieces == 0
     assert (await app_kit.client.get(f"/api/v1/arrangements/{piece}")).status_code == 200
 

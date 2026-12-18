@@ -32,7 +32,7 @@ The same piece can appear more than once, for example a hymn at the start and ag
 
 ## Choosing which part opens
 
-When a piece has several parts, each row has an **Opens** menu. The setlist opens that part when you play. If the chosen part is later deleted, the setlist falls back to the piece's first part.
+When a piece has several parts, each row has an **Opens** menu. The setlist opens that part when you play. If the chosen part is later deleted, the setlist plays the piece's first part instead, and goes back to the chosen part if it's restored from Recently deleted.
 
 ## Playing a setlist
 
@@ -131,13 +131,13 @@ For a dim room or a dark stage, scores can show white notes on black paper. Choo
 
 ## Deleting
 
-Deleting a setlist never deletes the pieces in it.
+Deleting a setlist never deletes the pieces in it. It waits 30 days under **Recently deleted** (in the account menu), where you can restore it with its running order and shares. See [Recently deleted](/docs/guides/backups#recently-deleted).
 
 A piece can be deleted from the library while it is on setlists. Its entry stays in each one as "*Title* was deleted by *name*", so the gap in the running order is visible. Before you delete, the piece's page asks for confirmation and says how many setlists it is on.
 
 ## Deleted pieces
 
-When an admin deletes a piece, its entries stay on setlists as "*Title* was deleted by *name*". **Play** skips them. The setlist's owner can move them or remove them with ✕, and saving the order keeps them as they are.
+When an admin deletes a piece, its entries stay on setlists as "*Title* was deleted by *name*". **Play** skips them. The setlist's owner can move them or remove them with ✕, and saving the order keeps them as they are. If the piece is restored within 30 days, its entries come back as they were.
 
 ## When two people edit at once
 

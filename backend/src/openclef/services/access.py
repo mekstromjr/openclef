@@ -20,10 +20,10 @@ every member through.
 """
 from __future__ import annotations
 
-from sqlalchemy import ColumnElement, Select, or_, select
+from sqlalchemy import ColumnElement, Select, and_, or_, select
 
 from openclef.models.enums import SharePermission, UserRole
-from openclef.models.library import Arrangement
+from openclef.models.library import Arrangement, Part
 from openclef.models.setlist import Setlist
 from openclef.models.sharing import GroupMember, SetlistShare
 from openclef.models.user import User
@@ -46,8 +46,10 @@ def setlist_paths(user: User) -> dict[str, ColumnElement[bool]]:
 
 
 def visible_setlists(user: User) -> ColumnElement[bool]:
-    """WHERE clause on `Setlist` for the setlists `user` can see."""
-    return or_(*setlist_paths(user).values())
+    """WHERE clause on `Setlist` for the setlists `user` can see. A deleted
+    one is hidden from everyone, its owner included, who reaches it only
+    through Recently deleted (services.recovery)."""
+    return and_(Setlist.deleted_at.is_(None), or_(*setlist_paths(user).values()))
 
 
 def visible_arrangements(user: User) -> ColumnElement[bool]:
@@ -57,6 +59,15 @@ def visible_arrangements(user: User) -> ColumnElement[bool]:
     included; they reach it only through the recently deleted list
     (openclef#45)."""
     return Arrangement.deleted_at.is_(None)
+
+
+def visible_parts(user: User) -> ColumnElement[bool]:
+    """WHERE clause on `Part` for the parts `user` can open: not deleted,
+    on a piece they can see. Every read of a part goes through this, the
+    way pieces go through `visible_arrangements`; a deleted part is reached
+    only through Recently deleted."""
+    piece = select(Arrangement.id).where(visible_arrangements(user))
+    return and_(Part.deleted_at.is_(None), Part.arrangement_id.in_(piece))
 
 
 def can_delete_piece(user: User) -> bool:
@@ -72,7 +83,9 @@ def contributable_setlists(user: User) -> Select:
         SetlistShare.permission == SharePermission.CONTRIBUTE,
         or_(SetlistShare.user_id == user.id, SetlistShare.group_id.in_(_groups_of(user))),
     )
-    return select(Setlist.id).where(or_(Setlist.owner_id == user.id, Setlist.id.in_(contribute)))
+    return select(Setlist.id).where(
+        Setlist.deleted_at.is_(None), or_(Setlist.owner_id == user.id, Setlist.id.in_(contribute))
+    )
 
 
 __all__ = [
@@ -80,5 +93,6 @@ __all__ = [
     "contributable_setlists",
     "setlist_paths",
     "visible_arrangements",
+    "visible_parts",
     "visible_setlists",
 ]

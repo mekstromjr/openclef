@@ -30,6 +30,14 @@ group('describe', () => {
     expect(describe(n({ kind: 'group_added', group: { id: null, name: 'Trio' } })).href).toBeNull();
   });
 
+  it('says a restored piece is back on the setlist', () => {
+    const named = { arrangement: { id: 'a1', name: 'Elegy' }, setlist: { id: 's1', name: 'Recital' } };
+    expect(describe(n({ kind: 'setlist_piece_restored', ...named }))).toEqual({
+      text: 'alex restored “Elegy”, which is back on your setlist “Recital”',
+      href: '/setlists/s1'
+    });
+  });
+
   it('describes setlist access', () => {
     const setlist = { setlist: { id: 's1', name: 'Recital' } };
     expect(describe(n({ kind: 'setlist_shared', ...setlist, data: { permission: 'contribute' } })).text).toBe(

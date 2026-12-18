@@ -45,10 +45,9 @@ from openclef.schemas import (
     SetlistRef,
     UploadResponse,
 )
-from openclef.services.access import can_delete_piece, visible_arrangements, visible_setlists
+from openclef.services.access import can_delete_piece, visible_arrangements, visible_parts, visible_setlists
 from openclef.services.library_search import FACETS, LibraryFilters, facet_queries, facet_query, order_by
 from openclef.services.pdf_meta import InvalidPdfError
-from openclef.services.recovery import schedule_purge
 from openclef.services.setlist_entries import mark_entries_deleted
 from openclef.services.notifications import NotificationKind, notify
 from openclef.services import lookups, work_match
@@ -58,10 +57,8 @@ from openclef.services.uploads import (
     NotPdfError,
     UploadTooLargeError,
     check_upload,
-    display_key,
     score_key,
     store_upload,
-    thumbnail_key,
 )
 from openclef.storage import Storage
 from openclef.workers.tasks import look_up_piece, make_display_copy, render_thumbnail
@@ -199,7 +196,7 @@ async def list_arrangements(
     if rows:
         part_rows = await db.execute(
             select(Part.arrangement_id, Part.id, Part.thumbnail_storage_key)
-            .where(Part.arrangement_id.in_([row.id for row, _ in rows]))
+            .where(Part.arrangement_id.in_([row.id for row, _ in rows]), Part.deleted_at.is_(None))
             .order_by(Part.created_at, Part.id)
         )
         for arrangement_id, part_id, thumb in part_rows:
@@ -444,20 +441,23 @@ async def delete_part(
     db: DbSession,
 ) -> Response:
     """Remove a Part. Any member may, as with adding one (openclef#85).
-    Its files are erased later by the worker (openclef#45)."""
+
+    It's hidden, not erased: anyone may restore it from Recently deleted,
+    with its notes and page flow, until the worker purges it
+    `deleted_retention_days` later (services.recovery). Setlist entries that
+    chose it play the piece's first part meanwhile."""
     await _load_arrangement(db, arrangement_id, user)
     part = (
         await db.execute(
-            select(Part).where(Part.id == part_id, Part.arrangement_id == arrangement_id)
+            select(Part)
+            .where(Part.id == part_id, Part.arrangement_id == arrangement_id, Part.deleted_at.is_(None))
+            .with_for_update()
         )
     ).scalar_one_or_none()
     if part is None:
         raise HTTPException(status_code=404, detail="part_not_found")
-    keys = (part.storage_key, part.thumbnail_storage_key or thumbnail_key(part_id), display_key(part_id))
-    await db.delete(part)
-    # The files stay recoverable for a while (openclef#45): the worker
-    # erases them once the retention has passed.
-    await schedule_purge(db, keys)
+    part.deleted_at = func.now()
+    part.deleted_by = user.id
     await db.commit()
     return Response(status_code=204)
 
@@ -490,7 +490,7 @@ async def _detail(db: AsyncSession, arrangement: Arrangement, user: User) -> Arr
     parts = (
         await db.execute(
             select(Part)
-            .where(Part.arrangement_id == arrangement.id)
+            .where(Part.arrangement_id == arrangement.id, visible_parts(user))
             .order_by(Part.created_at, Part.id)
         )
     ).scalars().all()
@@ -517,7 +517,9 @@ async def _detail(db: AsyncSession, arrangement: Arrangement, user: User) -> Arr
     hidden_setlist_count = 0
     if can_delete_piece(user):
         holding_total = (
-            await db.execute(select(func.count()).select_from(Setlist).where(holding))
+            await db.execute(
+                select(func.count()).select_from(Setlist).where(holding, Setlist.deleted_at.is_(None))
+            )
         ).scalar_one()
         hidden_setlist_count = holding_total - len(setlists)
     added_by_username = (
@@ -583,7 +585,9 @@ async def _notify_setlist_owners(
     rows = (
         await db.execute(
             select(Setlist.id, Setlist.name, Setlist.owner_id)
-            .where(Setlist.id.in_(setlist_ids), Setlist.owner_id != user.id)
+            # A deleted setlist's entry is still marked (it may come back),
+            # but its owner isn't told about something they can't see.
+            .where(Setlist.id.in_(setlist_ids), Setlist.owner_id != user.id, Setlist.deleted_at.is_(None))
             .order_by(Setlist.id)
         )
     ).all()

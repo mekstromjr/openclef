@@ -32,6 +32,7 @@ class NotificationKind(StrEnum):
     SETLIST_ACCESS_CHANGED = "setlist_access_changed"
     SETLIST_UNSHARED = "setlist_unshared"
     SETLIST_PIECE_DELETED = "setlist_piece_deleted"
+    SETLIST_PIECE_RESTORED = "setlist_piece_restored"
     ITEMS_TRANSFERRED = "items_transferred"
     SHARE_REQUESTED = "share_requested"
     SHARE_REQUEST_APPROVED = "share_request_approved"

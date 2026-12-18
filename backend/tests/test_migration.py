@@ -268,3 +268,41 @@ def test_one_library_migration_keeps_pieces_when_their_adder_goes(fresh_database
         assert conn.execute(text("SELECT count(*) FROM partnerships")).scalar_one() == 0
     command.downgrade(cfg, "base")
     eng.dispose()
+
+
+def test_recently_deleted_migration_downgrades_without_bringing_things_back(fresh_database_url):
+    """0017: going back to 0016 can't show a deleted mark, so deleted parts
+    and setlists go, and the parts' files join the old purge list."""
+    cfg = Config(str(_ALEMBIC_INI))
+    cfg.set_main_option("sqlalchemy.url", fresh_database_url)
+    command.upgrade(cfg, "head")
+
+    eng = create_engine(fresh_database_url)
+    user, piece, kept, gone = uuid.uuid4(), uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    with eng.begin() as conn:
+        conn.execute(text("INSERT INTO users (id, username, role) VALUES (:id, 'u', 'user')"), {"id": user})
+        conn.execute(text("INSERT INTO arrangements (id, title) VALUES (:id, 'Trio')"), {"id": piece})
+        for part, deleted in ((kept, None), (gone, "now()")):
+            conn.execute(
+                text(
+                    "INSERT INTO parts (id, arrangement_id, part_type, label, page_count, file_size_bytes, "
+                    f"storage_key, display_storage_key, deleted_at) VALUES (:id, :a, 'Full Score', 'x', 1, 1, "
+                    f":k, :d, {deleted or 'NULL'})"
+                ),
+                {"id": part, "a": piece, "k": f"uploads/{part}.pdf", "d": f"display/{part}.pdf"},
+            )
+        conn.execute(text("INSERT INTO setlists (id, name, owner_id) VALUES (:id, 'Live', :o)"), {"id": uuid.uuid4(), "o": user})
+        conn.execute(
+            text("INSERT INTO setlists (id, name, owner_id, deleted_at) VALUES (:id, 'Gone', :o, now())"),
+            {"id": uuid.uuid4(), "o": user},
+        )
+
+    command.downgrade(cfg, "0016_lookup_suggestions")
+    with eng.connect() as conn:
+        assert conn.execute(text("SELECT id FROM parts")).scalars().all() == [kept]
+        assert conn.execute(text("SELECT name FROM setlists")).scalars().all() == ["Live"]
+        keys = set(conn.execute(text("SELECT key FROM storage_purges")).scalars())
+        assert keys == {f"uploads/{gone}.pdf", f"display/{gone}.pdf"}
+    command.upgrade(cfg, "head")
+    command.downgrade(cfg, "base")
+    eng.dispose()

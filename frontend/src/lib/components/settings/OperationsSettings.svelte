@@ -1,20 +1,18 @@
 <script lang="ts">
   // Operations, for admins (openclef#45): backups, the database schema,
-  // library totals, missing thumbnails, and recently deleted pieces.
+  // library totals and missing thumbnails. Deleted pieces are in Recently
+  // deleted, for everyone.
   import { onDestroy, onMount } from 'svelte';
   import { ApiError, api } from '$lib/api';
   import RestoreBackup from './RestoreBackup.svelte';
   import {
-    daysLeft,
     failedSinceLastGood,
     formatSize,
     nextBackup,
-    type DeletedPieceList,
     type Operations
   } from '$lib/operations/operations';
 
   let ops = $state<Operations | null>(null);
-  let deleted = $state<DeletedPieceList | null>(null);
   let error = $state<string | null>(null);
   let notice = $state<string | null>(null);
   let busy = $state(false);
@@ -32,10 +30,7 @@
 
   async function load() {
     try {
-      [ops, deleted] = await Promise.all([
-        api.get<Operations>('/api/v1/admin/operations'),
-        api.get<DeletedPieceList>('/api/v1/admin/deleted-pieces')
-      ]);
+      ops = await api.get<Operations>('/api/v1/admin/operations');
     } catch {
       error = "Couldn't load operations.";
     }
@@ -76,21 +71,6 @@
       notice = `Queued ${queued.thumbnails} thumbnail${queued.thumbnails === 1 ? '' : 's'} and ${queued.viewing_copies} viewing cop${queued.viewing_copies === 1 ? 'y' : 'ies'}.`;
     } catch {
       error = "Couldn't queue them.";
-    } finally {
-      busy = false;
-    }
-  }
-
-  async function restore(id: string, title: string) {
-    busy = true;
-    notice = error = null;
-    try {
-      const result = await api.post<{ setlist_entries: number }>(`/api/v1/admin/deleted-pieces/${id}/restore`);
-      const entries = result.setlist_entries;
-      notice = `Restored ${title}${entries ? `, and its place on ${entries} setlist${entries === 1 ? '' : 's'}` : ''}.`;
-      await load();
-    } catch {
-      error = `Couldn't restore ${title}.`;
     } finally {
       busy = false;
     }
@@ -200,44 +180,9 @@
     </div>
   {/if}
 
-  {#if deleted}
-    <div class="space-y-2" data-testid="deleted-pieces">
-      <h3 class="text-xs uppercase tracking-wide text-clef-stone-300/70">Recently deleted</h3>
-      {#if deleted.items.length}
-        <ul class="divide-y divide-clef-graphite-500 rounded border border-clef-graphite-500">
-          {#each deleted.items as piece (piece.id)}
-            {@const left = daysLeft(piece.purge_after, new Date())}
-            <li class="flex items-center justify-between gap-3 px-3 py-2 text-sm" data-testid="deleted-piece">
-              <span class="min-w-0">
-                <span class="block truncate">{piece.title}</span>
-                <span class="block text-xs text-clef-stone-300/70">
-                  {[
-                    ...piece.composer.slice(0, 1),
-                    `deleted${piece.deleted_by_username ? ` by ${piece.deleted_by_username}` : ''} ${day(piece.deleted_at)}`,
-                    `erased ${left === 0 ? 'soon' : `in ${left} day${left === 1 ? '' : 's'}`}`
-                  ].join(' · ')}
-                </span>
-              </span>
-              <button
-                type="button"
-                onclick={() => restore(piece.id, piece.title)}
-                disabled={busy}
-                class="px-2 py-1 rounded border border-clef-graphite-500 text-sm hover:border-clef-claret disabled:opacity-50"
-              >
-                Restore
-              </button>
-            </li>
-          {/each}
-        </ul>
-      {:else}
-        <p class="text-sm text-clef-stone-300/70">Nothing deleted in the last {deleted.retention_days} days.</p>
-      {/if}
-      <p class="text-xs text-clef-stone-300/70">
-        A deleted piece stays here {deleted.retention_days} days with its parts, notes and setlist places,
-        then it is erased.
-      </p>
-    </div>
-  {/if}
+  <p class="text-xs text-clef-stone-300/70">
+    Deleted pieces, parts and setlists wait in <a href="/recently-deleted" class="underline hover:text-clef-ivory">Recently deleted</a>, where anyone can restore them.
+  </p>
 
   {#if notice}<p class="text-sm text-clef-gold" role="status">{notice}</p>{/if}
   {#if error}<p class="text-sm text-clef-claret">{error}</p>{/if}

@@ -96,7 +96,10 @@ async def build_plan(db: AsyncSession, account: User, admin: User) -> Plan:
     # suggested owner, so it stays with someone who already has it.
     own = (
         await db.execute(
-            select(Setlist.id, Setlist.name).where(Setlist.owner_id == uid).order_by(Setlist.name, Setlist.id)
+            select(Setlist.id, Setlist.name)
+            # A deleted setlist isn't handed on; it goes with the account.
+            .where(Setlist.owner_id == uid, Setlist.deleted_at.is_(None))
+            .order_by(Setlist.name, Setlist.id)
         )
     ).all()
     holders: dict[uuid.UUID, list[uuid.UUID]] = {}

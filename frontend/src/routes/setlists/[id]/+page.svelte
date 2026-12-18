@@ -20,6 +20,7 @@
   import { OFFLINE_TIMEOUT_MS, isUnreachable } from '$lib/offline/prepared';
   import { offline } from '$lib/offline/store.svelte';
   import { authState } from '$lib/stores/auth.svelte';
+  import { offerUndo } from '$lib/recovery/undo.svelte';
   import { moveItem, orderChanged, playPosition, removeItem, toWrite, type EditableEntry } from '$lib/setlists/order';
 
   const id = $derived(page.params.id as string);
@@ -193,9 +194,11 @@
   }
 
   async function deleteSetlist() {
-    if (!setlist || !confirm(`Delete the setlist "${setlist.name}"? The pieces stay in the library.`)) return;
+    if (!setlist || !confirm(`Delete the setlist "${setlist.name}"? The pieces stay in the library, and you can restore it from Recently deleted.`)) return;
     try {
-      await api.delete(`/api/v1/setlists/${setlist.id}`);
+      const { id, name } = setlist;
+      await api.delete(`/api/v1/setlists/${id}`);
+      offerUndo('setlist', id, name, () => goto(`/setlists/${id}`));
       entries = setlist.items; // nothing unsaved to warn about
       await goto('/setlists');
     } catch (e) {

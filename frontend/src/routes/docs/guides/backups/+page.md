@@ -1,25 +1,34 @@
 ---
 title: Backups and recovery
-description: Restore a deleted piece, what OpenClef backs up by itself, and how to restore a whole server.
+description: Recently deleted, what OpenClef backs up by itself, and how to restore a whole server.
 ---
 
 # Backups and recovery
 
-Admins see all of this under **Settings > Operations**.
+## Recently deleted
 
-## Restoring a deleted piece
+Nothing you delete is erased at once. A deleted piece, part or setlist
+disappears straight away, then waits 30 days under **Recently deleted**
+(in the account menu) before the worker erases it for good. Right after a
+delete, a notice at the bottom of the page offers **Undo** for a few
+seconds.
 
-When an admin deletes a piece, it disappears for everyone at once, but it
-isn't erased yet. For 30 days it waits under **Recently deleted**, with its
-parts, notes and tags. **Restore** puts it back in the library, and back in
-every setlist that held it, on the part each setlist had picked.
+- **A piece** comes back with its parts, notes and tags, and back in every
+  setlist that held it, on the part each setlist had picked. The owners of
+  those setlists are told it's back. Any member can restore a piece, though
+  only an admin can delete one.
+- **A part** comes back on its piece with its notes and page flow. Any
+  member can restore one. While it's deleted, a setlist that picked it plays
+  the piece's first part, and plays the picked part again once it's back.
+  A part of a deleted piece is restored by restoring the piece; a part that
+  was deleted on its own stays deleted when its piece comes back.
+- **A setlist** comes back with its running order and its shares, for its
+  owner only. The people it was shared with see it again once it's back.
 
-After 30 days the worker erases it for good, and setlists that held it keep
-a "*Title* was deleted" entry.
+After 30 days it's gone for good: a deleted piece then shows as "*Title*
+was deleted" on the setlists that held it.
 
-Removing a single part from a piece takes it out of the piece at once. Its
-files are kept for 30 days too, so the part can still be recovered from a
-backup (below), though not with a button.
+The rest of this page is for admins, under **Settings > Operations**.
 
 ## What OpenClef backs up by itself
 

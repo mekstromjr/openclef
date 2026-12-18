@@ -1,9 +1,6 @@
 """Admin operations (openclef#45): backups, schema status, library totals,
-missing thumbnails, and recently deleted pieces.
-
-A deleted piece is hidden from everyone until the worker purges it
-`deleted_retention_days` after the delete (services.recovery). Only admins
-see this list, since only admins delete pieces.
+missing thumbnails and restoring a backup. Recently deleted pieces, parts
+and setlists are for everyone, in routers.recently_deleted.
 """
 from __future__ import annotations
 
@@ -20,7 +17,6 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
-from sqlalchemy.orm import aliased
 from starlette.concurrency import run_in_threadpool
 
 import openclef
@@ -29,11 +25,9 @@ from openclef.config import get_settings
 from openclef.db import get_session
 from openclef.models.library import Arrangement, Part
 from openclef.models.operations import BackupRun
-from openclef.models.setlist import SetlistItem
 from openclef.models.user import User
 from openclef.services.backup import change_counter
 from openclef.routers._deps import get_storage
-from openclef.services.recovery import RestoreError, restore_piece, retention
 from openclef.services.restore import RestoreRefused, restore_upload, rows_in_the_way
 from openclef.storage import KeyNotFoundError, Storage
 
@@ -43,80 +37,6 @@ router = APIRouter(prefix="/api/v1/admin", tags=["admin"])
 
 AdminUser = Annotated[User, Depends(require_admin)]
 DbSession = Annotated[AsyncSession, Depends(get_session)]
-
-
-class DeletedPiece(BaseModel):
-    id: uuid.UUID
-    title: str
-    composer: list[str]
-    parts: int
-    setlist_entries: int
-    deleted_at: datetime
-    deleted_by_username: str | None
-    # When the worker erases it (it runs every few minutes after this).
-    purge_after: datetime
-
-
-class DeletedPieceList(BaseModel):
-    items: list[DeletedPiece]
-    retention_days: int
-
-
-class RestoreResult(BaseModel):
-    id: uuid.UUID
-    setlist_entries: int
-
-
-@router.get("/deleted-pieces", response_model=DeletedPieceList)
-async def list_deleted_pieces(_: AdminUser, db: DbSession) -> DeletedPieceList:
-    """Deleted pieces not purged yet, most recently deleted first."""
-    deleter = aliased(User)
-    parts = (
-        select(func.count()).select_from(Part).where(Part.arrangement_id == Arrangement.id).scalar_subquery()
-    )
-    entries = (
-        select(func.count())
-        .select_from(SetlistItem)
-        .where(SetlistItem.removed_arrangement_id == Arrangement.id)
-        .scalar_subquery()
-    )
-    rows = (
-        await db.execute(
-            select(Arrangement, deleter.username, parts, entries)
-            .outerjoin(deleter, deleter.id == Arrangement.deleted_by)
-            .where(Arrangement.deleted_at.is_not(None))
-            .order_by(Arrangement.deleted_at.desc(), Arrangement.id)
-        )
-    ).all()
-    keep = retention()
-    return DeletedPieceList(
-        items=[
-            DeletedPiece(
-                id=piece.id,
-                title=piece.title,
-                composer=piece.composer,
-                parts=part_count,
-                setlist_entries=entry_count,
-                deleted_at=piece.deleted_at,
-                deleted_by_username=username,
-                purge_after=piece.deleted_at + keep,
-            )
-            for piece, username, part_count, entry_count in rows
-        ],
-        retention_days=keep.days,
-    )
-
-
-@router.post("/deleted-pieces/{arrangement_id}/restore", response_model=RestoreResult)
-async def restore_deleted_piece(arrangement_id: uuid.UUID, _: AdminUser, db: DbSession) -> RestoreResult:
-    """Put a deleted piece back in the library, with its setlist entries."""
-    try:
-        count = await restore_piece(db, arrangement_id)
-    except RestoreError as exc:
-        await db.rollback()
-        raise HTTPException(status_code=404, detail=str(exc)) from None
-    await db.commit()
-    return RestoreResult(id=arrangement_id, setlist_entries=count)
 
 
 # --- Operations panel ---------------------------------------------------
@@ -190,12 +110,12 @@ async def operations(user: AdminUser, db: DbSession) -> Operations:
     pieces, deleted = (
         await db.execute(select(func.count().filter(live), func.count().filter(~live)).select_from(Arrangement))
     ).one()
-    # Parts of pieces in the library; the stored size counts every file
-    # kept, deleted pieces' included.
+    # Parts in the library; the stored size counts every file kept,
+    # deleted pieces' and parts' included.
     parts, stored, no_thumb, no_copy = (
         await db.execute(
             select(
-                func.count().filter(live),
+                func.count().filter(live, Part.deleted_at.is_(None)),
                 func.coalesce(func.sum(Part.file_size_bytes + func.coalesce(Part.display_size_bytes, 0)), 0),
                 func.count().filter(Part.thumbnail_storage_key.is_(None)),
                 func.count().filter(Part.display_storage_key.is_(None)),

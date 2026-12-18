@@ -66,6 +66,7 @@ from openclef.schemas import (
 from openclef.services.access import (
     contributable_setlists,
     visible_arrangements,
+    visible_parts,
     visible_setlists,
 )
 
@@ -160,7 +161,7 @@ async def _detail(db: AsyncSession, setlist: Setlist, user: User) -> SetlistDeta
         for part in (
             await db.execute(
                 select(Part)
-                .where(Part.arrangement_id.in_(arrangements.keys()))
+                .where(Part.arrangement_id.in_(arrangements.keys()), visible_parts(user))
                 .order_by(Part.created_at, Part.id)
             )
         ).scalars():
@@ -185,8 +186,9 @@ async def _detail(db: AsyncSession, setlist: Setlist, user: User) -> SetlistDeta
             continue
         parts = parts_by_arrangement.get(arrangement.id, [])
         chosen = next((part for part in parts if part.id == item.part_id), None)
-        # A chosen part that was deleted is SET NULL by the FK, so this only
-        # falls back to the cover when no part was chosen.
+        # A chosen part that was deleted waits hidden (so `chosen` is None
+        # and the entry plays the first part); restoring it brings the
+        # choice back. Once purged, the FK sets part_id null.
         effective = chosen or (parts[0] if parts else None)
         entries.append(
             SetlistEntry(
@@ -245,7 +247,11 @@ async def _check_items(db: AsyncSession, items: list[SetlistItemWrite], user: Us
     part_ids = {item.part_id for item in items if item.part_id is not None}
     if part_ids:
         owner_of = dict(
-            (await db.execute(select(Part.id, Part.arrangement_id).where(Part.id.in_(part_ids)))).all()
+            (
+                await db.execute(
+                    select(Part.id, Part.arrangement_id).where(Part.id.in_(part_ids), visible_parts(user))
+                )
+            ).all()
         )
         for item in items:
             if item.part_id is not None and owner_of.get(item.part_id) != item.arrangement_id:
@@ -334,9 +340,13 @@ async def rename_setlist(
 
 @router.delete("/{setlist_id}", status_code=204)
 async def delete_setlist(setlist_id: uuid.UUID, user: CurrentUser, db: DbSession) -> Response:
-    await _get_for_change(db, setlist_id, user, None, manage=True)
-    # Items go with it (ON DELETE CASCADE).
-    await db.execute(sql_delete(Setlist).where(Setlist.id == setlist_id))
+    """Delete a setlist: owner only. It's hidden, with its entries and
+    shares, and its owner may restore it from Recently deleted until the
+    worker purges it (services.recovery)."""
+    setlist = await _get_for_change(db, setlist_id, user, None, manage=True)
+    setlist.deleted_at = func.now()
+    setlist.deleted_by = user.id
+    await _touch(db, setlist)
     await db.commit()
     return Response(status_code=204)
 
@@ -370,7 +380,13 @@ async def replace_items(
             raise HTTPException(status_code=403, detail="not_your_entry")
 
     # A part change is only allowed where the editor can see the piece.
-    repartitioned = [entry for entry in kept if "part_id" in entry.model_fields_set]
+    # Sending back the part the entry already holds isn't a change, even
+    # when that part is deleted and waiting: the choice is kept for a restore.
+    repartitioned = [
+        entry
+        for entry in kept
+        if "part_id" in entry.model_fields_set and entry.part_id != current[entry.id]["part_id"]
+    ]
     if repartitioned:
         pieces = {current[entry.id]["arrangement_id"] for entry in repartitioned}
         visible = set(
@@ -400,7 +416,7 @@ async def replace_items(
     for position, entry in enumerate(payload.entries):
         if isinstance(entry, SetlistItemKeep):
             row = {**current[entry.id], "position": position}
-            if "part_id" in entry.model_fields_set:
+            if entry.id in {moved.id for moved in repartitioned}:
                 row["part_id"] = entry.part_id
         else:
             row = {
