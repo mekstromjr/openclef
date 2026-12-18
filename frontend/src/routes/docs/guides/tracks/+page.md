@@ -1,6 +1,6 @@
 ---
 title: Practice tracks
-description: Put recordings and MIDI files on a piece or one of its parts, play them while you browse, and slow them down to practise.
+description: Put recordings and MIDI files on a piece or one of its parts, play them while you browse, slow them down, loop a passage, and mute or solo MIDI voices.
 ---
 
 # Practice tracks
@@ -25,11 +25,16 @@ refused. Any member can add tracks, as with parts.
 
 ## Listening
 
-- **From the library**, a piece with a recording shows a play button on
-  its card. Choose it to hear the piece without opening it: handy for
-  "which arrangement is this one?". It plays the piece's first recording.
+- **From the library**, a piece with a track shows a play button on its
+  card. Choose it to hear the piece without opening it: handy for "which
+  arrangement is this one?". It plays the piece's first recording, or its
+  first MIDI file if it has no recording.
 - **On the piece**, each track has a play button under the title. **Tracks**
   lists them all.
+- **While reading the score**, open **Tools** from the viewer's menu and
+  choose **Tracks**. Tracks for the part on screen come first. The player's
+  controls are there too, so they work in fullscreen, and turning pages
+  (with a pedal too) doesn't stop the music.
 
 A player bar appears at the bottom of the screen and keeps playing while
 you move around the library. Drag along it to jump, or pick a speed from
@@ -37,8 +42,30 @@ you move around the library. Drag along it to jump, or pick a speed from
 in tune. The speed stays the same from one track to the next until you
 change it. Close the bar to stop. Signing out stops it too.
 
-MIDI files can be added and downloaded now. Playing them in OpenClef, with
-the option to mute your own line, comes in a later release.
+## Practising a passage
+
+Choose **Practice** on the player bar (or look under the controls in the
+Tools panel):
+
+- **Loop**: play to the start of the passage and choose **Set A**, then to
+  its end and choose **Set B**. The passage repeats until you choose
+  **Clear**. Moving A after B starts a new loop from A.
+- **Voices** (MIDI only): each instrument or line in the file is listed,
+  named after the file's tracks where it names them (*Soprano*, *Cello*),
+  otherwise after the instrument. **Mute** your own line to play or sing
+  along with the rest, or **Solo** it to hear it alone. Solo wins over mute;
+  **All on** brings everything back. Each track starts with every voice on.
+
+## MIDI files
+
+A MIDI file holds the notes, not the sound: OpenClef plays it with a set of
+General MIDI instruments (GeneralUser GS). The first MIDI track you play
+downloads those sounds, about 8 MB, so it takes a moment ("Loading
+sounds"); after that they stay in the browser. Changing the speed of a MIDI
+track never changes its pitch.
+
+On an iPhone, MIDI plays even with the silent switch on in recent versions
+of iOS. If you hear nothing, check the switch and the volume.
 
 ## Changing and removing tracks
 

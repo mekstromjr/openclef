@@ -18,6 +18,8 @@ dist/
 *.log
 # Copied from pdfjs-dist by frontend/scripts/pdfjs-assets.mjs
 frontend/static/pdfjs/
+# Written by frontend/scripts/midi-assets.mjs (synth worklet + 8 MB soundfont)
+frontend/static/midi/
 
 # --- Editors / OS ---
 .vscode/

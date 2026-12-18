@@ -210,6 +210,7 @@
           {preloaded}
           partId={entry.effective_part_id}
           title={[entry.title ?? 'Untitled', entry.part_label].filter(Boolean).join(' · ')}
+          piece={entry.arrangement_id ? { id: entry.arrangement_id, title: entry.title ?? 'Untitled' } : null}
           {endLabel}
           alwaysFill
           heading={[

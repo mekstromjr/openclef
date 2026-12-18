@@ -19,6 +19,9 @@ LICENSE
 **/build
 **/dist
 **/.vite
+# Written during the build (frontend/scripts/*-assets.mjs), never copied in
+frontend/static/pdfjs
+frontend/static/midi
 **/*.log
 
 # Editors / OS

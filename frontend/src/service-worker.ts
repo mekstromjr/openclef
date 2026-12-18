@@ -9,12 +9,12 @@
  * cache that the page manages, and are never touched here.
  */
 import { build, files, version } from '$service-worker';
-import { shellRoute } from '$lib/offline/shell';
+import { inShell, shellRoute } from '$lib/offline/shell';
 
 const sw = self as unknown as ServiceWorkerGlobalScope;
 const SHELL = `openclef-shell-${version}`;
 const PAGE = '/';
-const ASSETS = new Set([...build, ...files]);
+const ASSETS = new Set([...build, ...files].filter(inShell));
 // How long a page load waits for the server before using the saved shell.
 // A network that accepts connections but never answers (a weak venue
 // Wi-Fi) would otherwise hang the reload for a minute.

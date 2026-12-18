@@ -7,7 +7,7 @@ description: Keep time, tune, and give a starting note without leaving the score
 
 While a score is open (on a piece's page or in the setlist player), tap
 the top of the score to open its menu and choose **Tools**. A small panel
-opens in the score's bottom-right corner with three tabs. It stays in
+opens in the score's bottom-right corner with four tabs. It stays in
 fullscreen, and page turns still work while it's open. Escape or the
 close button closes it.
 
@@ -44,6 +44,13 @@ microphone.
 Tap a note to play it, and tap it again to stop; tapping another note
 switches to it. Choose the octave below the notes (4 includes middle C).
 Useful for giving a starting pitch before singing.
+
+## Tracks
+
+The piece's practice tracks, with those for the part on screen first. Tap
+one to play it; the player's controls (speed, loop, and for MIDI each
+voice's mute and solo) are below the list, so they work in fullscreen.
+See [Practice tracks](/docs/guides/tracks) for adding them.
 
 ## Reference pitch
 

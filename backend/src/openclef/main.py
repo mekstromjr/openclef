@@ -215,6 +215,15 @@ def static_file(path: Path) -> FileResponse:
     (`no-cache`): they name the release's scripts, and without the header
     browsers may reuse one for a while from its Last-Modified, so a page from
     the previous release could ask for scripts that no longer exist. The
-    service worker would also save that page as the offline shell."""
-    headers = {"Cache-Control": "no-cache"} if path.suffix == ".html" else None
+    service worker would also save that page as the offline shell.
+
+    The MIDI synthesizer and its sounds (openclef#95, `midi/`) stay out of the
+    service worker, so the browser's cache is what keeps the 8 MB soundfont:
+    a day without asking, then a revalidation by ETag."""
+    if path.suffix == ".html":
+        headers = {"Cache-Control": "no-cache"}
+    elif path.parent.name == "midi":
+        headers = {"Cache-Control": "max-age=86400"}
+    else:
+        headers = None
     return FileResponse(path, headers=headers)

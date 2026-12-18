@@ -6,7 +6,7 @@
   import { offerUndo } from '$lib/recovery/undo.svelte';
   import { measureDuration } from '$lib/tracks/measure';
   import { isLoaded, listen, player, stopListening } from '$lib/tracks/player.svelte';
-  import { TRACK_ACCEPT, canPlay, pinnedTo, trackFileUrl, trackLength, trackUploadError } from '$lib/tracks/tracks';
+  import { TRACK_ACCEPT, listening, pinnedTo, trackFileUrl, trackLength, trackUploadError } from '$lib/tracks/tracks';
 
   let {
     arrangement,
@@ -30,7 +30,7 @@
   let newLabel = $state('');
 
   function play(track: Track) {
-    void listen({ id: track.id, label: track.label, piece: arrangement.title, arrangementId: arrangement.id });
+    void listen(listening(track, arrangement));
   }
 
   async function add(event: SubmitEvent) {
@@ -107,18 +107,14 @@
       {#each tracks as track (track.id)}
         {@const sounding = isLoaded(track.id) && player.playing}
         <li class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2" data-testid="track-row">
-          {#if canPlay(track)}
-            <button
-              type="button"
-              onclick={() => play(track)}
-              aria-label={sounding ? `Pause ${track.label}` : `Play ${track.label}`}
-              class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-clef-graphite-500 hover:border-clef-claret"
-            >
-              <Icon name={sounding ? 'pause' : 'play'} />
-            </button>
-          {:else}
-            <span class="flex h-11 w-11 shrink-0 items-center justify-center text-xs text-clef-stone-300/70" title="MIDI plays in the app in a later release; download it meanwhile">MIDI</span>
-          {/if}
+          <button
+            type="button"
+            onclick={() => play(track)}
+            aria-label={sounding ? `Pause ${track.label}` : `Play ${track.label}`}
+            class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-clef-graphite-500 hover:border-clef-claret"
+          >
+            <Icon name={sounding ? 'pause' : 'play'} />
+          </button>
           <div class="min-w-0 flex-1">
             {#if renaming === track.id}
               <form onsubmit={(e) => { e.preventDefault(); void saveLabel(track); }} class="flex gap-2">

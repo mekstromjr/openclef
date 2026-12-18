@@ -109,7 +109,8 @@
     overlay,
     paused = false,
     onKey,
-    neighbours = null
+    neighbours = null,
+    piece = null
   }: {
     url: string;
     downloadUrl: string;
@@ -143,6 +144,8 @@
     /** The pieces either side in a setlist, kept open so turning past
      * either end is instant (openclef#90). */
     neighbours?: Neighbours | null;
+    /** The piece shown, for the Tools panel's practice tracks (openclef#95). */
+    piece?: { id: string; title: string } | null;
   } = $props();
 
   let container: HTMLDivElement;
@@ -1116,7 +1119,7 @@
     </div>
   {/if}
 
-  <MusicTools open={toolsOpen} onOpen={() => (toolsOpen = true)} onClose={() => (toolsOpen = false)} />
+  <MusicTools open={toolsOpen} onOpen={() => (toolsOpen = true)} onClose={() => (toolsOpen = false)} {piece} {partId} />
 
   {#if overlay}{@render overlay()}{/if}
 </div>

@@ -202,7 +202,7 @@ async def list_arrangements(
     ).all()
 
     parts_by_arrangement: dict[uuid.UUID, list[tuple]] = {}
-    listen: dict[uuid.UUID, uuid.UUID] = {}
+    listen: dict[uuid.UUID, tuple[uuid.UUID, bool]] = {}
     if rows:
         part_rows = await db.execute(
             select(Part.arrangement_id, Part.id, Part.thumbnail_storage_key)
@@ -211,18 +211,15 @@ async def list_arrangements(
         )
         for arrangement_id, part_id, thumb in part_rows:
             parts_by_arrangement.setdefault(arrangement_id, []).append((part_id, thumb))
-        # The card's play button: the first audio track (openclef#95). The
-        # listing has no user in scope; the pieces are already the visible ones.
-        for arrangement_id, track_id in await db.execute(
-            select(Track.arrangement_id, Track.id)
-            .where(
-                Track.arrangement_id.in_([row.id for row, _ in rows]),
-                Track.format != TrackFormat.MIDI.value,
-                live_tracks(),
-            )
-            .order_by(Track.created_at, Track.id)
+        # The card's play button (openclef#95): the first recording, else the
+        # first MIDI track. The listing has no user in scope; the pieces are
+        # already the visible ones.
+        for arrangement_id, track_id, track_format in await db.execute(
+            select(Track.arrangement_id, Track.id, Track.format)
+            .where(Track.arrangement_id.in_([row.id for row, _ in rows]), live_tracks())
+            .order_by(Track.format == TrackFormat.MIDI.value, Track.created_at, Track.id)
         ):
-            listen.setdefault(arrangement_id, track_id)
+            listen.setdefault(arrangement_id, (track_id, track_format == TrackFormat.MIDI.value))
 
     items = []
     for row, added_by_username in rows:
@@ -237,7 +234,8 @@ async def list_arrangements(
                 part_count=len(parts),
                 cover_part_id=cover[0] if cover else None,
                 cover_thumbnail_ready=bool(cover and cover[1]),
-                listen_track_id=listen.get(row.id),
+                listen_track_id=listen[row.id][0] if row.id in listen else None,
+                listen_track_midi=listen[row.id][1] if row.id in listen else False,
                 added_by=row.added_by, added_by_username=added_by_username,
             )
         )

@@ -78,6 +78,11 @@ async def _listen_ids(kit):
     return {item["id"]: item["listen_track_id"] for item in r.json()["items"]}
 
 
+async def _listen_midi(kit):
+    r = await kit.client.get("/api/v1/arrangements")
+    return {item["id"]: item["listen_track_midi"] for item in r.json()["items"]}
+
+
 # --- What a track may be --------------------------------------------------------
 
 
@@ -259,23 +264,28 @@ async def test_patch_renames_and_repins(app_kit):
     assert r.status_code == 422
 
 
-async def test_library_cards_offer_the_first_audio_track(app_kit):
+async def test_library_cards_offer_a_recording_before_midi(app_kit):
     await _member(app_kit)
     plain, _ = await _piece(app_kit, "Plain")
     midi_only, _ = await _piece(app_kit, "Midi only")
     mixed, (full, cello) = await _piece(app_kit, "Mixed", extra_part="Cello")
-    await _track(app_kit, midi_only, data=MIDI, name="a.mid")
-    await _track(app_kit, mixed, data=MIDI, name="first.mid")
+    only_midi = (await _track(app_kit, midi_only, data=MIDI, name="a.mid")).json()
+    first_midi = (await _track(app_kit, mixed, data=MIDI, name="first.mid")).json()
     on_cello = (await _track(app_kit, mixed, part_id=cello)).json()
     later = (await _track(app_kit, mixed, data=MP3_FRAME)).json()
 
     listen = await _listen_ids(app_kit)
-    assert (listen[plain], listen[midi_only], listen[mixed]) == (None, None, on_cello["id"])
+    # A recording wins over an earlier MIDI track; MIDI alone is still offered.
+    assert (listen[plain], listen[midi_only], listen[mixed]) == (None, only_midi["id"], on_cello["id"])
+    midi = await _listen_midi(app_kit)
+    assert (midi[plain], midi[midi_only], midi[mixed]) == (False, True, False)
 
     # The cello part goes: its track does too, so the card offers the next.
     assert (await app_kit.client.delete(f"/api/v1/arrangements/{mixed}/parts/{cello}")).status_code == 204
     assert (await _listen_ids(app_kit))[mixed] == later["id"]
     assert (await app_kit.client.delete(f"/api/v1/tracks/{later['id']}")).status_code == 204
+    assert (await _listen_ids(app_kit))[mixed] == first_midi["id"]
+    assert (await app_kit.client.delete(f"/api/v1/tracks/{first_midi['id']}")).status_code == 204
     assert (await _listen_ids(app_kit))[mixed] is None
 
 
