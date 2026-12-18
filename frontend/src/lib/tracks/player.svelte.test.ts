@@ -301,6 +301,7 @@ describe('MIDI tracks', () => {
     seek(59);
     synth.ended?.();
     expect([player.playing, player.position, synth.time]).toEqual([false, 0, 0]);
+    expect(synth.playing).toBe(false); // the synthesizer may sleep
     await toggle();
     seek(10);
     markLoop('a');

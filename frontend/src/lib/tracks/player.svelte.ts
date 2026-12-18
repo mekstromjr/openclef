@@ -222,6 +222,9 @@ function ended(): void {
   player.playing = false;
   player.position = 0;
   midi.seek(0);
+  // Let the audio thread sleep (an iPhone otherwise keeps its audio
+  // session awake after the song).
+  midi.pause();
 }
 
 export function toggle(): Promise<void> {
