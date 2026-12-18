@@ -7,7 +7,7 @@ description: Recently deleted, what OpenClef backs up by itself, and how to rest
 
 ## Recently deleted
 
-Nothing you delete is erased at once. A deleted piece, part or setlist
+Nothing you delete is erased at once. A deleted piece, part, track or setlist
 disappears straight away, then waits 30 days under **Recently deleted**
 (in the account menu) before the worker erases it for good. Right after a
 delete, a notice at the bottom of the page offers **Undo** for a few
@@ -22,6 +22,9 @@ seconds.
   the piece's first part, and plays the picked part again once it's back.
   A part of a deleted piece is restored by restoring the piece; a part that
   was deleted on its own stays deleted when its piece comes back.
+- **A track** comes back on its piece, for the part it was for. Any member
+  can restore one. A track for a deleted part or piece comes back with
+  them, and can't be restored before they are.
 - **A setlist** comes back with its running order and its shares, for its
   owner only. The people it was shared with see it again once it's back.
 
@@ -41,12 +44,13 @@ storage (its bucket, or its data directory). It holds:
 - **`openclef.dump`**: the whole database: pieces, parts, tags, setlists,
   notes, accounts and settings.
 - **`manifest.json`**: every stored file the database refers to (uploaded
-  scores, thumbnails, viewing copies), with sizes and each upload's SHA-256.
+  scores, thumbnails, viewing copies, practice tracks), with sizes and each
+  upload's SHA-256.
 - **`RESTORE.txt`**: the steps below.
 
 Backups are kept 30 days. The newest one is always kept, however old.
 
-**A backup doesn't contain the scores themselves.** It sits in the same
+**A backup doesn't contain the scores or tracks themselves.** It sits in the same
 storage as them, so it can't protect against losing that storage. Back up
 the storage itself as well (bucket replication or snapshots, or a copy of
 the data directory), and keep those copies at least as long.

@@ -33,7 +33,7 @@
       </button>
       <div class="min-w-0 flex-1">
         <a href="/arrangements/{now.arrangementId}" class="block truncate font-medium hover:underline">
-          {now.piece}{#if now.label}<span class="text-clef-stone-300/80"> · {now.label}</span>{/if}
+          {now.piece}{#if now.label}<span class="text-clef-stone-300/80">{` · ${now.label}`}</span>{/if}
         </a>
         {#if player.error}
           <p class="truncate text-xs text-clef-claret" role="alert">{player.error}</p>

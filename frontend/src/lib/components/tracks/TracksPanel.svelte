@@ -130,8 +130,7 @@
             {:else}
               <p class="truncate">{track.label}</p>
               <p class="text-xs text-clef-stone-300/70">
-                {track.format.toUpperCase()}{#if trackLength(track)} · {trackLength(track)}{/if}
-                {#if pinnedTo(track, arrangement.parts)} · for {pinnedTo(track, arrangement.parts)}{/if}
+                {[track.format.toUpperCase(), trackLength(track), pinnedTo(track, arrangement.parts) ? `for ${pinnedTo(track, arrangement.parts)}` : ''].filter(Boolean).join(' · ')}
               </p>
             {/if}
           </div>

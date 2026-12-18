@@ -375,7 +375,7 @@
             {/if}
             <button type="button" onclick={() => (addPartOpen = true)} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret">Add part</button>
             <button type="button" onclick={() => (tracksOpen = !tracksOpen)} aria-expanded={tracksOpen} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret" data-testid="tracks-button">
-              Tracks{#if arrangement.tracks?.length} ({arrangement.tracks.length}){/if}
+              Tracks{#if arrangement.tracks?.length}{` (${arrangement.tracks.length})`}{/if}
             </button>
             <button type="button" onclick={() => { notice = null; lookupSaved = null; lookupOpen = !lookupOpen; }} aria-expanded={lookupOpen} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret" data-testid="find-details">Find details</button>
             <button type="button" onclick={startEditing} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret">Edit</button>
@@ -438,12 +438,12 @@
                   class="flex min-h-9 items-center gap-1.5 rounded-full border border-clef-graphite-500 px-3 hover:border-clef-claret"
                 >
                   <Icon name={sounding ? 'pause' : 'play'} class="h-3.5 w-3.5" />
-                  {track.label}{#if part}<span class="text-clef-stone-300/70"> · {part}</span>{/if}
+                  {track.label}{#if part}<span class="text-clef-stone-300/70">{` · ${part}`}</span>{/if}
                   {#if trackLength(track)}<span class="text-clef-stone-300/70">{trackLength(track)}</span>{/if}
                 </button>
               {:else}
                 <button type="button" onclick={() => (tracksOpen = true)} class="flex min-h-9 items-center gap-1.5 rounded-full border border-dashed border-clef-graphite-500 px-3 text-clef-stone-300 hover:border-clef-claret" title="MIDI plays in the app in a later release">
-                  MIDI · {track.label}{#if part}<span class="text-clef-stone-300/70"> · {part}</span>{/if}
+                  {`MIDI · ${track.label}`}{#if part}<span class="text-clef-stone-300/70">{` · ${part}`}</span>{/if}
                 </button>
               {/if}
             </li>
