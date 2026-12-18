@@ -53,6 +53,11 @@ export const player = $state<{
   mix: FULL_MIX
 });
 
+/** How many places show the player's controls besides the mini player (the
+ * viewer's Tools panel, Tracks tab). While any does, the mini player hides:
+ * the same controls twice, one over the other. */
+export const dock = $state({ count: 0 });
+
 const CANT_PLAY = "This track can't be played here. Try downloading it.";
 /** How often the bar and the loop look at the time while playing. */
 const TICK_MS = 50;

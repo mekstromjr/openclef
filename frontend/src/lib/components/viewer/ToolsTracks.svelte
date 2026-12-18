@@ -3,11 +3,12 @@
   // beside the score, tracks for the part on screen first, with the player's
   // controls. Drawn inside the viewer, so it works in fullscreen, where the
   // mini player can't be seen. Turning pages doesn't stop the music.
+  import { untrack } from 'svelte';
   import { api, type ArrangementDetail, type Track } from '$lib/api';
   import Icon from '$lib/components/Icon.svelte';
   import TrackExtras from '$lib/components/tracks/TrackExtras.svelte';
   import TrackTransport from '$lib/components/tracks/TrackTransport.svelte';
-  import { isLoaded, listen, player } from '$lib/tracks/player.svelte';
+  import { dock, isLoaded, listen, player } from '$lib/tracks/player.svelte';
   import { forPart, listening, pinnedTo, trackLength } from '$lib/tracks/tracks';
 
   let { piece, partId }: { piece: { id: string; title: string }; partId: string | null } = $props();
@@ -34,6 +35,13 @@
     return () => {
       current = false;
     };
+  });
+
+  // This tab has the player's controls: the mini player steps aside.
+  // (untrack: the effect would otherwise depend on the count it changes.)
+  $effect(() => {
+    untrack(() => dock.count++);
+    return () => untrack(() => dock.count--);
   });
 
   const ordered = $derived(tracks ? forPart(tracks, partId) : []);

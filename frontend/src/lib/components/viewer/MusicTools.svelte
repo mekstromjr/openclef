@@ -68,7 +68,7 @@
 {#if open}
   <div
     data-music-tools
-    class="absolute bottom-3 right-3 z-30 w-[min(20rem,calc(100%-1.5rem))] rounded-lg border border-clef-graphite-500 bg-clef-charcoal/95 text-sm text-clef-stone-100 shadow-xl"
+    class="absolute bottom-3 right-3 z-30 w-[min(22rem,calc(100%-1.5rem))] rounded-lg border border-clef-graphite-500 bg-clef-charcoal/95 text-sm text-clef-stone-100 shadow-xl"
     role="dialog"
     aria-label="Music tools"
     data-testid="music-tools"
@@ -80,7 +80,7 @@
           role="tab"
           aria-selected={tools.tab === tab.id}
           onclick={() => tools.setTab(tab.id)}
-          class="rounded px-2 py-1 {tools.tab === tab.id ? 'bg-clef-graphite-700 text-clef-ivory' : 'text-clef-stone-300 hover:text-clef-ivory'}"
+          class="whitespace-nowrap rounded px-2 py-1 {tools.tab === tab.id ? 'bg-clef-graphite-700 text-clef-ivory' : 'text-clef-stone-300 hover:text-clef-ivory'}"
           data-testid="tools-tab-{tab.id}"
         >
           {tab.label}

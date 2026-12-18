@@ -8,7 +8,7 @@
   import TrackExtras from './TrackExtras.svelte';
   import TrackTransport from './TrackTransport.svelte';
   import { looping } from '$lib/tracks/loop';
-  import { player, stopListening } from '$lib/tracks/player.svelte';
+  import { dock, player, stopListening } from '$lib/tracks/player.svelte';
   import { undoNotice } from '$lib/recovery/undo.svelte';
 
   const now = $derived(player.now);
@@ -18,7 +18,7 @@
   const busy = $derived(looping(player.loop) || player.mix.muted.length > 0 || player.mix.solo.length > 0);
 </script>
 
-{#if now}
+{#if now && !dock.count}
   <div
     class="fixed inset-x-0 z-40 flex justify-center px-3 pointer-events-none transition-[bottom] {raised ? 'bottom-20' : 'bottom-3'}"
     data-testid="mini-player"
