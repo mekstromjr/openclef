@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { ApiError } from '$lib/api';
 import {
   SPEEDS,
-  canPlay,
   clock,
   defaultLabel,
   durationMs,
+  forPart,
+  listening,
   pinnedTo,
   speedLabel,
   trackFileUrl,
@@ -13,10 +14,20 @@ import {
   trackUploadError
 } from './tracks';
 
-describe('canPlay', () => {
-  it('plays audio, not MIDI (yet)', () => {
-    for (const format of ['mp3', 'm4a', 'ogg', 'wav', 'flac'] as const) expect(canPlay({ format })).toBe(true);
-    expect(canPlay({ format: 'midi' })).toBe(false);
+describe('listening', () => {
+  const piece = { id: 'a1', title: 'Hymn' };
+
+  it('sends MIDI to the synthesizer and recordings to <audio>', () => {
+    for (const format of ['mp3', 'm4a', 'ogg', 'wav', 'flac'] as const) {
+      expect(listening({ id: 't', label: 'Full', format }, piece).midi).toBe(false);
+    }
+    expect(listening({ id: 't', label: 'Full', format: 'midi' }, piece)).toEqual({
+      id: 't',
+      label: 'Full',
+      piece: 'Hymn',
+      arrangementId: 'a1',
+      midi: true
+    });
   });
 });
 
@@ -88,5 +99,25 @@ describe('trackUploadError', () => {
     expect(trackUploadError(new ApiError(0, 'network_error'))).toBe('Network error. Check your connection and try again.');
     expect(trackUploadError(new ApiError(422, 'other'))).toBe('Upload failed (422).');
     expect(trackUploadError(new Error('x'))).toBe('Upload failed.');
+  });
+});
+
+describe('forPart', () => {
+  const tracks = [
+    { id: 'violin', part_id: 'v' },
+    { id: 'full', part_id: null },
+    { id: 'cello', part_id: 'c' },
+    { id: 'full2', part_id: null },
+    { id: 'cello2', part_id: 'c' }
+  ];
+  const order = (partId: string | null) => forPart(tracks, partId).map((t) => t.id);
+
+  it("puts the part on screen first, then the whole piece's, then the rest", () => {
+    expect(order('c')).toEqual(['cello', 'cello2', 'full', 'full2', 'violin']);
+  });
+
+  it('starts with the whole piece when no part matches', () => {
+    expect(order(null)).toEqual(['full', 'full2', 'violin', 'cello', 'cello2']);
+    expect(order('x')).toEqual(['full', 'full2', 'violin', 'cello', 'cello2']);
   });
 });

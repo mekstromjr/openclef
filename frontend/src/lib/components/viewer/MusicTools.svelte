@@ -13,13 +13,28 @@
   import { BEATS_MAX, BEATS_MIN, TEMPO_MAX, TEMPO_MIN, type Mode } from '$lib/tools/metronome';
   import { A4_MAX, A4_MIN, midiOf, nearestNote, NOTE_NAMES } from '$lib/tools/pitch';
   import { tools, type Tab } from '$lib/tools/tools.svelte';
+  import ToolsTracks from './ToolsTracks.svelte';
 
-  let { open, onOpen, onClose }: { open: boolean; onOpen: () => void; onClose: () => void } = $props();
+  let {
+    open,
+    onOpen,
+    onClose,
+    piece = null,
+    partId = null
+  }: {
+    open: boolean;
+    onOpen: () => void;
+    onClose: () => void;
+    /** The piece on screen, for its practice tracks (openclef#95). */
+    piece?: { id: string; title: string } | null;
+    partId?: string | null;
+  } = $props();
 
   const TABS: { id: Tab; label: string }[] = [
     { id: 'metronome', label: 'Metronome' },
     { id: 'tuner', label: 'Tuner' },
-    { id: 'pipe', label: 'Pitch pipe' }
+    { id: 'pipe', label: 'Pitch pipe' },
+    { id: 'tracks', label: 'Tracks' }
   ];
   const MODES: { id: Mode; label: string }[] = [
     { id: 'sound', label: 'Sound' },
@@ -161,7 +176,7 @@
           {/if}
           {#if tools.micError}<p class="text-xs text-clef-claret" data-testid="tuner-error">{tools.micError}</p>{/if}
         </div>
-      {:else}
+      {:else if tools.tab === 'pipe'}
         <div class="grid grid-cols-4 gap-1.5" data-testid="pipe-notes">
           {#each NOTE_NAMES as name, index (name)}
             {@const midi = midiOf(index, tools.octave)}
@@ -188,9 +203,13 @@
           </select>
         </label>
         <p class="text-xs text-clef-stone-300/70">Tap a note to play it; tap it again to stop.</p>
+      {:else if piece}
+        <ToolsTracks {piece} {partId} />
+      {:else}
+        <p class="text-xs text-clef-stone-300">No piece is open.</p>
       {/if}
 
-      {#if tools.tab !== 'metronome'}
+      {#if tools.tab === 'tuner' || tools.tab === 'pipe'}
         <label class="flex items-center justify-between gap-2 border-t border-clef-graphite-500 pt-2 text-xs text-clef-stone-300">
           Reference pitch: A =
           <span class="flex items-center gap-1">

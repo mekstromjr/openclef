@@ -153,8 +153,11 @@ export interface ArrangementSummary {
   part_count: number;
   cover_part_id: string | null;
   cover_thumbnail_ready: boolean;
-  /** The first audio track, for the card's play button (openclef#95). */
+  /** The card's play button (openclef#95): the first recording, else the
+   * first MIDI track. */
   listen_track_id?: string | null;
+  /** Whether that track is MIDI (played by the synthesizer). */
+  listen_track_midi?: boolean;
   /** Who added it, for reference only: the library is shared (openclef#85). */
   added_by: string | null;
   added_by_username: string | null;

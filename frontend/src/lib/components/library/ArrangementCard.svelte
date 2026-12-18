@@ -19,7 +19,7 @@
 
   function quickListen() {
     if (!listenId) return;
-    void listen({ id: listenId, label: null, piece: item.title, arrangementId: item.id });
+    void listen({ id: listenId, label: null, piece: item.title, arrangementId: item.id, midi: item.listen_track_midi ?? false });
   }
 </script>
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shellRoute } from './shell';
+import { inShell, shellRoute } from './shell';
 
 const origin = 'https://openclef.example';
 const assets = new Set(['/_app/immutable/entry/start.js', '/favicon.png', '/_app/version.json']);
@@ -28,5 +28,18 @@ describe('shellRoute', () => {
     expect(route('/_app/immutable/entry/start.js', 'cors', 'GET', 'https://elsewhere.example')).toBe('network');
     expect(route('/setlists', 'navigate', 'POST')).toBe('network');
     expect(route('/robots.txt', 'cors')).toBe('network');
+  });
+});
+
+describe('inShell', () => {
+  it('keeps the MIDI synthesizer and sounds out of the shell', () => {
+    expect(inShell('/midi/GeneralUserGS.sf3')).toBe(false);
+    expect(inShell('/midi/spessasynth_processor.min.js')).toBe(false);
+  });
+
+  it('keeps everything else', () => {
+    expect(inShell('/pdfjs/wasm/openjpeg.wasm')).toBe(true);
+    expect(inShell('/favicon.svg')).toBe(true);
+    expect(inShell('/_app/immutable/entry/app.js')).toBe(true);
   });
 });

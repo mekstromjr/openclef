@@ -348,9 +348,11 @@ class ArrangementSummary(BaseModel):
     # First-uploaded part: its PDF opens from the card, its thumbnail is the cover.
     cover_part_id: uuid.UUID | None
     cover_thumbnail_ready: bool
-    # The first audio track, for the card's play button (MIDI isn't played
-    # in the library); null when the piece has none (openclef#95).
+    # The card's play button (openclef#95): the first recording, else the
+    # first MIDI track; null when the piece has none. `listen_track_midi`
+    # says which player the browser needs.
     listen_track_id: uuid.UUID | None = None
+    listen_track_midi: bool = False
     added_by: uuid.UUID | None = None
     added_by_username: str | None = None
 

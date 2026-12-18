@@ -26,7 +26,7 @@
   import Icon from '$lib/components/Icon.svelte';
   import TracksPanel from '$lib/components/tracks/TracksPanel.svelte';
   import { isLoaded, listen, player, stopListening } from '$lib/tracks/player.svelte';
-  import { canPlay, pinnedTo, trackLength } from '$lib/tracks/tracks';
+  import { listening, pinnedTo, trackLength } from '$lib/tracks/tracks';
 
   const LOOKUP_POLL_MS = 15_000;
   const id = $derived(page.params.id as string);
@@ -430,22 +430,16 @@
             {@const sounding = isLoaded(track.id) && player.playing}
             {@const part = pinnedTo(track, arrangement.parts)}
             <li>
-              {#if canPlay(track)}
-                <button
-                  type="button"
-                  onclick={() => listen({ id: track.id, label: track.label, piece: arrangement!.title, arrangementId: arrangement!.id })}
-                  aria-label={sounding ? `Pause ${track.label}` : `Play ${track.label}`}
-                  class="flex min-h-9 items-center gap-1.5 rounded-full border border-clef-graphite-500 px-3 hover:border-clef-claret"
-                >
-                  <Icon name={sounding ? 'pause' : 'play'} class="h-3.5 w-3.5" />
-                  {track.label}{#if part}<span class="text-clef-stone-300/70">{` · ${part}`}</span>{/if}
-                  {#if trackLength(track)}<span class="text-clef-stone-300/70">{trackLength(track)}</span>{/if}
-                </button>
-              {:else}
-                <button type="button" onclick={() => (tracksOpen = true)} class="flex min-h-9 items-center gap-1.5 rounded-full border border-dashed border-clef-graphite-500 px-3 text-clef-stone-300 hover:border-clef-claret" title="MIDI plays in the app in a later release">
-                  {`MIDI · ${track.label}`}{#if part}<span class="text-clef-stone-300/70">{` · ${part}`}</span>{/if}
-                </button>
-              {/if}
+              <button
+                type="button"
+                onclick={() => listen(listening(track, arrangement!))}
+                aria-label={sounding ? `Pause ${track.label}` : `Play ${track.label}`}
+                class="flex min-h-9 items-center gap-1.5 rounded-full border border-clef-graphite-500 px-3 hover:border-clef-claret"
+              >
+                <Icon name={sounding ? 'pause' : 'play'} class="h-3.5 w-3.5" />
+                {track.label}{#if part}<span class="text-clef-stone-300/70">{` · ${part}`}</span>{/if}
+                {#if track.format === 'midi'}<span class="text-clef-stone-300/70">MIDI</span>{:else if trackLength(track)}<span class="text-clef-stone-300/70">{trackLength(track)}</span>{/if}
+              </button>
             </li>
           {/each}
         </ul>
@@ -487,6 +481,7 @@
             downloadUrl={`/api/v1/parts/${activePart.id}/file?download=1`}
             partId={activePart.id}
             title={`${arrangement.title} · ${activePart.label}`}
+            piece={{ id: arrangement.id, title: arrangement.title }}
           />
         {/key}
       {:else}

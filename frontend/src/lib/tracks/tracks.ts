@@ -1,6 +1,7 @@
 // Practice tracks (openclef#95): the rules the piece page, the library and
 // the player share. Pure, so they're tested without a browser.
 import { ApiError, uploadErrorMessage, type Part, type Track } from '$lib/api';
+import type { Listening } from './player.svelte';
 
 /** What the file picker offers. The server decides from the bytes. */
 export const TRACK_ACCEPT = 'audio/*,.mp3,.m4a,.aac,.ogg,.oga,.opus,.wav,.flac,.mid,.midi';
@@ -8,10 +9,13 @@ export const TRACK_ACCEPT = 'audio/*,.mp3,.m4a,.aac,.ogg,.oga,.opus,.wav,.flac,.
 /** Speeds offered for practice, slowest first. */
 export const SPEEDS = [0.5, 0.6, 0.7, 0.75, 0.8, 0.9, 1, 1.1, 1.25] as const;
 
-/** MIDI is a list of notes, not sound: it needs a synthesizer, which comes
- * later (part 2). Until then a MIDI track is a download. */
-export function canPlay(track: Pick<Track, 'format'>): boolean {
-  return track.format !== 'midi';
+/** What the player needs to play `track` of `piece`. MIDI is a list of
+ * notes, not sound: the synthesizer plays it, not <audio>. */
+export function listening(
+  track: Pick<Track, 'id' | 'label' | 'format'>,
+  piece: { id: string; title: string }
+): Listening {
+  return { id: track.id, label: track.label, piece: piece.title, arrangementId: piece.id, midi: track.format === 'midi' };
 }
 
 export function trackFileUrl(id: string, download = false): string {
@@ -71,4 +75,14 @@ export function trackUploadError(error: unknown): string {
     if (error.status === 404) return 'This piece was deleted.';
   }
   return uploadErrorMessage(error);
+}
+
+/** The viewer's Tracks tab order: tracks for the part on screen first, then
+ * those for the whole piece, then other parts'. Upload order within each. */
+export function forPart<T extends Pick<Track, 'part_id'>>(tracks: T[], partId: string | null): T[] {
+  const rank = (track: T) => (partId && track.part_id === partId ? 0 : track.part_id ? 2 : 1);
+  return tracks
+    .map((track, index) => ({ track, index }))
+    .sort((x, y) => rank(x.track) - rank(y.track) || x.index - y.index)
+    .map(({ track }) => track);
 }

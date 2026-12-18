@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "predev": "node scripts/pdfjs-assets.mjs",
+    "predev": "node scripts/pdfjs-assets.mjs && node scripts/midi-assets.mjs",
     "dev": "vite dev",
-    "prebuild": "node scripts/pdfjs-assets.mjs",
+    "prebuild": "node scripts/pdfjs-assets.mjs && node scripts/midi-assets.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
@@ -32,6 +32,8 @@
     "@fontsource/inter": "5.2.8",
     "@fontsource/jetbrains-mono": "5.2.8",
     "minisearch": "7.2.0",
-    "pdfjs-dist": "6.4.299"
+    "pdfjs-dist": "6.4.299",
+    "spessasynth_core": "4.4.16",
+    "spessasynth_lib": "4.4.13"
   }
 }

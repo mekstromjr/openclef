@@ -1,15 +1,21 @@
 <script lang="ts">
   // The bar at the bottom while a track plays (openclef#95). Layout level,
   // so a quick listen from the library keeps going while you browse. The
-  // filled score viewer (z-50) covers it; the music keeps playing.
+  // filled score viewer (z-50) covers it; the music keeps playing, and the
+  // viewer's Tools panel has the same controls. "Practice" opens the loop
+  // and, for MIDI, the voices.
   import Icon from '$lib/components/Icon.svelte';
-  import { player, seek, setSpeed, stopListening, toggle } from '$lib/tracks/player.svelte';
-  import { SPEEDS, clock, speedLabel } from '$lib/tracks/tracks';
+  import TrackExtras from './TrackExtras.svelte';
+  import TrackTransport from './TrackTransport.svelte';
+  import { looping } from '$lib/tracks/loop';
+  import { player, stopListening } from '$lib/tracks/player.svelte';
   import { undoNotice } from '$lib/recovery/undo.svelte';
 
   const now = $derived(player.now);
   // Make room for the Undo notice, which uses the same strip of screen.
   const raised = $derived(!!undoNotice.offer);
+  let practice = $state(false);
+  const busy = $derived(looping(player.loop) || player.mix.muted.length > 0 || player.mix.solo.length > 0);
 </script>
 
 {#if now}
@@ -18,65 +24,40 @@
     data-testid="mini-player"
   >
     <div
-      class="pointer-events-auto flex w-full max-w-2xl items-center gap-2 rounded-lg border border-clef-graphite-500 bg-clef-graphite-700/95 px-2 py-1.5 text-sm text-clef-ivory shadow-lg backdrop-blur"
+      class="pointer-events-auto w-full max-w-2xl rounded-lg border border-clef-graphite-500 bg-clef-graphite-700/95 px-2 py-1.5 text-sm text-clef-ivory shadow-lg backdrop-blur"
       role="region"
       aria-label="Track player"
     >
-      <button
-        type="button"
-        onclick={() => toggle()}
-        aria-label={player.playing ? 'Pause' : 'Play'}
-        class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-clef-claret text-clef-ivory hover:bg-clef-claret/90"
-        data-testid="mini-player-toggle"
-      >
-        <Icon name={player.playing ? 'pause' : 'play'} class="h-5 w-5" />
-      </button>
-      <div class="min-w-0 flex-1">
-        <a href="/arrangements/{now.arrangementId}" class="block truncate font-medium hover:underline">
-          {now.piece}{#if now.label}<span class="text-clef-stone-300/80">{` · ${now.label}`}</span>{/if}
-        </a>
-        {#if player.error}
-          <p class="truncate text-xs text-clef-claret" role="alert">{player.error}</p>
-        {:else}
-          <div class="flex items-center gap-2 text-xs text-clef-stone-300/80">
-            <span class="w-10 shrink-0 tabular-nums">{clock(player.position)}</span>
-            <input
-              type="range"
-              min="0"
-              max={player.duration || 0}
-              step="0.1"
-              value={player.position}
-              disabled={!player.duration}
-              oninput={(e) => seek(Number((e.currentTarget as HTMLInputElement).value))}
-              aria-label="Position"
-              class="h-1 min-w-0 flex-1 accent-clef-claret"
-            />
-            <span class="w-10 shrink-0 text-right tabular-nums">
-              {player.loading && !player.duration ? '…' : clock(player.duration)}
-            </span>
-          </div>
-        {/if}
-      </div>
-      <label class="shrink-0">
-        <span class="sr-only">Speed</span>
-        <select
-          value={player.speed}
-          onchange={(e) => setSpeed(Number((e.currentTarget as HTMLSelectElement).value))}
-          class="h-9 rounded border border-clef-graphite-500 bg-clef-charcoal px-1 text-xs"
-          title="Speed (the pitch stays the same)"
-          data-testid="mini-player-speed"
+      {#if practice}
+        <div class="border-b border-clef-graphite-500 px-1 pb-2 mb-1.5">
+          <TrackExtras />
+        </div>
+      {/if}
+      <div class="flex items-center gap-2">
+        <TrackTransport>
+          {#snippet title()}
+            <a href="/arrangements/{now.arrangementId}" class="block truncate font-medium hover:underline">
+              {now.piece}{#if now.label}<span class="text-clef-stone-300/80">{` · ${now.label}`}</span>{/if}
+            </a>
+          {/snippet}
+        </TrackTransport>
+        <button
+          type="button"
+          onclick={() => (practice = !practice)}
+          aria-expanded={practice}
+          class="h-9 shrink-0 rounded border px-2 text-xs {practice || busy ? 'border-clef-claret text-clef-ivory' : 'border-clef-graphite-500 text-clef-stone-300 hover:text-clef-ivory'}"
+          title="Loop a passage{player.voices.length ? ', mute or solo voices' : ''}"
+          data-testid="mini-player-practice"
+        >Practice</button>
+        <button
+          type="button"
+          onclick={stopListening}
+          aria-label="Stop and close"
+          class="flex h-11 w-9 shrink-0 items-center justify-center text-clef-stone-300 hover:text-clef-ivory"
         >
-          {#each SPEEDS as rate (rate)}<option value={rate}>{speedLabel(rate)}</option>{/each}
-        </select>
-      </label>
-      <button
-        type="button"
-        onclick={stopListening}
-        aria-label="Stop and close"
-        class="flex h-11 w-9 shrink-0 items-center justify-center text-clef-stone-300 hover:text-clef-ivory"
-      >
-        <Icon name="close" />
-      </button>
+          <Icon name="close" />
+        </button>
+      </div>
     </div>
   </div>
 {/if}

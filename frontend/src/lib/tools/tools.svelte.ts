@@ -11,7 +11,7 @@ import { A4_DEFAULT, clampA4, detectPitch, frequencyOf, median } from './pitch';
 
 const SETTINGS_KEY = 'openclef.tools';
 
-export type Tab = 'metronome' | 'tuner' | 'pipe';
+export type Tab = 'metronome' | 'tuner' | 'pipe' | 'tracks';
 
 interface Saved {
   bpm: number;
@@ -32,7 +32,7 @@ function load(): Saved {
       mode: ['sound', 'light', 'both'].includes(raw.mode) ? raw.mode : fallback.mode,
       a4: clampA4(raw.a4 ?? fallback.a4),
       octave: [2, 3, 4, 5].includes(raw.octave) ? raw.octave : fallback.octave,
-      tab: ['metronome', 'tuner', 'pipe'].includes(raw.tab) ? raw.tab : fallback.tab
+      tab: ['metronome', 'tuner', 'pipe', 'tracks'].includes(raw.tab) ? raw.tab : fallback.tab
     };
   } catch {
     return fallback;
