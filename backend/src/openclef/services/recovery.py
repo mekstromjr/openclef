@@ -10,6 +10,11 @@
   piece doesn't bring it back.
 - Deleting a setlist hides it with its entries and shares
   (`Setlist.deleted_at`); its owner can restore it.
+- Deleting a track hides it the same way (`Track.deleted_at`); any member
+  can restore it while its piece, and its part if it's pinned to one, are
+  in the library. A track on a deleted part or piece is hidden without a
+  mark of its own and comes back with them; the foreign keys erase it with
+  them (openclef#95).
 - Parts removed before release 0.41 deleted their row at once; their files
   still wait in `storage_purges`.
 
@@ -32,6 +37,7 @@ from openclef.config import get_settings
 from openclef.models.library import Arrangement, Part
 from openclef.models.operations import StoragePurge
 from openclef.models.setlist import Setlist, SetlistItem
+from openclef.models.track import Track
 from openclef.services.uploads import display_key, thumbnail_key
 from openclef.storage import Storage
 
@@ -46,6 +52,7 @@ def retention() -> timedelta:
 class PurgeResult:
     pieces: int = 0
     parts: int = 0
+    tracks: int = 0
     setlists: int = 0
     files: int = 0
     failed: int = 0
@@ -66,6 +73,10 @@ async def _piece_keys(db: AsyncSession, arrangement_id: uuid.UUID) -> list[str]:
     keys: list[str] = []
     for row in rows:
         keys += _part_keys(*row)
+    # Tracks cascade with the piece; their files don't.
+    keys += (
+        await db.execute(select(Track.storage_key).where(Track.arrangement_id == arrangement_id))
+    ).scalars().all()
     return list(dict.fromkeys(keys))
 
 
@@ -132,15 +143,40 @@ async def purge_deleted(db: AsyncSession, storage: Storage, *, now: datetime | N
         if row is None:  # restored meanwhile, or purged with its piece
             await db.rollback()
             continue
-        keys = list(dict.fromkeys(_part_keys(*row)))
-        # Notes and the page flow cascade; entries that chose it lose the
-        # choice (SET NULL) and keep playing the first part.
+        # Tracks pinned to it cascade with it; their files don't.
+        pinned = (await db.execute(select(Track.storage_key).where(Track.part_id == part_id))).scalars().all()
+        keys = list(dict.fromkeys([*_part_keys(*row), *pinned]))
+        # Notes, the page flow and pinned tracks cascade; entries that chose
+        # it lose the choice (SET NULL) and keep playing the first part.
         await db.execute(delete(Part).where(Part.id == part_id))
         await db.commit()
         result.parts += 1
         for key in keys:
             result.failed += not await _erase(storage, key)
         log.info("openclef.recovery.part_purged", part_id=str(part_id), files=len(keys))
+
+    for track_id in (
+        await db.execute(
+            select(Track.id)
+            .where(Track.deleted_at.is_not(None), Track.deleted_at < cutoff)
+            .order_by(Track.deleted_at)
+        )
+    ).scalars().all():
+        key = (
+            await db.execute(
+                select(Track.storage_key)
+                .where(Track.id == track_id, Track.deleted_at.is_not(None), Track.deleted_at < cutoff)
+                .with_for_update(skip_locked=True)
+            )
+        ).scalar_one_or_none()
+        if key is None:  # restored meanwhile, or purged with its part or piece
+            await db.rollback()
+            continue
+        await db.execute(delete(Track).where(Track.id == track_id))
+        await db.commit()
+        result.tracks += 1
+        result.failed += not await _erase(storage, key)
+        log.info("openclef.recovery.track_purged", track_id=str(track_id))
 
     for setlist_id in (
         await db.execute(
@@ -282,6 +318,35 @@ async def restore_part(db: AsyncSession, part_id: uuid.UUID) -> uuid.UUID:
     return part.arrangement_id
 
 
+async def restore_track(db: AsyncSession, track_id: uuid.UUID) -> uuid.UUID:
+    """Undo a track delete. Only while its piece, and its part if it's
+    pinned to one, are in the library: otherwise it comes back with them.
+    Returns the piece's id. The caller commits."""
+    track = (
+        await db.execute(
+            select(Track).where(Track.id == track_id, Track.deleted_at.is_not(None)).with_for_update()
+        )
+    ).scalar_one_or_none()
+    if track is None:
+        raise RestoreError("deleted_track_not_found")
+    piece_live = (
+        await db.execute(
+            select(Arrangement.id).where(Arrangement.id == track.arrangement_id, Arrangement.deleted_at.is_(None))
+        )
+    ).first()
+    if piece_live is None:
+        raise RestoreError("piece_deleted")
+    if track.part_id is not None:
+        part_live = (
+            await db.execute(select(Part.id).where(Part.id == track.part_id, Part.deleted_at.is_(None)))
+        ).first()
+        if part_live is None:
+            raise RestoreError("part_deleted")
+    track.deleted_at = None
+    track.deleted_by = None
+    return track.arrangement_id
+
+
 async def restore_setlist(db: AsyncSession, setlist_id: uuid.UUID, owner_id: uuid.UUID) -> None:
     """Undo a setlist delete, for its owner: entries, shares and all. Bumps
     updated_at so a tab holding the old copy reloads before saving. The
@@ -307,5 +372,6 @@ __all__ = [
     "restore_part",
     "restore_piece",
     "restore_setlist",
+    "restore_track",
     "retention",
 ]

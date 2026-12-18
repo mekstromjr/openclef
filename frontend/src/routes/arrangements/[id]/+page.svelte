@@ -23,6 +23,10 @@
   import PdfViewer from '$lib/components/viewer/PdfViewer.svelte';
   import { authState } from '$lib/stores/auth.svelte';
   import { offerUndo } from '$lib/recovery/undo.svelte';
+  import Icon from '$lib/components/Icon.svelte';
+  import TracksPanel from '$lib/components/tracks/TracksPanel.svelte';
+  import { isLoaded, listen, player, stopListening } from '$lib/tracks/player.svelte';
+  import { canPlay, pinnedTo, trackLength } from '$lib/tracks/tracks';
 
   const LOOKUP_POLL_MS = 15_000;
   const id = $derived(page.params.id as string);
@@ -42,6 +46,7 @@
   let error = $state<string | null>(null);
   let activePartId = $state<string | null>(null);
   let addPartOpen = $state(false);
+  let tracksOpen = $state(false);
   let addToSetlistOpen = $state(false);
   let notice = $state<string | null>(null);
   let editing = $state(false);
@@ -215,6 +220,7 @@
     try {
       const { id, title } = arrangement;
       await api.delete(`/api/v1/arrangements/${id}`);
+      if (player.now?.arrangementId === id) stopListening();
       offerUndo('piece', id, title, () => goto(`/arrangements/${id}`));
       await goto('/');
     } catch {
@@ -368,6 +374,9 @@
               <button type="button" onclick={() => (addToSetlistOpen = true)} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret">Add to setlist</button>
             {/if}
             <button type="button" onclick={() => (addPartOpen = true)} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret">Add part</button>
+            <button type="button" onclick={() => (tracksOpen = !tracksOpen)} aria-expanded={tracksOpen} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret" data-testid="tracks-button">
+              Tracks{#if arrangement.tracks?.length}{` (${arrangement.tracks.length})`}{/if}
+            </button>
             <button type="button" onclick={() => { notice = null; lookupSaved = null; lookupOpen = !lookupOpen; }} aria-expanded={lookupOpen} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret" data-testid="find-details">Find details</button>
             <button type="button" onclick={startEditing} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret">Edit</button>
           </div>
@@ -410,6 +419,36 @@
                 }}
           />
         </div>
+      {/if}
+
+      {#if tracksOpen && !editing}
+        <TracksPanel {arrangement} onChanged={() => load(id)} onClose={() => (tracksOpen = false)} />
+      {:else if arrangement.tracks?.length && !editing}
+        <!-- Practice tracks at a glance (openclef#95); the panel manages them. -->
+        <ul class="flex flex-wrap items-center gap-2 text-xs" aria-label="Practice tracks" data-testid="track-chips">
+          {#each arrangement.tracks as track (track.id)}
+            {@const sounding = isLoaded(track.id) && player.playing}
+            {@const part = pinnedTo(track, arrangement.parts)}
+            <li>
+              {#if canPlay(track)}
+                <button
+                  type="button"
+                  onclick={() => listen({ id: track.id, label: track.label, piece: arrangement!.title, arrangementId: arrangement!.id })}
+                  aria-label={sounding ? `Pause ${track.label}` : `Play ${track.label}`}
+                  class="flex min-h-9 items-center gap-1.5 rounded-full border border-clef-graphite-500 px-3 hover:border-clef-claret"
+                >
+                  <Icon name={sounding ? 'pause' : 'play'} class="h-3.5 w-3.5" />
+                  {track.label}{#if part}<span class="text-clef-stone-300/70">{` · ${part}`}</span>{/if}
+                  {#if trackLength(track)}<span class="text-clef-stone-300/70">{trackLength(track)}</span>{/if}
+                </button>
+              {:else}
+                <button type="button" onclick={() => (tracksOpen = true)} class="flex min-h-9 items-center gap-1.5 rounded-full border border-dashed border-clef-graphite-500 px-3 text-clef-stone-300 hover:border-clef-claret" title="MIDI plays in the app in a later release">
+                  {`MIDI · ${track.label}`}{#if part}<span class="text-clef-stone-300/70">{` · ${part}`}</span>{/if}
+                </button>
+              {/if}
+            </li>
+          {/each}
+        </ul>
       {/if}
 
       {#if arrangement.setlists.length && !editing}

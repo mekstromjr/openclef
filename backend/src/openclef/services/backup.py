@@ -45,6 +45,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from openclef.config import Settings, get_settings
 from openclef.models.library import Part
 from openclef.models.operations import BackupRun, StoragePurge
+from openclef.models.track import Track
 from openclef.storage import Storage
 
 log = structlog.get_logger()
@@ -167,8 +168,9 @@ def pg_dump_dumper(settings: Settings | None = None) -> Dumper:
 
 async def manifest(db: AsyncSession, *, created_at: datetime, version: str) -> dict:
     """Every stored file the database refers to: each part's upload,
-    thumbnail and viewing copy (pieces waiting for their purge included),
-    and removed parts' files still waiting to be erased."""
+    thumbnail and viewing copy, each practice track (those waiting in
+    Recently deleted included), and removed parts' files still waiting to
+    be erased."""
     revision = (await db.execute(text("SELECT version_num FROM alembic_version"))).scalar_one_or_none()
     files: dict[str, dict] = {}
     rows = await db.execute(
@@ -188,6 +190,12 @@ async def manifest(db: AsyncSession, *, created_at: datetime, version: str) -> d
             files[thumb] = {"key": thumb, "kind": "thumbnail", "part_id": str(part_id)}
         if display and display not in files:
             files[display] = {"key": display, "kind": "viewing_copy", "part_id": str(part_id), "size": display_size}
+    for track_id, key, size, sha256 in await db.execute(
+        select(Track.id, Track.storage_key, Track.file_size_bytes, Track.file_hash_sha256).order_by(
+            Track.created_at, Track.id
+        )
+    ):
+        files.setdefault(key, {"key": key, "kind": "track", "track_id": str(track_id), "size": size, "sha256": sha256})
     for key, purge_after in await db.execute(select(StoragePurge.key, StoragePurge.purge_after)):
         files.setdefault(key, {"key": key, "kind": "removed", "purge_after": purge_after.isoformat()})
     return {

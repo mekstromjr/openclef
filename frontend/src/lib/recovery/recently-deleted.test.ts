@@ -17,6 +17,7 @@ describe('restoreUrl', () => {
     expect(restoreUrl('piece', 'a')).toBe('/api/v1/recently-deleted/pieces/a/restore');
     expect(restoreUrl('part', 'b')).toBe('/api/v1/recently-deleted/parts/b/restore');
     expect(restoreUrl('setlist', 'c')).toBe('/api/v1/recently-deleted/setlists/c/restore');
+    expect(restoreUrl('track', 'd')).toBe('/api/v1/recently-deleted/tracks/d/restore');
   });
 });
 
@@ -50,6 +51,7 @@ describe('wording', () => {
   it('calls a part a part', () => {
     expect(deletedMessage('part', 'Cello')).toBe('Deleted the Cello part.');
     expect(deletedMessage('piece', 'Elegy')).toBe('Deleted Elegy.');
+    expect(deletedMessage('track', 'Slow take')).toBe('Deleted the track Slow take.');
   });
 });
 
@@ -57,7 +59,9 @@ describe('isEmpty', () => {
   const none = { pieces: [], parts: [], setlists: [], retention_days: 30 };
   it('is empty only with nothing in any section', () => {
     expect(isEmpty(none)).toBe(true);
-    for (const key of ['pieces', 'parts', 'setlists'] as const) {
+    // A server from before tracks sends no tracks list.
+    expect(isEmpty({ ...none, tracks: [] })).toBe(true);
+    for (const key of ['pieces', 'parts', 'tracks', 'setlists'] as const) {
       expect(isEmpty({ ...none, [key]: [{}] } as never)).toBe(false);
     }
   });
@@ -67,8 +71,11 @@ describe('restoreError', () => {
   it('explains a part on a deleted piece', () => {
     expect(restoreError('piece_deleted', 'Cello')).toBe('Cello is on a deleted piece. Restore the piece first.');
   });
+  it('explains a track on a deleted part', () => {
+    expect(restoreError('part_deleted', 'Slow')).toBe('Slow is on a deleted part. Restore the part first.');
+  });
   it('explains something already gone', () => {
-    for (const code of ['deleted_piece_not_found', 'deleted_part_not_found', 'deleted_setlist_not_found']) {
+    for (const code of ['deleted_piece_not_found', 'deleted_part_not_found', 'deleted_track_not_found', 'deleted_setlist_not_found']) {
       expect(restoreError(code, 'X')).toBe("X can't be restored any more: it was restored already, or erased.");
     }
   });

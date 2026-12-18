@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { ArrangementSummary } from '$lib/api';
   import Difficulty from './Difficulty.svelte';
+  import Icon from '$lib/components/Icon.svelte';
+  import { isLoaded, listen, player } from '$lib/tracks/player.svelte';
 
   let { item, layout = 'grid' }: { item: ArrangementSummary; layout?: 'grid' | 'list' } = $props();
 
@@ -11,7 +13,29 @@
       : null
   );
   const composers = $derived(item.composer.join(' · '));
+  // A quick listen (openclef#95): "which arrangement is this?"
+  const listenId = $derived(item.listen_track_id ?? null);
+  const sounding = $derived(isLoaded(listenId) && player.playing);
+
+  function quickListen() {
+    if (!listenId) return;
+    void listen({ id: listenId, label: null, piece: item.title, arrangementId: item.id });
+  }
 </script>
+
+{#snippet listenButton(place: string)}
+  <!-- Beside the link, not in it: a button inside a link is two controls in one. -->
+  <button
+    type="button"
+    onclick={quickListen}
+    aria-label={sounding ? `Pause ${item.title}` : `Listen to ${item.title}`}
+    title={sounding ? 'Pause' : 'Listen'}
+    class="absolute {place} flex h-11 w-11 items-center justify-center rounded-full bg-clef-charcoal/85 text-clef-ivory shadow ring-1 ring-clef-graphite-500 hover:bg-clef-claret"
+    data-testid="quick-listen"
+  >
+    <Icon name={sounding ? 'pause' : 'play'} class="h-5 w-5" />
+  </button>
+{/snippet}
 
 {#snippet cover(sizeClass: string)}
   <div class="{sizeClass} shrink-0 rounded bg-clef-ivory/95 overflow-hidden flex items-center justify-center">
@@ -24,6 +48,7 @@
 {/snippet}
 
 {#if layout === 'grid'}
+  <div class="relative">
   <a
     {href}
     class="group block rounded-lg border border-clef-graphite-500 bg-clef-graphite-700/40 p-3 hover:border-clef-claret transition-colors"
@@ -44,10 +69,13 @@
       </div>
     </div>
   </a>
+  {#if listenId}{@render listenButton('right-5 top-5')}{/if}
+  </div>
 {:else}
+  <div class="relative">
   <a
     {href}
-    class="group flex items-center gap-4 rounded-lg border border-clef-graphite-500 bg-clef-graphite-700/40 p-2 hover:border-clef-claret transition-colors"
+    class="group flex items-center gap-4 rounded-lg border border-clef-graphite-500 bg-clef-graphite-700/40 p-2 hover:border-clef-claret transition-colors {listenId ? 'pr-16' : ''}"
   >
     {@render cover('w-12 h-16')}
     <div class="min-w-0 flex-1">
@@ -72,4 +100,6 @@
       <span class="text-xs text-clef-stone-300/70 whitespace-nowrap">{item.part_count} parts</span>
     {/if}
   </a>
+  {#if listenId}{@render listenButton('right-2 top-1/2 -translate-y-1/2')}{/if}
+  </div>
 {/if}

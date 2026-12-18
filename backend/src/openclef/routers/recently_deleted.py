@@ -5,9 +5,10 @@ Anything deleted stays here for `deleted_retention_days`, then the worker
 erases it (services.recovery). Who sees and restores what follows who
 could have it in the first place:
 
-- pieces and parts: every member, since the library is shared. A part is
-  listed only while its piece is in the library; a deleted piece's parts
-  come back with it.
+- pieces, parts and tracks: every member, since the library is shared. A
+  part is listed only while its piece is in the library; a deleted piece's
+  parts come back with it. A track is listed only while its piece, and its
+  part if pinned to one, are in the library (openclef#95).
 - setlists: their owner only, the one person who may delete them. Those it
   was shared with get it back with its shares when it's restored.
 """
@@ -19,7 +20,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -28,9 +29,17 @@ from openclef.db import get_session
 from openclef.models.enums import PartType
 from openclef.models.library import Arrangement, Part
 from openclef.models.setlist import Setlist, SetlistItem
+from openclef.models.track import Track
 from openclef.models.user import User
 from openclef.services.notifications import NotificationKind, notify
-from openclef.services.recovery import RestoreError, restore_part, restore_piece, restore_setlist, retention
+from openclef.services.recovery import (
+    RestoreError,
+    restore_part,
+    restore_piece,
+    restore_setlist,
+    restore_track,
+    retention,
+)
 
 router = APIRouter(prefix="/api/v1/recently-deleted", tags=["recently-deleted"])
 
@@ -62,6 +71,19 @@ class DeletedPart(BaseModel):
     purge_after: datetime
 
 
+class DeletedTrack(BaseModel):
+    id: uuid.UUID
+    label: str
+    format: str
+    arrangement_id: uuid.UUID
+    arrangement_title: str
+    # The part it's pinned to, if any.
+    part_label: str | None
+    deleted_at: datetime
+    deleted_by_username: str | None
+    purge_after: datetime
+
+
 class DeletedSetlist(BaseModel):
     id: uuid.UUID
     name: str
@@ -73,6 +95,7 @@ class DeletedSetlist(BaseModel):
 class RecentlyDeleted(BaseModel):
     pieces: list[DeletedPiece]
     parts: list[DeletedPart]
+    tracks: list[DeletedTrack] = []
     setlists: list[DeletedSetlist]
     retention_days: int
 
@@ -81,7 +104,7 @@ class Restored(BaseModel):
     id: uuid.UUID
     # Pieces: setlist entries that point at it again.
     setlist_entries: int = 0
-    # Parts: the piece it's back on.
+    # Parts and tracks: the piece it's back on.
     arrangement_id: uuid.UUID | None = None
 
 
@@ -117,6 +140,21 @@ async def recently_deleted(user: CurrentUser, db: DbSession) -> RecentlyDeleted:
             .outerjoin(deleter, deleter.id == Part.deleted_by)
             .where(Part.deleted_at.is_not(None), Arrangement.deleted_at.is_(None))
             .order_by(Part.deleted_at.desc(), Part.id)
+        )
+    ).all()
+    pinned = aliased(Part)
+    track_rows = (
+        await db.execute(
+            select(Track, Arrangement.title, pinned.label, deleter.username)
+            .join(Arrangement, Arrangement.id == Track.arrangement_id)
+            .outerjoin(pinned, pinned.id == Track.part_id)
+            .outerjoin(deleter, deleter.id == Track.deleted_by)
+            .where(
+                Track.deleted_at.is_not(None),
+                Arrangement.deleted_at.is_(None),
+                or_(Track.part_id.is_(None), and_(pinned.id.is_not(None), pinned.deleted_at.is_(None))),
+            )
+            .order_by(Track.deleted_at.desc(), Track.id)
         )
     ).all()
     items = (
@@ -157,6 +195,20 @@ async def recently_deleted(user: CurrentUser, db: DbSession) -> RecentlyDeleted:
             )
             for part, title, username in part_rows
         ],
+        tracks=[
+            DeletedTrack(
+                id=track.id,
+                label=track.label,
+                format=track.format,
+                arrangement_id=track.arrangement_id,
+                arrangement_title=title,
+                part_label=part_label,
+                deleted_at=track.deleted_at,
+                deleted_by_username=username,
+                purge_after=track.deleted_at + keep,
+            )
+            for track, title, part_label, username in track_rows
+        ],
         setlists=[
             DeletedSetlist(
                 id=setlist.id,
@@ -172,7 +224,7 @@ async def recently_deleted(user: CurrentUser, db: DbSession) -> RecentlyDeleted:
 
 
 def _not_found(exc: RestoreError) -> HTTPException:
-    status = 409 if exc.code == "piece_deleted" else 404
+    status = 409 if exc.code in ("piece_deleted", "part_deleted") else 404
     return HTTPException(status_code=status, detail=exc.code)
 
 
@@ -215,6 +267,19 @@ async def restore_deleted_part(part_id: uuid.UUID, _: CurrentUser, db: DbSession
         raise _not_found(exc) from None
     await db.commit()
     return Restored(id=part_id, arrangement_id=arrangement_id)
+
+
+@router.post("/tracks/{track_id}/restore", response_model=Restored)
+async def restore_deleted_track(track_id: uuid.UUID, _: CurrentUser, db: DbSession) -> Restored:
+    """Put a deleted track back on its piece. Any member may; 409
+    piece_deleted or part_deleted while what it belongs to is deleted."""
+    try:
+        arrangement_id = await restore_track(db, track_id)
+    except RestoreError as exc:
+        await db.rollback()
+        raise _not_found(exc) from None
+    await db.commit()
+    return Restored(id=track_id, arrangement_id=arrangement_id)
 
 
 @router.post("/setlists/{setlist_id}/restore", response_model=Restored)

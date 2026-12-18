@@ -51,11 +51,12 @@ async def run_once(*, requested_backup: bool = False) -> bool:
             try:
                 async with AsyncSession(engine, expire_on_commit=False) as session:
                     purged = await purge_deleted(session, storage)
-                    if purged.pieces or purged.parts or purged.setlists or purged.files or purged.failed:
+                    if purged.pieces or purged.parts or purged.tracks or purged.setlists or purged.files or purged.failed:
                         log.info(
                             "openclef.housekeeping.purged",
                             pieces=purged.pieces,
                             parts=purged.parts,
+                            tracks=purged.tracks,
                             setlists=purged.setlists,
                             files=purged.files,
                             failed=purged.failed,

@@ -56,6 +56,22 @@ class LocalStorage:
             raise KeyNotFoundError(key)
         return self._stream(path)
 
+    async def get_range(self, key: str, start: int, end: int) -> AsyncIterator[bytes]:
+        path = self._resolve(key)
+        if not path.is_file():
+            raise KeyNotFoundError(key)
+        return self._stream_range(path, start, end - start + 1)
+
+    async def _stream_range(self, path: Path, start: int, length: int) -> AsyncIterator[bytes]:
+        async with aiofiles.open(path, "rb") as f:
+            await f.seek(start)
+            while length > 0:
+                chunk = await f.read(min(_CHUNK_SIZE, length))
+                if not chunk:
+                    break
+                length -= len(chunk)
+                yield chunk
+
     async def _stream(self, path: Path) -> AsyncIterator[bytes]:
         async with aiofiles.open(path, "rb") as f:
             while True:

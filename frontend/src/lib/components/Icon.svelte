@@ -1,5 +1,6 @@
 <script lang="ts" module>
-  export type IconName = 'previous' | 'next' | 'play' | 'close' | 'grip' | 'expand' | 'shrink' | 'list' | 'bell';
+  export type IconName =
+    | 'previous' | 'next' | 'play' | 'pause' | 'close' | 'grip' | 'expand' | 'shrink' | 'list' | 'bell' | 'download';
 </script>
 
 <script lang="ts">
@@ -30,6 +31,10 @@
     <path d="M18 5v14" />
   {:else if name === 'play'}
     <path d="M8 5l11 7-11 7V5Z" fill="currentColor" />
+  {:else if name === 'pause'}
+    <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" stroke="none" />
+  {:else if name === 'download'}
+    <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
   {:else if name === 'close'}
     <path d="M6 6l12 12M18 6 6 18" />
   {:else if name === 'expand'}

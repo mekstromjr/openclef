@@ -99,3 +99,16 @@ async def test_streaming_handles_large_payload(storage):
     await storage.put("big", _stream(payload, chunk=8192))
     received = b"".join([c async for c in await storage.get("big")])
     assert received == payload
+
+
+async def test_get_range_returns_the_inclusive_slice(storage):
+    payload = bytes(range(256)) * 600  # spans several read chunks
+    await storage.put("tracks/a/b.mp3", _stream(payload, chunk=4096))
+    for start, end in ((0, 0), (10, 19), (65_530, 65_545), (len(payload) - 5, len(payload) - 1)):
+        got = b"".join([c async for c in await storage.get_range("tracks/a/b.mp3", start, end)])
+        assert got == payload[start : end + 1], (start, end)
+
+
+async def test_get_range_missing_raises(storage):
+    with pytest.raises(KeyNotFoundError):
+        await storage.get_range("tracks/none.mp3", 0, 1)

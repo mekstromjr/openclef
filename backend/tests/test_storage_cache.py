@@ -41,6 +41,16 @@ class CountingMemoryStorage:
 
         return _stream()
 
+    async def get_range(self, key: str, start: int, end: int) -> AsyncIterator[bytes]:
+        self.gets += 1
+        if key not in self._objects:
+            raise KeyNotFoundError(key)
+
+        async def _stream() -> AsyncIterator[bytes]:
+            yield self._objects[key][start : end + 1]
+
+        return _stream()
+
     async def delete(self, key: str) -> None:
         self.deletes += 1
         self._objects.pop(key, None)
@@ -165,3 +175,9 @@ async def test_pass_through_methods(cache, upstream):
     assert await cache.exists("scores/foo.pdf") is True
     assert (await cache.head("scores/foo.pdf")).size_bytes == 1
     assert await cache.ping() is True
+
+
+async def test_get_range_goes_upstream(cache, upstream):
+    await cache.put("tracks/a/b.mp3", _stream(b"0123456789"))
+    got = b"".join([c async for c in await cache.get_range("tracks/a/b.mp3", 2, 5)])
+    assert got == b"2345"
