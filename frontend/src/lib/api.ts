@@ -153,6 +153,8 @@ export interface ArrangementSummary {
   part_count: number;
   cover_part_id: string | null;
   cover_thumbnail_ready: boolean;
+  /** The first audio track, for the card's play button (openclef#95). */
+  listen_track_id?: string | null;
   /** Who added it, for reference only: the library is shared (openclef#85). */
   added_by: string | null;
   added_by_username: string | null;
@@ -192,6 +194,24 @@ export interface Part {
   created_at: string;
 }
 
+/** A practice track: an audio or MIDI file on a piece, maybe pinned to one
+ * of its parts (openclef#95). */
+export interface Track {
+  id: string;
+  arrangement_id: string;
+  /** The part it's for, or null for the whole piece. */
+  part_id: string | null;
+  label: string;
+  format: 'mp3' | 'm4a' | 'ogg' | 'wav' | 'flac' | 'midi';
+  /** What the server read the file to be. */
+  media_type: string;
+  file_size_bytes: number;
+  /** As the uploader's browser measured it. */
+  duration_ms: number | null;
+  uploaded_by: string | null;
+  created_at: string;
+}
+
 export interface ArrangementDetail {
   id: string;
   title: string;
@@ -219,6 +239,8 @@ export interface ArrangementDetail {
   added_by: string | null;
   created_at: string;
   parts: Part[];
+  /** Practice tracks, oldest first. Older servers don't send it. */
+  tracks?: Track[];
   tags: string[];
   /** Setlists this piece is on; deleting it leaves a "deleted" entry in each. */
   setlists: SetlistRef[];
@@ -362,6 +384,20 @@ export function uploadPart(
   if (options.label?.trim()) form.append('label', options.label.trim());
   if (options.instrument?.trim()) form.append('instrument', options.instrument.trim());
   return postMultipart(`/api/v1/arrangements/${arrangementId}/parts`, form, options.onProgress);
+}
+
+/** Add a practice track to a piece, optionally pinned to one of its parts. */
+export function uploadTrack(
+  arrangementId: string,
+  file: File,
+  options: { label?: string; partId?: string | null; durationMs?: number | null; onProgress?: (fraction: number) => void }
+): Promise<Track> {
+  const form = new FormData();
+  form.append('file', file);
+  if (options.label?.trim()) form.append('label', options.label.trim());
+  if (options.partId) form.append('part_id', options.partId);
+  if (options.durationMs != null) form.append('duration_ms', String(Math.round(options.durationMs)));
+  return postMultipart(`/api/v1/arrangements/${arrangementId}/tracks`, form, options.onProgress);
 }
 
 /** Human-readable message for an upload failure. */

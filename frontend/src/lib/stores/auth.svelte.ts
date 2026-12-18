@@ -12,6 +12,7 @@ import { ApiError, api, type SetupStatus, type User } from '$lib/api';
 import { OFFLINE_TIMEOUT_MS, isUnreachable } from '$lib/offline/prepared';
 import { forgetTheme, loadTheme } from '$lib/viewer/score-theme.svelte';
 import { claimOffline, clearOffline, fallbackTimeout, offlineUser } from '$lib/offline/store.svelte';
+import { stopListening } from '$lib/tracks/player.svelte';
 
 export type AuthState = {
   user: User | null;
@@ -137,7 +138,9 @@ export async function logout(): Promise<void> {
     // as soon as it can be reached.
     setPendingSignOut(true);
   }
-  // A shared device must not keep one person's saved music for the next.
+  // A shared device must not keep one person's saved music for the next,
+  // nor their track playing.
+  stopListening();
   await clearOffline();
   forgetTheme();
   authState.user = null;

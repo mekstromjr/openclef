@@ -7,6 +7,7 @@
   import NotificationBell from '$lib/components/NotificationBell.svelte';
   import OpenClefWordmark from '$lib/components/OpenClefWordmark.svelte';
   import UndoNotice from '$lib/components/UndoNotice.svelte';
+  import MiniPlayer from '$lib/components/tracks/MiniPlayer.svelte';
   import { authState, bootstrap } from '$lib/stores/auth.svelte';
   import { reconnected, refreshWaiting, saveAllWaiting } from '$lib/annotations/waiting.svelte';
   import { loadTheme } from '$lib/viewer/score-theme.svelte';
@@ -107,5 +108,6 @@
       {@render children()}
     {/if}
   </main>
+  <MiniPlayer />
   <UndoNotice />
 </div>
