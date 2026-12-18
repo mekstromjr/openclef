@@ -83,6 +83,13 @@ npm test         # Vitest
 npm run build    # static SPA in build/
 ```
 
+`npm run dev` and `npm run build` first run `scripts/pdfjs-assets.mjs` and
+`scripts/midi-assets.mjs`, which put pdf.js's decoders and fonts in
+`static/pdfjs/` and the MIDI synthesizer and soundfont in `static/midi/`
+(both gitignored). The soundfont (about 8 MB) is downloaded on the first run
+from a pinned commit and checked against its SHA-256, then cached in
+`node_modules/.cache/`, so that first run needs network access.
+
 In production the FastAPI process serves the static build (copied to
 `/app/static` in the image) and the API from a single origin, with an SPA
 fallback route.
@@ -107,11 +114,18 @@ Pydantic Settings. Defaults live in `backend/src/openclef/config.py`;
 | `OPENCLEF_DATA_DIR` | `/var/lib/openclef/data` | local storage root (`/app/data` in the image) |
 | `OPENCLEF_S3_BUCKET`, `_ENDPOINT`, `_REGION`, `_ACCESS_KEY`, `_SECRET_KEY`, `_PATH_STYLE` | | S3-compatible storage (Garage, MinIO, AWS, ...) |
 | `OPENCLEF_THUMBNAIL_CACHE_MB` | `500` | on-disk thumbnail cache, S3 backend only |
-| `OPENCLEF_MAX_UPLOAD_MB` | `100` | largest PDF accepted per upload |
+| `OPENCLEF_MAX_UPLOAD_MB` | `100` | largest file accepted per upload (PDF, track or backup archive) |
 | `OPENCLEF_OIDC_ISSUER`, `_CLIENT_ID`, `_CLIENT_SECRET`, `_REDIRECT_URI` | | enable "Sign in with ..." when all are set |
 | `OPENCLEF_OIDC_PROVIDER_NAME` | `SSO` | label on the sign-in button |
 | `OPENCLEF_OIDC_ADMIN_GROUP` | (none) | members of this `groups` claim value become admins |
 | `OPENCLEF_STATIC_DIR` | `/app/static` | where FastAPI finds the frontend build |
+| `OPENCLEF_DELETED_RETENTION_DAYS` | `30` | how long Recently deleted keeps things |
+| `OPENCLEF_HOUSEKEEPING_INTERVAL_SECONDS` | `600` | how often the worker purges and checks for a backup; `0` turns the loop off |
+| `OPENCLEF_BACKUP_ENABLED` | `true` | built-in backups (database dump plus file manifest) |
+| `OPENCLEF_BACKUP_INTERVAL_HOURS` | `6` | minimum time between backups; none is written while nothing changed |
+| `OPENCLEF_BACKUP_RETENTION_DAYS` | `30` | how long backups are kept (the newest good one always stays) |
+| `OPENCLEF_MUSICBRAINZ_URL` | `https://musicbrainz.org/ws/2` | where Find details looks pieces up |
+| `OPENCLEF_DISPLAY_MAX_DPI` | `300` | scans above this get a lighter viewing copy |
 
 For OIDC, register `https://<your host>/api/v1/auth/oidc/callback` as the
 redirect URI and make sure the provider has the authorization-code grant
@@ -127,5 +141,7 @@ account can link SSO from Settings.
   Redis and RustFS service containers.
 - `test:frontend`: `npm run check` and Vitest.
 - `docs:build`: builds the Starlight snapshot when `docs/` changes.
-- `build:image`: Kaniko builds the container image, tagged by short SHA and,
-  on a `vX.Y.Z` tag, by version.
+- `build:image` (on `main` and tags only): Kaniko builds the container image,
+  tagged by short SHA and, on a `vX.Y.Z` tag, by version. Merge request
+  pipelines don't build the image, so a Dockerfile change is first exercised
+  on `main`.
