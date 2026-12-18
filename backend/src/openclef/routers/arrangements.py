@@ -26,9 +26,11 @@ from openclef.models.enrichment import EnrichmentJob
 from openclef.models.enums import EnrichmentJobStatus, KeySignature, PartType, Period
 from openclef.models.library import Arrangement, ArrangementTag, Part, Tag
 from openclef.models.setlist import Setlist, SetlistItem
+from openclef.models.track import Track, TrackFormat
 from openclef.models.user import User
 from openclef.routers._deps import get_storage
 from openclef.routers.lookup import Lookup, work_proposal
+from openclef.routers.tracks import track_read
 from openclef.schemas import (
     MusicBrainzApply,
     ArrangementDetail,
@@ -45,7 +47,14 @@ from openclef.schemas import (
     SetlistRef,
     UploadResponse,
 )
-from openclef.services.access import can_delete_piece, visible_arrangements, visible_parts, visible_setlists
+from openclef.services.access import (
+    can_delete_piece,
+    live_tracks,
+    visible_arrangements,
+    visible_parts,
+    visible_setlists,
+    visible_tracks,
+)
 from openclef.services.library_search import FACETS, LibraryFilters, facet_queries, facet_query, order_by
 from openclef.services.pdf_meta import InvalidPdfError
 from openclef.services.setlist_entries import mark_entries_deleted
@@ -193,6 +202,7 @@ async def list_arrangements(
     ).all()
 
     parts_by_arrangement: dict[uuid.UUID, list[tuple]] = {}
+    listen: dict[uuid.UUID, uuid.UUID] = {}
     if rows:
         part_rows = await db.execute(
             select(Part.arrangement_id, Part.id, Part.thumbnail_storage_key)
@@ -201,6 +211,18 @@ async def list_arrangements(
         )
         for arrangement_id, part_id, thumb in part_rows:
             parts_by_arrangement.setdefault(arrangement_id, []).append((part_id, thumb))
+        # The card's play button: the first audio track (openclef#95). The
+        # listing has no user in scope; the pieces are already the visible ones.
+        for arrangement_id, track_id in await db.execute(
+            select(Track.arrangement_id, Track.id)
+            .where(
+                Track.arrangement_id.in_([row.id for row, _ in rows]),
+                Track.format != TrackFormat.MIDI.value,
+                live_tracks(),
+            )
+            .order_by(Track.created_at, Track.id)
+        ):
+            listen.setdefault(arrangement_id, track_id)
 
     items = []
     for row, added_by_username in rows:
@@ -215,6 +237,7 @@ async def list_arrangements(
                 part_count=len(parts),
                 cover_part_id=cover[0] if cover else None,
                 cover_thumbnail_ready=bool(cover and cover[1]),
+                listen_track_id=listen.get(row.id),
                 added_by=row.added_by, added_by_username=added_by_username,
             )
         )
@@ -494,6 +517,13 @@ async def _detail(db: AsyncSession, arrangement: Arrangement, user: User) -> Arr
             .order_by(Part.created_at, Part.id)
         )
     ).scalars().all()
+    tracks = (
+        await db.execute(
+            select(Track)
+            .where(Track.arrangement_id == arrangement.id, visible_tracks(user))
+            .order_by(Track.created_at, Track.id)
+        )
+    ).scalars().all()
     tags = (
         await db.execute(
             select(Tag.name)
@@ -530,6 +560,7 @@ async def _detail(db: AsyncSession, arrangement: Arrangement, user: User) -> Arr
     return ArrangementDetail(
         **ArrangementRead.model_validate(arrangement).model_dump(),
         parts=[PartRead.model_validate(part) for part in parts],
+        tracks=[track_read(track) for track in tracks],
         tags=list(tags),
         setlists=[SetlistRef(id=setlist_id, name=name) for setlist_id, name in setlists],
         hidden_setlist_count=hidden_setlist_count,

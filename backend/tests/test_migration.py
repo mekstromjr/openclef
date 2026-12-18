@@ -98,6 +98,7 @@ def test_upgrade_then_downgrade_is_clean(fresh_database_url):
             "share_requests",
             "storage_purges",
             "tags",
+            "tracks",
             "user_settings",
             "users",
         ]
@@ -303,6 +304,53 @@ def test_recently_deleted_migration_downgrades_without_bringing_things_back(fres
         assert conn.execute(text("SELECT name FROM setlists")).scalars().all() == ["Live"]
         keys = set(conn.execute(text("SELECT key FROM storage_purges")).scalars())
         assert keys == {f"uploads/{gone}.pdf", f"display/{gone}.pdf"}
+    command.upgrade(cfg, "head")
+    command.downgrade(cfg, "base")
+    eng.dispose()
+
+
+def test_practice_tracks_migration_hands_track_files_to_the_purge_list(fresh_database_url):
+    """0018: the previous release has no tracks, so going back drops them
+    and their files join its purge list instead of being left behind."""
+    cfg = Config(str(_ALEMBIC_INI))
+    cfg.set_main_option("sqlalchemy.url", fresh_database_url)
+    command.upgrade(cfg, "head")
+
+    eng = create_engine(fresh_database_url)
+    piece, part = uuid.uuid4(), uuid.uuid4()
+    keys = [f"tracks/{piece}/{uuid.uuid4()}.mp3", f"tracks/{piece}/{uuid.uuid4()}.mid"]
+    with eng.begin() as conn:
+        conn.execute(text("INSERT INTO arrangements (id, title) VALUES (:id, 'Trio')"), {"id": piece})
+        conn.execute(
+            text(
+                "INSERT INTO parts (id, arrangement_id, part_type, label, page_count, file_size_bytes, storage_key) "
+                "VALUES (:id, :a, 'Part', 'Cello', 1, 1, 'scores/x.pdf')"
+            ),
+            {"id": part, "a": piece},
+        )
+        for key, pinned, deleted in ((keys[0], None, "NULL"), (keys[1], part, "now()")):
+            conn.execute(
+                text(
+                    "INSERT INTO tracks (id, arrangement_id, part_id, label, format, file_size_bytes, "
+                    f"file_hash_sha256, storage_key, deleted_at) VALUES (:id, :a, :p, 'x', 'mp3', 1, 'h', :k, {deleted})"
+                ),
+                {"id": uuid.uuid4(), "a": piece, "p": pinned, "k": key},
+            )
+        # Formats outside the list are refused by the database too.
+        with pytest.raises(Exception, match="ck_tracks_format"):
+            with conn.begin_nested():
+                conn.execute(
+                    text(
+                        "INSERT INTO tracks (id, arrangement_id, label, format, file_size_bytes, file_hash_sha256, "
+                        "storage_key) VALUES (:id, :a, 'x', 'pdf', 1, 'h', 'k')"
+                    ),
+                    {"id": uuid.uuid4(), "a": piece},
+                )
+
+    command.downgrade(cfg, "0017_recently_deleted")
+    with eng.connect() as conn:
+        assert not conn.execute(text("SELECT to_regclass('public.tracks')")).scalar()
+        assert set(conn.execute(text("SELECT key FROM storage_purges")).scalars()) == set(keys)
     command.upgrade(cfg, "head")
     command.downgrade(cfg, "base")
     eng.dispose()

@@ -26,6 +26,7 @@ from openclef.models.enums import SharePermission, UserRole
 from openclef.models.library import Arrangement, Part
 from openclef.models.setlist import Setlist
 from openclef.models.sharing import GroupMember, SetlistShare
+from openclef.models.track import Track
 from openclef.models.user import User
 
 
@@ -68,6 +69,27 @@ def visible_parts(user: User) -> ColumnElement[bool]:
     only through Recently deleted."""
     piece = select(Arrangement.id).where(visible_arrangements(user))
     return and_(Part.deleted_at.is_(None), Part.arrangement_id.in_(piece))
+
+
+def live_tracks() -> ColumnElement[bool]:
+    """WHERE clause on `Track` for tracks in the library: not deleted, on a
+    piece that isn't deleted, and on a part that isn't, if pinned to one.
+    A track never gets a delete mark of its own when its part or piece is
+    deleted, so restoring them brings it back (openclef#95)."""
+    piece = select(Arrangement.id).where(Arrangement.deleted_at.is_(None))
+    part = select(Part.id).where(Part.deleted_at.is_(None))
+    return and_(
+        Track.deleted_at.is_(None),
+        Track.arrangement_id.in_(piece),
+        or_(Track.part_id.is_(None), Track.part_id.in_(part)),
+    )
+
+
+def visible_tracks(user: User) -> ColumnElement[bool]:
+    """WHERE clause on `Track` for the tracks `user` can play: live ones
+    on pieces they can see. Every read of a track goes through this."""
+    piece = select(Arrangement.id).where(visible_arrangements(user))
+    return and_(live_tracks(), Track.arrangement_id.in_(piece))
 
 
 def can_delete_piece(user: User) -> bool:

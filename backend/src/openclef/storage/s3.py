@@ -69,10 +69,14 @@ class S3Storage:
         # the iterator, so the generator owns the context lifetime.
         return self._stream(key)
 
-    async def _stream(self, key: str) -> AsyncIterator[bytes]:
+    async def get_range(self, key: str, start: int, end: int) -> AsyncIterator[bytes]:
+        return self._stream(key, f"bytes={start}-{end}")
+
+    async def _stream(self, key: str, byte_range: str | None = None) -> AsyncIterator[bytes]:
+        extra = {"Range": byte_range} if byte_range else {}
         async with self._client() as client:
             try:
-                resp = await client.get_object(Bucket=self._bucket, Key=key)
+                resp = await client.get_object(Bucket=self._bucket, Key=key, **extra)
             except ClientError as exc:
                 code = exc.response.get("Error", {}).get("Code")
                 if code in {"NoSuchKey", "404"}:

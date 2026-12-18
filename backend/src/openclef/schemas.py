@@ -222,6 +222,35 @@ class PartRead(BaseModel):
     created_at: datetime
 
 
+class TrackRead(BaseModel):
+    """A practice track (openclef#95). `media_type` is what the file is,
+    as the server read it from the bytes."""
+
+    model_config = _READ_CONFIG
+
+    id: uuid.UUID
+    arrangement_id: uuid.UUID
+    part_id: uuid.UUID | None
+    label: str
+    format: str
+    media_type: str
+    file_size_bytes: int
+    duration_ms: int | None
+    uploaded_by: uuid.UUID | None
+    created_at: datetime
+
+
+class TrackUpdate(BaseModel):
+    """Rename a track, or pin it to another part of its piece (null = the
+    whole piece). Only the fields sent change."""
+
+    model_config = _WRITE_CONFIG
+
+    label: str | None = Field(default=None, min_length=1, max_length=200)
+    # JSON carries the id as a string.
+    part_id: Annotated[uuid.UUID | None, Field(strict=False)] = None
+
+
 class PartCreate(BaseModel):
     model_config = _WRITE_CONFIG
 
@@ -290,6 +319,8 @@ class ArrangementDetail(ArrangementRead):
     """One arrangement with its parts (upload order) and tag names."""
 
     parts: list[PartRead]
+    # Practice tracks, oldest first (openclef#95).
+    tracks: list[TrackRead] = []
     tags: list[str]
     # Setlists this piece is on. Deleting it leaves a "deleted" entry there.
     setlists: list["SetlistRef"] = []
@@ -317,6 +348,9 @@ class ArrangementSummary(BaseModel):
     # First-uploaded part: its PDF opens from the card, its thumbnail is the cover.
     cover_part_id: uuid.UUID | None
     cover_thumbnail_ready: bool
+    # The first audio track, for the card's play button (MIDI isn't played
+    # in the library); null when the piece has none (openclef#95).
+    listen_track_id: uuid.UUID | None = None
     added_by: uuid.UUID | None = None
     added_by_username: str | None = None
 

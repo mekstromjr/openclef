@@ -97,3 +97,17 @@ async def test_ping_true_for_existing_bucket(s3):
 async def test_ping_false_for_missing_bucket(s3_config):
     bad = S3Storage(bucket="this-bucket-does-not-exist", **s3_config)
     assert await bad.ping() is False
+
+
+async def test_get_range_returns_the_inclusive_slice(s3):
+    payload = bytes(range(256)) * 40
+    await s3.put("tracks/a/b.mp3", _stream(payload))
+    for start, end in ((0, 0), (10, 19), (len(payload) - 5, len(payload) - 1)):
+        got = b"".join([c async for c in await s3.get_range("tracks/a/b.mp3", start, end)])
+        assert got == payload[start : end + 1], (start, end)
+
+
+async def test_get_range_missing_raises(s3):
+    with pytest.raises(KeyNotFoundError):
+        async for _ in await s3.get_range("does/not/exist", 0, 1):
+            pass

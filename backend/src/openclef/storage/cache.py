@@ -126,6 +126,10 @@ class ThumbnailCachedStorage:
             return await self._upstream.get(key)
         return self._cached_get(key)
 
+    async def get_range(self, key: str, start: int, end: int) -> AsyncIterator[bytes]:
+        # Only whole thumbnails are cached; ranges always go upstream.
+        return await self._upstream.get_range(key, start, end)
+
     async def _cached_get(self, key: str) -> AsyncIterator[bytes]:
         path = _cache_path(self._cache_dir, key)
         if path.is_file():
