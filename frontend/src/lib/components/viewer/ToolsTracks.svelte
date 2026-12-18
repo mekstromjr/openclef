@@ -74,7 +74,7 @@
       {#if !fromHere}
         <p class="truncate text-xs text-clef-stone-300">Playing: {player.now.piece}{player.now.label ? ` · ${player.now.label}` : ''}</p>
       {/if}
-      <TrackTransport />
+      <TrackTransport pedalSafe />
       <TrackExtras />
     </div>
   {/if}

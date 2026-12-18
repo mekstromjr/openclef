@@ -6,8 +6,18 @@
   import { SPEEDS, clock, speedLabel } from '$lib/tracks/tracks';
   import type { Snippet } from 'svelte';
 
-  /** `title`: what's playing, above the position bar. */
-  let { title }: { title?: Snippet } = $props();
+  /**
+   * `title`: what's playing, above the position bar.
+   * `pedalSafe` (over a score): the position bar and speed give up focus
+   * once used. The viewer leaves keys to a focused input, so a page-turn
+   * pedal (arrows, PageDown) would otherwise seek or change the speed
+   * instead of turning the page.
+   */
+  let { title, pedalSafe = false }: { title?: Snippet; pedalSafe?: boolean } = $props();
+
+  function letGo(event: Event) {
+    if (pedalSafe) (event.currentTarget as HTMLElement).blur();
+  }
 </script>
 
 <div class="flex w-full items-center gap-2">
@@ -37,6 +47,8 @@
           value={player.position}
           disabled={!player.duration}
           oninput={(e) => seek(Number((e.currentTarget as HTMLInputElement).value))}
+          onchange={letGo}
+          onpointerup={letGo}
           aria-label="Position"
           class="h-1 min-w-0 flex-1 accent-clef-claret"
         />
@@ -50,7 +62,10 @@
     <span class="sr-only">Speed</span>
     <select
       value={player.speed}
-      onchange={(e) => setSpeed(Number((e.currentTarget as HTMLSelectElement).value))}
+      onchange={(e) => {
+        setSpeed(Number((e.currentTarget as HTMLSelectElement).value));
+        letGo(e);
+      }}
       class="h-9 rounded border border-clef-graphite-500 bg-clef-charcoal px-1 text-xs"
       title="Speed (the pitch stays the same)"
       data-testid="player-speed"

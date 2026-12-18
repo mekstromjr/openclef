@@ -53,6 +53,16 @@ describe('channelUses', () => {
     expect(uses).toEqual([{ channel: 16, trackNames: ['Tenor'], program: 54 }]);
   });
 
+  it('lists channels in order, each name once', () => {
+    const uses = channelUses(
+      shape(track('Bass', [1], [program(1, 32)]), track('Soprano', [0]), track('Soprano', [0], [program(0, 52)]))
+    );
+    expect(uses).toEqual([
+      { channel: 0, trackNames: ['Soprano'], program: 52 },
+      { channel: 1, trackNames: ['Bass'], program: 32 }
+    ]);
+  });
+
   it('leaves the program unknown when the file never chooses one', () => {
     expect(channelUses(shape(track('Piano', [3], [note(3)])))[0].program).toBeNull();
   });

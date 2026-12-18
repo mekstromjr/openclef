@@ -6,6 +6,7 @@ describe('the A-B loop', () => {
     expect(looping(NO_LOOP)).toBe(false);
     expect(looping(setA(NO_LOOP, 10))).toBe(false);
     expect(looping(setB(setA(NO_LOOP, 10), 20))).toBe(true);
+    expect(looping({ a: null, b: 20 })).toBe(false);
   });
 
   it('jumps back to A once playback reaches B, not before', () => {

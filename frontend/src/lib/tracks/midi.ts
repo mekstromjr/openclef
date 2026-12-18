@@ -56,6 +56,9 @@ async function load(audio: AudioContext): Promise<Kit> {
   await synth.soundBankManager.addSoundBank(sounds, 'gm');
   // A count-in at the start is part of the practice track: don't skip it.
   const sequencer = new Sequencer(synth, { skipToFirstNoteOn: false });
+  // Play once, even if the file marks loop points: the end of the song is
+  // what returns the bar to the start (and the A-B loop is ours).
+  sequencer.loopCount = 0;
   sequencer.eventHandler.addEvent('songEnded', EVENT_ID, () => ended());
   // A file with more than 16 channels adds them as it loads.
   sequencer.eventHandler.addEvent('songChange', EVENT_ID, () => applyMix(synth));
@@ -99,6 +102,11 @@ function withKit(use: (kit: Kit) => void): void {
 }
 
 export function play(): void {
+  // Any start cancels a pending sleep: a pause just before (switching from
+  // one MIDI track to the next) would otherwise suspend the new one.
+  if (idle) clearTimeout(idle);
+  idle = null;
+  if (context && context.state !== 'running') void context.resume();
   withKit(({ sequencer }) => sequencer.play());
 }
 

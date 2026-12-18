@@ -298,7 +298,7 @@ describe('MIDI tracks', () => {
 
   it('goes back to the start at the end, or round the loop', async () => {
     await listen(anthem);
-    synth.time = 59;
+    seek(59);
     synth.ended?.();
     expect([player.playing, player.position, synth.time]).toEqual([false, 0, 0]);
     await toggle();
