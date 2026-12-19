@@ -43,7 +43,7 @@ The score fills the whole window, with nothing above it, and the screen stays on
 - Turn pages as usual: tap the right side, swipe, press Space, Enter, an arrow key or Page Down, or use a [page-turn pedal](#page-turn-pedals).
 - On the last page a banner shows what comes next. Turning once more opens the next piece at page 1.
 - Turning back from page 1 opens the previous piece at its last page.
-- The top menu (tap the top strip) has **Pieces**, **Fullscreen** and **Leave**.
+- The top menu (tap the top strip, or press M) has **Pieces**, **Fullscreen** and **Leave**. Opened with M, it takes the keyboard focus, so Tab moves through it; Escape closes it. A pedal's turns still turn the page while it's open.
 - **Pieces** (or the P key) slides in the whole setlist from the left, with the piece you're playing marked. Tap any piece to open it. Tap outside the list, press Escape, or choose a piece to close it. Entries you can't open are listed too, greyed out, with the reason, so the numbers match the setlist's page.
 - **Fullscreen** also hides the browser's own bars. It stays on from piece to piece.
 - While you play a piece, the next one is opened in the background, with its first page drawn, so turning past the last page shows it straight away. The piece you just left stays open too, so turning back to it is just as quick. Jumping elsewhere with **Pieces** opens that piece the usual way.

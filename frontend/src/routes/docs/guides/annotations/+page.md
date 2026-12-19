@@ -9,7 +9,7 @@ You can write on any score you can open: fingerings, bowings, breath marks, circ
 
 ## Writing
 
-Open a piece, or play a setlist, and tap the top strip for the menu. Choose **Annotate**. A toolbar appears at the top:
+Open a piece, or play a setlist, and tap the top strip (or press M) for the menu. Choose **Annotate**. A toolbar appears at the top:
 
 - **Pen** draws a thin line; **Highlighter** a wide see-through one. Each has its own colours.
 - **Eraser** removes any whole stroke it passes over, so one swipe clears a mistake.

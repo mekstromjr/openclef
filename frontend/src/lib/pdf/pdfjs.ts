@@ -25,10 +25,16 @@ export async function loadPdfjs(): Promise<typeof import('pdfjs-dist')> {
  * A 1200-dpi scan page is 136 megapixels, far past what iPad Safari draws,
  * and a screen-sized page needs a small part of that.
  */
+declare const __PDFJS_VERSION__: string;
+
+/** Where scripts/pdfjs-assets.mjs puts pdf.js's runtime files: a folder per
+ * pdf.js version (see vite.config.ts). */
+export const PDFJS_ASSETS = `/pdfjs/${__PDFJS_VERSION__}/`;
+
 export const DOCUMENT_OPTIONS = {
-  wasmUrl: '/pdfjs/wasm/',
-  standardFontDataUrl: '/pdfjs/standard_fonts/',
-  cMapUrl: '/pdfjs/cmaps/',
+  wasmUrl: `${PDFJS_ASSETS}wasm/`,
+  standardFontDataUrl: `${PDFJS_ASSETS}standard_fonts/`,
+  cMapUrl: `${PDFJS_ASSETS}cmaps/`,
   cMapPacked: true,
   canvasMaxAreaInBytes: 4096 * 4096 * 4
 } as const;

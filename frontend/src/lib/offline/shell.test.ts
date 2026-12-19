@@ -38,7 +38,7 @@ describe('inShell', () => {
   });
 
   it('keeps everything else', () => {
-    expect(inShell('/pdfjs/wasm/openjpeg.wasm')).toBe(true);
+    expect(inShell('/pdfjs/6.4.299/wasm/openjpeg.wasm')).toBe(true);
     expect(inShell('/favicon.svg')).toBe(true);
     expect(inShell('/_app/immutable/entry/app.js')).toBe(true);
   });

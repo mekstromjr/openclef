@@ -792,12 +792,16 @@
   /** Open the menu from the keyboard (M, or the Menu button): focus moves
    * into it, so its controls can be reached without a pointer, and comes
    * back when it closes (openclef#101). A tap opens it without moving
-   * focus, which on an iPad would raise the on-screen keyboard. */
+   * focus, which on an iPad would raise the on-screen keyboard.
+   *
+   * Focus lands on Close menu: a pedal in Enter mode pressed meanwhile
+   * then only closes the menu, rather than pressing whatever came first
+   * (in the player, Leave). */
   async function openMenuFromKeyboard() {
     menuReturn = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     menuOpen = true;
     await tick();
-    menuElement?.querySelector<HTMLElement>('button')?.focus();
+    menuElement?.querySelector<HTMLElement>('[data-close-menu]')?.focus();
   }
 
   function closeMenu() {
@@ -841,10 +845,14 @@
       event.preventDefault();
       return;
     }
-    if ((menuOpen || exportOpen || flowOpen) && target?.closest('[data-viewer-menu]')) return;
-    // Enter or Space on the focused Menu button presses it, though pedals
-    // send Enter too: only someone who tabbed to it is there.
-    if (target?.closest('[data-viewer-menu-button]')) return;
+    // Enter and Space press a focused button. Any other page-turn key (a
+    // pedal's arrows) still turns the page from the menu or its button,
+    // closing the menu first, rather than being swallowed there.
+    const pressesButton = event.key === 'Enter' || event.key === ' ';
+    const turnsPage = !pressesButton && pageTurn(event, pedal.keys) !== null;
+    if (menuOpen && turnsPage && target?.closest('[data-viewer-menu]')) closeMenu();
+    else if ((menuOpen || exportOpen || flowOpen) && target?.closest('[data-viewer-menu]')) return;
+    if (pressesButton && target?.closest('[data-viewer-menu-button]')) return;
     if (exportOpen && event.key === 'Escape') {
       exportOpen = false;
       event.preventDefault();
@@ -1152,7 +1160,7 @@
       {#if partId && annotator.online}
         <button type="button" onclick={() => ((menuOpen = false), (exportOpen = true))} class="rounded px-2 py-1 hover:bg-clef-graphite-700" data-testid="download-with-notes">Download with notes</button>
       {/if}
-      <button type="button" onclick={closeMenu} class="rounded px-2 py-1 text-clef-stone-300 hover:bg-clef-graphite-700" aria-label="Close menu"><Icon name="close" /></button>
+      <button type="button" onclick={closeMenu} data-close-menu class="rounded px-2 py-1 text-clef-stone-300 hover:bg-clef-graphite-700" aria-label="Close menu"><Icon name="close" /></button>
       {#if partId && annotator.editable && !annotator.reachable}
         <p class="w-full text-xs text-clef-stone-300/70" data-testid="notes-offline">Offline: new notes are kept on this device and saved once the server can be reached.</p>
       {/if}
