@@ -16,12 +16,13 @@ from datetime import UTC, datetime
 import pytest
 from sqlalchemy import select
 
-from openclef.main import LIMITED_UPLOADS, app
+from openclef.main import LIMITED_UPLOADS
 from openclef.models.enums import UserRole
 from openclef.models.track import Track
 from openclef.services.backup import manifest
 from openclef.services.tracks import NotATrackError, RangeNotSatisfiable, byte_range, sniff
 from tests.factories import purge_after_retention
+from tests.routes import api_routes
 from tests.test_routers_setlists import _login, _piece, _user
 
 LIST = "/api/v1/recently-deleted"
@@ -302,11 +303,7 @@ TRACK_ROUTES = {
 
 
 def test_every_track_route_is_checked_below():
-    found = set()
-    for route in app.routes:
-        path = getattr(route, "path", "")
-        if "{track_id}" in path and not path.startswith(LIST):
-            found |= {(method, path) for method in route.methods - {"HEAD"}}
+    found = {(method, path) for method, path in api_routes() if "{track_id}" in path and not path.startswith(LIST)}
     assert found == set(TRACK_ROUTES)
 
 

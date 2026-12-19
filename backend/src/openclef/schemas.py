@@ -43,10 +43,14 @@ from openclef.models.enums import (
 _READ_CONFIG = ConfigDict(from_attributes=True)
 _WRITE_CONFIG = ConfigDict(extra="forbid", strict=True)
 
-# Request bodies arrive as JSON, where ids and timestamps are strings.
-# Strict mode would refuse that conversion, so these fields opt out of it.
-_JsonUuid = Annotated[uuid.UUID, Field(strict=False)]
-_JsonDatetime = Annotated[datetime, Field(strict=False)]
+# Request bodies arrive as JSON, where ids, timestamps and enum values are
+# strings, and FastAPI validates the parsed body as Python data, where strict
+# mode refuses those strings. These fields opt out of it; everything else
+# stays strict (no "1" for 1, no 1 for "1"). tests/test_schemas.py checks
+# that every such field in a strict model is marked.
+_LAX = Field(strict=False)
+_JsonUuid = Annotated[uuid.UUID, _LAX]
+_JsonDatetime = Annotated[datetime, _LAX]
 
 
 # --- User -------------------------------------------------------------
@@ -73,14 +77,14 @@ class UserCreate(BaseModel):
     email: str | None = None
     password_hash: str | None = None  # populated by auth code, not API clients
     oidc_sub: str | None = None
-    role: UserRole = UserRole.USER
+    role: Annotated[UserRole, _LAX] = UserRole.USER
 
 
 class UserUpdate(BaseModel):
     model_config = _WRITE_CONFIG
 
     email: str | None = None
-    role: UserRole | None = None
+    role: Annotated[UserRole, _LAX] | None = None
 
 
 # --- UserSettings -----------------------------------------------------
@@ -99,7 +103,7 @@ class UserSettingsRead(BaseModel):
 class UserSettingsUpdate(BaseModel):
     model_config = _WRITE_CONFIG
 
-    theme: Theme | None = None
+    theme: Annotated[Theme, _LAX] | None = None
     enrichment_default_enabled: bool | None = None
     enrichment_providers_jsonb: list[dict[str, Any]] | None = None
     preferences_jsonb: dict[str, Any] | None = None
@@ -160,11 +164,11 @@ class ArrangementCreate(BaseModel):
     arranger: list[str] = Field(default_factory=list)
     lyricist: list[str] = Field(default_factory=list)
     instrumentation: list[str] = Field(default_factory=list)
-    key_signature: KeySignature | None = None
+    key_signature: Annotated[KeySignature, _LAX] | None = None
     opus_catalog_number: str | None = None
-    period: Period | None = None
+    period: Annotated[Period, _LAX] | None = None
     difficulty: int | None = Field(default=None, ge=1, le=5)
-    edition_type: EditionType | None = None
+    edition_type: Annotated[EditionType, _LAX] | None = None
     publisher: str | None = None
     publication_year: int | None = None
     composition_year: int | None = None
@@ -189,11 +193,11 @@ class ArrangementUpdate(BaseModel):
     arranger: list[str] | None = None
     lyricist: list[str] | None = None
     instrumentation: list[str] | None = None
-    key_signature: KeySignature | None = None
+    key_signature: Annotated[KeySignature, _LAX] | None = None
     opus_catalog_number: str | None = None
-    period: Period | None = None
+    period: Annotated[Period, _LAX] | None = None
     difficulty: int | None = Field(default=None, ge=1, le=5)
-    edition_type: EditionType | None = None
+    edition_type: Annotated[EditionType, _LAX] | None = None
     publisher: str | None = None
     publication_year: int | None = None
     composition_year: int | None = None
@@ -259,8 +263,8 @@ class TrackUpdate(BaseModel):
 class PartCreate(BaseModel):
     model_config = _WRITE_CONFIG
 
-    arrangement_id: uuid.UUID
-    part_type: PartType
+    arrangement_id: _JsonUuid
+    part_type: Annotated[PartType, _LAX]
     label: str = Field(min_length=1)
     instrument: str | None = None
     page_count: int = Field(ge=1)
@@ -598,13 +602,13 @@ class SetlistShareCreate(BaseModel):
 
     user_id: _JsonUuid | None = None
     group_id: _JsonUuid | None = None
-    permission: SharePermission
+    permission: Annotated[SharePermission, _LAX]
 
 
 class SetlistShareUpdate(BaseModel):
     model_config = _WRITE_CONFIG
 
-    permission: SharePermission
+    permission: Annotated[SharePermission, _LAX]
 
 
 class SetlistShareRead(BaseModel):
@@ -848,7 +852,7 @@ class ShareRequestApprove(BaseModel):
     model_config = _WRITE_CONFIG
 
     # Setlists only: what the person gets.
-    permission: SharePermission = SharePermission.VIEW
+    permission: Annotated[SharePermission, _LAX] = SharePermission.VIEW
 
 
 # --- Page flows (openclef#86) ---------------------------------------------
