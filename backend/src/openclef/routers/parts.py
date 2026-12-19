@@ -6,43 +6,18 @@ from __future__ import annotations
 
 import uuid
 from typing import Annotated
-from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from openclef.auth.deps import get_current_user
 from openclef.db import get_session
-from openclef.models.library import Part
 from openclef.models.user import User
-from openclef.routers._deps import get_storage
-from openclef.services.access import visible_parts
+from openclef.routers._deps import content_disposition, get_storage, load_part
 from openclef.storage import KeyNotFoundError, Storage
 
 router = APIRouter(prefix="/api/v1/parts", tags=["parts"])
-
-
-def content_disposition(kind: str, filename: str) -> str:
-    """RFC 6266 header with an ASCII fallback plus the RFC 5987 UTF-8 name,
-    so labels like "Für Elise" or ones containing quotes survive."""
-    fallback = "".join(
-        ch for ch in filename.encode("ascii", "ignore").decode() if ch not in '"\\'
-    ).strip() or "score.pdf"
-    return f"{kind}; filename=\"{fallback}\"; filename*=UTF-8''{quote(filename)}"
-
-
-async def _load_part(db: AsyncSession, part_id: uuid.UUID, user: User) -> Part:
-    """The part, if `user` can see its piece. Hidden parts 404 like missing ones."""
-    part = (
-        await db.execute(
-            select(Part).where(Part.id == part_id, visible_parts(user))
-        )
-    ).scalar_one_or_none()
-    if part is None:
-        raise HTTPException(status_code=404, detail="part_not_found")
-    return part
 
 
 @router.get("/{part_id}/file")
@@ -53,7 +28,7 @@ async def get_part_file(
     storage: Annotated[Storage, Depends(get_storage)],
     download: bool = False,
 ) -> StreamingResponse:
-    part = await _load_part(db, part_id, user)
+    part = await load_part(db, part_id, user)
     # Viewing gets the smaller copy of an oversized scan (openclef#87);
     # a download is always the original.
     key, size = (part.storage_key, part.file_size_bytes) if download else part.viewing
@@ -81,7 +56,7 @@ async def get_part_thumbnail(
     db: Annotated[AsyncSession, Depends(get_session)],
     storage: Annotated[Storage, Depends(get_storage)],
 ) -> StreamingResponse:
-    part = await _load_part(db, part_id, user)
+    part = await load_part(db, part_id, user)
     if not part.thumbnail_storage_key:
         raise HTTPException(status_code=404, detail="thumbnail_pending")
     try:

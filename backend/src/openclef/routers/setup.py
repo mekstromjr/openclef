@@ -21,14 +21,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from openclef.auth.deps import get_redis
 from openclef.auth.hashing import hash_password
-from openclef.auth.sessions import SESSION_COOKIE_NAME, issue_session
-from openclef.config import get_settings
+from openclef.auth.sessions import issue_session
 from openclef.db import get_session
 from openclef.models.enums import UserRole
 from openclef.models.user import User
-from openclef.routers._deps import get_storage
-from openclef.routers.operations import RestoreCheck, run_restore
-from openclef.schemas import SetupRequest, UserRead
+from openclef.routers._deps import get_storage, set_session_cookie
+from openclef.routers._restore import run_restore
+from openclef.schemas import RestoreCheck, SetupRequest, UserRead
 from openclef.services.restore import rows_in_the_way
 from openclef.storage import Storage
 
@@ -76,17 +75,8 @@ async def setup(
 
     # Sign the operator straight in — no point making them log in
     # immediately after they typed the password.
-    s = get_settings()
     cookie_value, _ = issue_session(admin.id)
-    response.set_cookie(
-        key=SESSION_COOKIE_NAME,
-        value=cookie_value,
-        max_age=s.session_max_age_days * 24 * 60 * 60,
-        httponly=True,
-        secure=(s.env != "dev"),
-        samesite="lax",
-        path="/",
-    )
+    set_session_cookie(response, cookie_value)
     await db.commit()
     return admin
 

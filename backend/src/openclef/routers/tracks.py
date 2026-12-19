@@ -28,8 +28,7 @@ from openclef.db import get_session
 from openclef.models.library import Arrangement, Part
 from openclef.models.track import Track, TrackFormat
 from openclef.models.user import User
-from openclef.routers._deps import get_storage
-from openclef.routers.parts import content_disposition
+from openclef.routers._deps import content_disposition, get_storage, track_read
 from openclef.schemas import TrackRead, TrackUpdate
 from openclef.services.access import visible_arrangements, visible_tracks
 from openclef.services.tracks import (
@@ -43,8 +42,7 @@ from openclef.services.tracks import (
     track_key,
 )
 from openclef.services.uploads import store_upload
-from openclef.storage import Storage
-from openclef.storage import KeyNotFoundError
+from openclef.storage import KeyNotFoundError, Storage
 
 log = structlog.get_logger()
 router = APIRouter(prefix="/api/v1", tags=["tracks"])
@@ -57,21 +55,6 @@ LABEL_MAX = 200
 # Twelve hours: longer than any piece, and it keeps a bad value out of the
 # integer column.
 DURATION_MAX_MS = 12 * 60 * 60 * 1000
-
-
-def track_read(track: Track) -> TrackRead:
-    return TrackRead(
-        id=track.id,
-        arrangement_id=track.arrangement_id,
-        part_id=track.part_id,
-        label=track.label,
-        format=track.format,
-        media_type=MEDIA_TYPES[TrackFormat(track.format)],
-        file_size_bytes=track.file_size_bytes,
-        duration_ms=track.duration_ms,
-        uploaded_by=track.uploaded_by,
-        created_at=track.created_at,
-    )
 
 
 def _label(label: str | None, filename: str | None) -> str:

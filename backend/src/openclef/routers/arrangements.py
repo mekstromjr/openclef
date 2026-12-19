@@ -28,25 +28,24 @@ from openclef.models.library import Arrangement, ArrangementTag, Part, Tag
 from openclef.models.setlist import Setlist, SetlistItem
 from openclef.models.track import Track, TrackFormat
 from openclef.models.user import User
-from openclef.routers._deps import get_storage
-from openclef.routers.lookup import Lookup, work_proposal
-from openclef.routers.tracks import track_read
+from openclef.routers._deps import Lookup, get_storage, track_read, work_proposal
 from openclef.schemas import (
-    MusicBrainzApply,
     ArrangementDetail,
-    CandidateRead,
-    LookupState,
     ArrangementList,
     ArrangementRead,
     ArrangementSummary,
     ArrangementUpdate,
     ArrangementUploadMetadata,
+    CandidateRead,
     FacetCount,
     FacetMatch,
+    LookupState,
+    MusicBrainzApply,
     PartRead,
     SetlistRef,
     UploadResponse,
 )
+from openclef.services import lookups, work_match
 from openclef.services.access import (
     can_delete_piece,
     live_tracks,
@@ -55,11 +54,16 @@ from openclef.services.access import (
     visible_setlists,
     visible_tracks,
 )
-from openclef.services.library_search import FACETS, LibraryFilters, facet_queries, facet_query, order_by
+from openclef.services.library_search import (
+    FACETS,
+    LibraryFilters,
+    facet_queries,
+    facet_query,
+    order_by,
+)
+from openclef.services.notifications import NotificationKind, notify
 from openclef.services.pdf_meta import InvalidPdfError
 from openclef.services.setlist_entries import mark_entries_deleted
-from openclef.services.notifications import NotificationKind, notify
-from openclef.services import lookups, work_match
 from openclef.services.tags import set_tags, tag_suggestions
 from openclef.services.uploads import (
     CheckedUpload,

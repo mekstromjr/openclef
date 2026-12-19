@@ -9,7 +9,7 @@ from sqlalchemy import select
 from openclef.auth.hashing import hash_password
 from openclef.models.library import Part
 from openclef.models.user import User
-from openclef.routers.parts import content_disposition
+from openclef.routers._deps import content_disposition
 from openclef.workers import broker
 from openclef.workers.tasks import generate_thumbnail
 from tests.pdf_fixtures import make_pdf
