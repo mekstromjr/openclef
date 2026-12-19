@@ -5,7 +5,6 @@ and setlists are for everyone, in routers.recently_deleted.
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
 from functools import cache
 from pathlib import Path
 from typing import Annotated
@@ -14,7 +13,6 @@ import structlog
 from alembic.script import ScriptDirectory
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from starlette.concurrency import run_in_threadpool
@@ -26,8 +24,17 @@ from openclef.db import get_session
 from openclef.models.library import Arrangement, Part
 from openclef.models.operations import BackupRun
 from openclef.models.user import User
-from openclef.services.backup import change_counter
 from openclef.routers._deps import get_storage
+from openclef.schemas import (
+    BackupRunRead,
+    BackupStatus,
+    LibraryTotals,
+    Operations,
+    Queued,
+    RestoreCheck,
+    SchemaStatus,
+)
+from openclef.services.backup import change_counter
 from openclef.services.restore import RestoreRefused, restore_upload, rows_in_the_way
 from openclef.storage import KeyNotFoundError, Storage
 
@@ -40,54 +47,6 @@ DbSession = Annotated[AsyncSession, Depends(get_session)]
 
 
 # --- Operations panel ---------------------------------------------------
-
-
-class BackupRunRead(BaseModel):
-    id: uuid.UUID
-    started_at: datetime
-    finished_at: datetime | None
-    status: str
-    reason: str
-    storage_key: str | None
-    size_bytes: int | None
-    files: int | None
-    error: str | None
-
-
-class BackupStatus(BaseModel):
-    enabled: bool
-    interval_hours: int
-    retention_days: int
-    # Whether anything changed since the last good backup: if so, the next
-    # one is written within interval_hours.
-    changed_since_last: bool
-    last_ok: BackupRunRead | None
-    recent: list[BackupRunRead]
-
-
-class SchemaStatus(BaseModel):
-    current: str | None
-    expected: str
-    up_to_date: bool
-
-
-class LibraryTotals(BaseModel):
-    pieces: int
-    parts: int
-    deleted_pieces: int
-    stored_bytes: int
-    missing_thumbnails: int
-    missing_viewing_copies: int
-
-
-class Operations(BaseModel):
-    version: str
-    schema_status: SchemaStatus
-    totals: LibraryTotals
-    backups: BackupStatus
-    # Restoring a backup is offered only while this admin is the install's
-    # only account and nothing else exists (openclef#45).
-    restore_available: bool = False
 
 
 @cache
@@ -154,12 +113,6 @@ async def operations(user: AdminUser, db: DbSession) -> Operations:
     )
 
 
-class Queued(BaseModel):
-    thumbnails: int = 0
-    viewing_copies: int = 0
-    backup: bool = False
-
-
 @router.post("/operations/backup", response_model=Queued, status_code=202)
 async def back_up_now(_: AdminUser) -> Queued:
     """Ask the worker for a backup now, changed or not. It shows in the
@@ -214,17 +167,6 @@ async def download_backup(run_id: uuid.UUID, _: AdminUser, db: DbSession, storag
     if run.size_bytes:
         headers["Content-Length"] = str(run.size_bytes)
     return StreamingResponse(body, media_type="application/x-tar", headers=headers)
-
-
-class RestoreCheck(BaseModel):
-    created_at: str
-    version: str
-    schema_revision: str
-    files_total: int
-    files_found: int
-    # Some of the files the backup refers to that storage doesn't have.
-    missing: list[str]
-    restored: bool
 
 
 # What each refusal is, to whoever asked. Problems with the archive are 422.

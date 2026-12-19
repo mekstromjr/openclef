@@ -15,7 +15,6 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
-from pydantic import BaseModel, Field
 from redis.asyncio import Redis
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -29,10 +28,9 @@ from openclef.models.enums import UserRole
 from openclef.models.user import User
 from openclef.routers._deps import get_storage
 from openclef.routers.operations import RestoreCheck, run_restore
-from openclef.schemas import UserRead
+from openclef.schemas import SetupRequest, UserRead
 from openclef.services.restore import rows_in_the_way
 from openclef.storage import Storage
-
 
 router = APIRouter(prefix="/api/v1", tags=["setup"])
 
@@ -41,13 +39,6 @@ router = APIRouter(prefix="/api/v1", tags=["setup"])
 # Don't change after launch — a different value would let a concurrent
 # /setup slip through during a deploy that mixes versions.
 _SETUP_ADVISORY_LOCK = 7244717854310105459
-
-
-class SetupRequest(BaseModel):
-    model_config = {"extra": "forbid"}
-    username: str = Field(min_length=1, max_length=64)
-    password: str = Field(min_length=8)
-    email: str | None = None
 
 
 @router.get("/setup/status")

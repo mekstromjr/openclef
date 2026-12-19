@@ -11,17 +11,16 @@ a failed upload: the person types the details in themselves.
 from __future__ import annotations
 
 import uuid
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from pydantic import BaseModel
 
 from openclef.auth.deps import get_current_user
 from openclef.config import get_settings
 from openclef.models.user import User
-from openclef.services.musicbrainz import LookupUnavailable, MusicBrainz, WorkNotFound
-from openclef.schemas import CandidateRead
+from openclef.schemas import CandidateList, CandidateRead, WorkProposal
 from openclef.services.lookups import candidate_json
+from openclef.services.musicbrainz import LookupUnavailable, MusicBrainz, WorkNotFound
 from openclef.services.work_match import Wanted
 
 router = APIRouter(prefix="/api/v1/lookup", tags=["lookup"])
@@ -35,18 +34,6 @@ def get_musicbrainz(request: Request) -> MusicBrainz:
 
 
 Lookup = Annotated[MusicBrainz, Depends(get_musicbrainz)]
-
-
-class CandidateList(BaseModel):
-    candidates: list[CandidateRead]
-    best: str | None
-
-
-class WorkProposal(BaseModel):
-    work_id: str
-    url: str
-    fields: dict[str, Any]
-    links: list[dict[str, Any]]
 
 
 @router.get("/works", response_model=CandidateList)

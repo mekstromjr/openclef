@@ -10,7 +10,9 @@ The check is an allowlist: a field of any type not known to take JSON's own
 values strictly fails until it is marked lax or added below.
 """
 
+import importlib
 import inspect
+import pkgutil
 
 import pytest
 from pydantic import BaseModel
@@ -27,11 +29,20 @@ STRICT_IS_FINE = {
     "function-after", "function-before", "function-wrap", "function-plain",
 }
 
-STRICT_MODELS = [
-    model
-    for _, model in inspect.getmembers(schemas, inspect.isclass)
-    if issubclass(model, BaseModel) and model.model_config.get("strict")
+# Every module of the package, not only what __init__ re-exports, so a model
+# left out of the re-exports is still checked.
+_MODULES = [schemas] + [
+    importlib.import_module(f"{schemas.__name__}.{info.name}") for info in pkgutil.iter_modules(schemas.__path__)
 ]
+STRICT_MODELS = sorted(
+    {
+        model
+        for module in _MODULES
+        for _, model in inspect.getmembers(module, inspect.isclass)
+        if issubclass(model, BaseModel) and model.model_config.get("strict")
+    },
+    key=lambda model: model.__name__,
+)
 
 
 def _refused_from_json(node, found):
@@ -48,7 +59,8 @@ def _refused_from_json(node, found):
 
 
 def test_there_are_strict_models_to_check():
-    assert len(STRICT_MODELS) > 10
+    # 24 when the package was split; fewer means models went missing.
+    assert len(STRICT_MODELS) >= 24
 
 
 @pytest.mark.parametrize("model", STRICT_MODELS, ids=lambda m: m.__name__)
