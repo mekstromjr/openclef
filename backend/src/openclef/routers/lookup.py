@@ -11,42 +11,21 @@ a failed upload: the person types the details in themselves.
 from __future__ import annotations
 
 import uuid
-from typing import Annotated, Any
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from openclef.auth.deps import get_current_user
-from openclef.config import get_settings
 from openclef.models.user import User
-from openclef.services.musicbrainz import LookupUnavailable, MusicBrainz, WorkNotFound
-from openclef.schemas import CandidateRead
+from openclef.routers._deps import Lookup, work_proposal
+from openclef.schemas import CandidateList, CandidateRead, WorkProposal
 from openclef.services.lookups import candidate_json
+from openclef.services.musicbrainz import LookupUnavailable
 from openclef.services.work_match import Wanted
 
 router = APIRouter(prefix="/api/v1/lookup", tags=["lookup"])
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
-
-
-def get_musicbrainz(request: Request) -> MusicBrainz:
-    """Tests swap this for one with a canned transport."""
-    return MusicBrainz(request.app.state.redis, get_settings())
-
-
-Lookup = Annotated[MusicBrainz, Depends(get_musicbrainz)]
-
-
-class CandidateList(BaseModel):
-    candidates: list[CandidateRead]
-    best: str | None
-
-
-class WorkProposal(BaseModel):
-    work_id: str
-    url: str
-    fields: dict[str, Any]
-    links: list[dict[str, Any]]
 
 
 @router.get("/works", response_model=CandidateList)
@@ -71,21 +50,6 @@ async def find_works(
     return CandidateList(
         candidates=[CandidateRead(**candidate_json(c)) for c in ranked.candidates],
         best=ranked.best.id if ranked.best else None,
-    )
-
-
-async def work_proposal(musicbrainz: MusicBrainz, work_id: uuid.UUID) -> WorkProposal:
-    try:
-        found = await musicbrainz.work(str(work_id))
-    except WorkNotFound:
-        raise HTTPException(status_code=404, detail="work_not_found") from None
-    except LookupUnavailable:
-        raise HTTPException(status_code=503, detail="lookup_unavailable") from None
-    return WorkProposal(
-        work_id=found["work_id"],
-        url=f"https://musicbrainz.org/work/{found['work_id']}",
-        fields=found["fields"],
-        links=found["links"],
     )
 
 

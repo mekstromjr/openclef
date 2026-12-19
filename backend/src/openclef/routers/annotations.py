@@ -18,18 +18,17 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
-from starlette.concurrency import run_in_threadpool
 from sqlalchemy import delete, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
 
 from openclef.auth.deps import get_current_user
 from openclef.db import get_session
 from openclef.models.annotation import Annotation, AnnotationRevision
 from openclef.models.enums import AnnotationVisibility
 from openclef.models.user import User
-from openclef.routers._deps import get_storage
-from openclef.routers.parts import _load_part, content_disposition
+from openclef.routers._deps import content_disposition, get_storage, load_part
 from openclef.schemas import (
     ANNOTATION_REVISIONS_KEPT,
     AnnotationLayerRead,
@@ -87,7 +86,7 @@ async def visible_layers(
 async def list_annotations(part_id: uuid.UUID, user: CurrentUser, db: DbSession) -> list[AnnotationLayerRead]:
     """The current user's layers on this part, and everyone else's general
     ones."""
-    await _load_part(db, part_id, user)
+    await load_part(db, part_id, user)
     return [_read(layer, author, strokes, user) for layer, author, strokes in await visible_layers(db, part_id, user)]
 
 
@@ -104,7 +103,7 @@ async def save_annotations(
     db: DbSession,
 ) -> AnnotationLayerRead:
     """Replace the current user's strokes on one page layer."""
-    part = await _load_part(db, part_id, user)
+    part = await load_part(db, part_id, user)
     if not 1 <= page_number <= part.page_count:
         raise HTTPException(status_code=422, detail="page_out_of_range")
     layer = (
@@ -171,7 +170,7 @@ async def export_with_notes(
     three switches, never layer ids. Others' layers go under one's own, as
     in the viewer (AnnotationOverlay.svelte: others, then general, then
     private)."""
-    part = await _load_part(db, part_id, user)
+    part = await load_part(db, part_id, user)
     wanted = {
         (True, AnnotationVisibility.PRIVATE): mine_private,
         (True, AnnotationVisibility.GENERAL): mine_general,

@@ -10,7 +10,7 @@ from openclef.auth.hashing import hash_password
 from openclef.config import Settings
 from openclef.models.library import Arrangement
 from openclef.models.user import User
-from openclef.routers.lookup import get_musicbrainz
+from openclef.routers._deps import get_musicbrainz
 from openclef.services.musicbrainz import MusicBrainz
 from tests.pdf_fixtures import make_pdf
 from tests.test_musicbrainz import MOONLIGHT, FakeMusicBrainz

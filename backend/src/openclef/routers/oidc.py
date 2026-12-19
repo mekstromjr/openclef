@@ -41,7 +41,7 @@ from openclef.config import get_settings
 from openclef.db import get_session
 from openclef.models.enums import UserRole
 from openclef.models.user import User
-from openclef.routers.auth import _set_session_cookie
+from openclef.routers._deps import set_session_cookie
 
 log = structlog.get_logger()
 router = APIRouter(prefix="/api/v1/auth/oidc", tags=["auth"])
@@ -204,7 +204,7 @@ async def oidc_callback(
 
     cookie_value, _ = issue_session(user.id)
     response = RedirectResponse(flow.next_path, status_code=303)
-    _set_session_cookie(response, cookie_value)
+    set_session_cookie(response, cookie_value)
     response.delete_cookie(oidc.FLOW_COOKIE_NAME, path=oidc.FLOW_COOKIE_PATH)
     return response
 

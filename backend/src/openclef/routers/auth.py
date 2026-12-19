@@ -17,7 +17,6 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status
-from pydantic import BaseModel, Field
 from redis.asyncio import Redis
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -31,32 +30,12 @@ from openclef.auth.sessions import (
     resolve_session,
     revoke,
 )
-from openclef.config import get_settings
 from openclef.db import get_session
 from openclef.models.user import User
-from openclef.schemas import UserRead
-
+from openclef.routers._deps import set_session_cookie
+from openclef.schemas import LoginRequest, UserRead
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
-
-
-class LoginRequest(BaseModel):
-    model_config = {"extra": "forbid"}
-    username: str = Field(min_length=1, max_length=64)
-    password: str = Field(min_length=1)
-
-
-def _set_session_cookie(response: Response, cookie_value: str) -> None:
-    s = get_settings()
-    response.set_cookie(
-        key=SESSION_COOKIE_NAME,
-        value=cookie_value,
-        max_age=s.session_max_age_days * 24 * 60 * 60,
-        httponly=True,
-        secure=(s.env != "dev"),
-        samesite="lax",
-        path="/",
-    )
 
 
 @router.post("/login", response_model=UserRead)
@@ -100,7 +79,7 @@ async def login(
     await reset(redis, "login", body.username.lower())
 
     cookie_value, _ = issue_session(user.id)
-    _set_session_cookie(response, cookie_value)
+    set_session_cookie(response, cookie_value)
     await db.commit()
     return user
 

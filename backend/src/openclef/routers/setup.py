@@ -15,24 +15,21 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
-from pydantic import BaseModel, Field
 from redis.asyncio import Redis
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from openclef.auth.deps import get_redis
 from openclef.auth.hashing import hash_password
-from openclef.auth.sessions import SESSION_COOKIE_NAME, issue_session
-from openclef.config import get_settings
+from openclef.auth.sessions import issue_session
 from openclef.db import get_session
 from openclef.models.enums import UserRole
 from openclef.models.user import User
-from openclef.routers._deps import get_storage
-from openclef.routers.operations import RestoreCheck, run_restore
-from openclef.schemas import UserRead
+from openclef.routers._deps import get_storage, set_session_cookie
+from openclef.routers._restore import run_restore
+from openclef.schemas import RestoreCheck, SetupRequest, UserRead
 from openclef.services.restore import rows_in_the_way
 from openclef.storage import Storage
-
 
 router = APIRouter(prefix="/api/v1", tags=["setup"])
 
@@ -41,13 +38,6 @@ router = APIRouter(prefix="/api/v1", tags=["setup"])
 # Don't change after launch — a different value would let a concurrent
 # /setup slip through during a deploy that mixes versions.
 _SETUP_ADVISORY_LOCK = 7244717854310105459
-
-
-class SetupRequest(BaseModel):
-    model_config = {"extra": "forbid"}
-    username: str = Field(min_length=1, max_length=64)
-    password: str = Field(min_length=8)
-    email: str | None = None
 
 
 @router.get("/setup/status")
@@ -85,17 +75,8 @@ async def setup(
 
     # Sign the operator straight in — no point making them log in
     # immediately after they typed the password.
-    s = get_settings()
     cookie_value, _ = issue_session(admin.id)
-    response.set_cookie(
-        key=SESSION_COOKIE_NAME,
-        value=cookie_value,
-        max_age=s.session_max_age_days * 24 * 60 * 60,
-        httponly=True,
-        secure=(s.env != "dev"),
-        samesite="lax",
-        path="/",
-    )
+    set_session_cookie(response, cookie_value)
     await db.commit()
     return admin
 

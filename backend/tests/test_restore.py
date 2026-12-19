@@ -22,7 +22,7 @@ from openclef.models.annotation import Annotation, AnnotationRevision
 from openclef.models.enums import UserRole
 from openclef.models.operations import BackupRun
 from openclef.models.user import User, UserSettings
-from openclef.routers.operations import expected_revision
+from openclef.routers._restore import expected_revision
 from openclef.services import restore as restore_mod
 from openclef.services.backup import write_backup
 from openclef.services.restore import RestoreRefused, guard_sql, read_archive, restore_list

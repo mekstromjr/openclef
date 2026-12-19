@@ -20,7 +20,7 @@ from openclef.auth.deps import get_current_user
 from openclef.db import get_session
 from openclef.models.flow import PartFlow
 from openclef.models.user import User
-from openclef.routers.parts import _load_part
+from openclef.routers._deps import load_part
 from openclef.schemas import PartFlowRead, PartFlowSwitch, PartFlowWrite
 
 router = APIRouter(prefix="/api/v1/parts", tags=["flows"])
@@ -31,7 +31,7 @@ DbSession = Annotated[AsyncSession, Depends(get_session)]
 
 @router.get("/{part_id}/flow", response_model=PartFlowRead)
 async def get_flow(part_id: uuid.UUID, user: CurrentUser, db: DbSession) -> PartFlowRead:
-    await _load_part(db, part_id, user)
+    await load_part(db, part_id, user)
     flow = await db.get(PartFlow, (user.id, part_id))
     if flow is None:
         return PartFlowRead(segments=[], updated_at=None)
@@ -40,7 +40,7 @@ async def get_flow(part_id: uuid.UUID, user: CurrentUser, db: DbSession) -> Part
 
 @router.put("/{part_id}/flow", response_model=PartFlowRead)
 async def put_flow(part_id: uuid.UUID, body: PartFlowWrite, user: CurrentUser, db: DbSession) -> PartFlowRead:
-    part = await _load_part(db, part_id, user)
+    part = await load_part(db, part_id, user)
     segments = [[first, last] for first, last in body.segments]
     for first, last in segments:
         if not (1 <= first <= last <= part.page_count):
@@ -67,7 +67,7 @@ async def put_flow(part_id: uuid.UUID, body: PartFlowWrite, user: CurrentUser, d
 
 @router.patch("/{part_id}/flow", response_model=PartFlowRead)
 async def switch_flow(part_id: uuid.UUID, body: PartFlowSwitch, user: CurrentUser, db: DbSession) -> PartFlowRead:
-    await _load_part(db, part_id, user)
+    await load_part(db, part_id, user)
     flow = await db.get(PartFlow, (user.id, part_id))
     if flow is None:
         raise HTTPException(status_code=404, detail="flow_not_found")
@@ -79,7 +79,7 @@ async def switch_flow(part_id: uuid.UUID, body: PartFlowSwitch, user: CurrentUse
 
 @router.delete("/{part_id}/flow", status_code=204)
 async def delete_flow(part_id: uuid.UUID, user: CurrentUser, db: DbSession) -> Response:
-    await _load_part(db, part_id, user)
+    await load_part(db, part_id, user)
     await db.execute(delete(PartFlow).where(PartFlow.user_id == user.id, PartFlow.part_id == part_id))
     await db.commit()
     return Response(status_code=204)
