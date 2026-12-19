@@ -81,7 +81,7 @@ async def pending(
     """Pending requests for one setlist, for its owner (others get 403)."""
     item = await _setlist(db, user, setlist_id)
     if item.owner_id != user.id:
-        raise HTTPException(status_code=403, detail="not_owner")
+        raise HTTPException(status_code=403, detail="not_setlist_owner")
     requester, target = aliased(User), aliased(User)
     rows = await db.execute(
         select(ShareRequest, requester, target)
@@ -111,7 +111,7 @@ async def _owned_request(db: AsyncSession, request_id: uuid.UUID, user: User):
     item = await _setlist(db, user, request.setlist_id, lock=True)
     # Checked now, not when asked: an account deletion may have moved it.
     if item.owner_id != user.id:
-        raise HTTPException(status_code=403, detail="not_owner")
+        raise HTTPException(status_code=403, detail="not_setlist_owner")
     return request, item
 
 

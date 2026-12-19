@@ -699,7 +699,7 @@ async def delete_arrangement(arrangement_id: uuid.UUID, user: CurrentUser, db: D
     it is restored."""
     arrangement = await _load_arrangement(db, arrangement_id, user)
     if not can_delete_piece(user):
-        raise HTTPException(status_code=403, detail="admins_only")
+        raise HTTPException(status_code=403, detail="admin_required")
     # Locks in the order saves and appends take them, setlist then piece, so
     # a delete racing a save waits instead of deadlocking. First the setlists
     # holding the piece (by id, so two deletes agree on the order).

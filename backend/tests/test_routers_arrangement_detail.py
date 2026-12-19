@@ -176,7 +176,7 @@ async def test_only_an_admin_deletes_a_piece(app_kit):
     for member in ("relative", "uploader"):
         await _login(app_kit, member)
         r = await app_kit.client.delete(f"/api/v1/arrangements/{arrangement_id}")
-        assert (r.status_code, r.json()["detail"]) == (403, "admins_only"), member
+        assert (r.status_code, r.json()["detail"]) == (403, "admin_required"), member
     await _user(app_kit, "boss", UserRole.ADMIN)
     await _login(app_kit, "boss")
     assert (await app_kit.client.delete(f"/api/v1/arrangements/{arrangement_id}")).status_code == 204

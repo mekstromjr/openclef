@@ -203,7 +203,7 @@ async def test_writes_follow_the_access_rule(app_kit, name, relate, sees_setlist
     if role == UserRole.ADMIN:
         assert delete_piece.status_code == 204, delete_piece.text
     else:
-        assert (delete_piece.status_code, delete_piece.json()["detail"]) == (403, "admins_only")
+        assert (delete_piece.status_code, delete_piece.json()["detail"]) == (403, "admin_required")
 
 
 async def test_a_member_who_added_nothing_sees_every_piece(app_kit):
