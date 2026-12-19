@@ -24,6 +24,7 @@ from openclef.auth.deps import get_current_user, require_admin
 from openclef.auth.hashing import hash_password
 from openclef.config import get_settings
 from openclef.db import get_session
+from openclef.models.enums import UserRole
 from openclef.models.user import User, UserSettings
 from openclef.routers._deps import get_storage
 from openclef.schemas import (
@@ -115,7 +116,9 @@ async def update_user(
 
     if body.email is not None:
         user.email = body.email
-    if body.role is not None:
+    if body.role is not None and body.role != user.role:
+        if user.role == UserRole.ADMIN:
+            await _check_demotion(db, user, _admin)
         user.role = body.role
     await db.commit()
     # User.updated_at uses server-side onupdate=now(); refresh so the
@@ -123,6 +126,30 @@ async def update_user(
     # load during serialization (which crashes outside the greenlet).
     await db.refresh(user)
     return user
+
+
+async def _check_demotion(db: AsyncSession, user: User, admin: User) -> None:
+    """Refuse a demotion that could leave nobody able to manage the install
+    (openclef#99), with the same guards as deletion: not yourself, not the
+    break-glass account, and never the last admin.
+
+    The admin rows are locked first. Two admins demoting each other at
+    once would otherwise each see one admin left, and both succeed; with
+    the lock the second waits, then finds its own row already demoted."""
+    if user.id == admin.id:
+        raise HTTPException(status_code=409, detail="cannot_demote_self")
+    if user.username == get_settings().admin_user:
+        raise HTTPException(status_code=409, detail="cannot_demote_break_glass")
+    admins = (
+        await db.execute(
+            select(User.id).where(User.role == UserRole.ADMIN).with_for_update()
+        )
+    ).scalars().all()
+    if admin.id not in admins:
+        # Demoted by another admin while this request waited for the lock.
+        raise HTTPException(status_code=403, detail="admin_required")
+    if not set(admins) - {user.id}:
+        raise HTTPException(status_code=409, detail="last_admin")
 
 
 async def _deletable(db: AsyncSession, user_id: str, admin: User) -> User:

@@ -70,7 +70,9 @@ services:
       redis:
         condition: service_healthy
     ports:
-      - "8000:8000"
+      # This computer only. To reach it from other machines, set
+      # OPENCLEF_BIND=0.0.0.0, and first a real OPENCLEF_SECRET_KEY.
+      - "${OPENCLEF_BIND:-127.0.0.1}:8000:8000"
     environment: *openclef-env
     volumes:
       - openclef-data:/app/data

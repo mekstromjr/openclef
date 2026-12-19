@@ -108,7 +108,9 @@ docker compose up -d
 ```
 
 Open <http://localhost:8000> and sign in with the development admin from `.env.example`
-(`admin` / `password`). Those values are deliberately weak and for local use only.
+(`admin` / `password`). Those values are deliberately weak and for local use only: the
+stack listens on this computer only, and in dev mode sessions are signed with a random
+key that changes on every restart.
 
 The stack runs four containers: the app (API plus the web interface, which runs migrations on
 start), a background worker, PostgreSQL and Redis. Uploaded files are stored in the

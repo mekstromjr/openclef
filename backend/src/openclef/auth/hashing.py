@@ -12,14 +12,12 @@ rotate) rather than in the DB.
 """
 from __future__ import annotations
 
+import secrets
+
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 
 from openclef.config import get_settings
-
-
-class PasswordPolicyError(RuntimeError):
-    """Raised when no pepper is configured in a non-dev environment."""
 
 
 def _hasher() -> PasswordHasher:
@@ -32,15 +30,9 @@ def _hasher() -> PasswordHasher:
 
 
 def _peppered(password: str) -> str:
-    s = get_settings()
-    if not s.pepper:
-        if s.env != "dev":
-            raise PasswordPolicyError(
-                "OPENCLEF_PEPPER is required when OPENCLEF_ENV is not 'dev'."
-            )
-        # Dev-only: empty pepper is allowed for local convenience.
-        return password
-    return password + s.pepper
+    # Outside dev the settings refuse to load without a pepper (config.py);
+    # in dev it may be empty.
+    return password + (get_settings().pepper or "")
 
 
 def hash_password(password: str) -> str:
@@ -60,3 +52,20 @@ def verify_password(password: str, hashed: str) -> bool:
 def needs_rehash(hashed: str) -> bool:
     """True when stored hash uses outdated cost params and should be rehashed on next login."""
     return _hasher().check_needs_rehash(hashed)
+
+
+# A hash nobody's password matches, made with the current cost params, so
+# checking a login against it costs the same as checking a real one.
+_dummy_hashes: dict[tuple[int, int, int], str] = {}
+
+
+def burn_verify(password: str) -> None:
+    """Spend one Argon2 verification on nothing. Login calls this when the
+    username is unknown or the account has no password, so the response
+    takes as long as a wrong password and doesn't reveal which usernames
+    exist (openclef#99)."""
+    hasher = _hasher()
+    params = (hasher.time_cost, hasher.memory_cost, hasher.parallelism)
+    if params not in _dummy_hashes:
+        _dummy_hashes[params] = hasher.hash(secrets.token_urlsafe(16))
+    verify_password(password, _dummy_hashes[params])

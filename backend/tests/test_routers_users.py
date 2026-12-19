@@ -115,6 +115,112 @@ async def test_admin_can_promote_user(app_kit):
     assert r.json()["role"] == "admin"
 
 
+# --- Demotion guards (openclef#99) ------------------------------------
+
+
+async def test_admin_can_demote_another_admin(app_kit):
+    async with app_kit.sessionmaker() as s:
+        await _seed_user(s, username="boss", role=UserRole.ADMIN)
+        other = await _seed_user(s, username="deputy", role=UserRole.ADMIN)
+    await _login(app_kit.client, "boss")
+    r = await app_kit.client.patch(f"/api/v1/users/{other.id}", json={"role": "user"})
+    assert r.status_code == 200, r.text
+    assert r.json()["role"] == "user"
+
+
+async def test_admin_cannot_demote_self(app_kit):
+    # Even with another admin around: same rule as deleting yourself.
+    async with app_kit.sessionmaker() as s:
+        boss = await _seed_user(s, username="boss", role=UserRole.ADMIN)
+        await _seed_user(s, username="deputy", role=UserRole.ADMIN)
+    await _login(app_kit.client, "boss")
+    r = await app_kit.client.patch(f"/api/v1/users/{boss.id}", json={"role": "user"})
+    assert r.status_code == 409
+    assert r.json()["detail"] == "cannot_demote_self"
+
+
+async def test_the_break_glass_account_cannot_be_demoted(app_kit, monkeypatch):
+    monkeypatch.setenv("OPENCLEF_ADMIN_USER", "clefadmin")
+    async with app_kit.sessionmaker() as s:
+        await _seed_user(s, username="boss", role=UserRole.ADMIN)
+        glass = await _seed_user(s, username="clefadmin", role=UserRole.ADMIN)
+    await _login(app_kit.client, "boss")
+    r = await app_kit.client.patch(f"/api/v1/users/{glass.id}", json={"role": "user"})
+    assert r.status_code == 409
+    assert r.json()["detail"] == "cannot_demote_break_glass"
+
+
+async def test_setting_the_same_role_is_not_a_demotion(app_kit):
+    async with app_kit.sessionmaker() as s:
+        boss = await _seed_user(s, username="boss", role=UserRole.ADMIN)
+    await _login(app_kit.client, "boss")
+    r = await app_kit.client.patch(
+        f"/api/v1/users/{boss.id}", json={"role": "admin", "email": "boss@example.test"}
+    )
+    assert r.status_code == 200, r.text
+
+
+async def _wait_until_blocked_on_a_lock(sessionmaker, timeout=10.0):
+    """Wait until some other connection is waiting for a row lock."""
+    import asyncio
+
+    from sqlalchemy import text
+
+    deadline = asyncio.get_running_loop().time() + timeout
+    while True:
+        async with sessionmaker() as s:
+            waiting = (
+                await s.execute(
+                    text(
+                        "SELECT count(*) FROM pg_stat_activity "
+                        "WHERE wait_event_type = 'Lock' AND pid <> pg_backend_pid()"
+                    )
+                )
+            ).scalar_one()
+        if waiting:
+            return
+        assert asyncio.get_running_loop().time() < deadline, "request never waited for the lock"
+        await asyncio.sleep(0.05)
+
+
+async def test_two_admins_demoting_each_other_leave_one(app_kit):
+    """Each demotion alone passes the checks. Anna's is held half done (her
+    transaction has locked the admin rows and demoted Ben, not committed);
+    Ben's request to demote Anna must wait for that lock, then see that he
+    is no longer an admin. Without the lock both would succeed and leave
+    the install with no admin."""
+    import asyncio
+
+    from sqlalchemy import func, select, update
+
+    async with app_kit.sessionmaker() as s:
+        anna = await _seed_user(s, username="anna", role=UserRole.ADMIN)
+        ben = await _seed_user(s, username="ben", role=UserRole.ADMIN)
+    await _login(app_kit.client, "ben")
+
+    async with app_kit.sessionmaker() as anna_txn:
+        await anna_txn.execute(
+            select(User.id).where(User.role == UserRole.ADMIN).with_for_update()
+        )
+        await anna_txn.execute(update(User).where(User.id == ben.id).values(role=UserRole.USER))
+
+        ben_request = asyncio.create_task(
+            app_kit.client.patch(f"/api/v1/users/{anna.id}", json={"role": "user"})
+        )
+        await _wait_until_blocked_on_a_lock(app_kit.sessionmaker)
+        assert not ben_request.done()
+        await anna_txn.commit()
+
+    r = await ben_request
+    assert r.status_code == 403, r.text
+    assert r.json()["detail"] == "admin_required"
+    async with app_kit.sessionmaker() as s:
+        admins = (
+            await s.execute(select(func.count()).where(User.role == UserRole.ADMIN))
+        ).scalar_one()
+    assert admins == 1
+
+
 # --- Delete + anonymize ----------------------------------------------
 
 

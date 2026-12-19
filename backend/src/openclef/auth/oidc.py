@@ -27,6 +27,7 @@ from joserfc import jwt
 from joserfc.errors import JoseError
 from joserfc.jwk import KeySet
 
+from openclef.auth.sessions import signing_key
 from openclef.config import Settings, get_settings
 
 FLOW_COOKIE_NAME = "openclef_oidc"
@@ -120,8 +121,7 @@ async def _key_set(settings: Settings, refresh: bool = False) -> KeySet:
 
 
 def _flow_serializer(settings: Settings) -> URLSafeTimedSerializer:
-    secret = settings.secret_key or "openclef-dev-secret-do-not-use-in-prod"
-    return URLSafeTimedSerializer(secret, salt="oidc-flow")
+    return URLSafeTimedSerializer(signing_key(settings), salt="oidc-flow")
 
 
 def dump_flow(flow: FlowState, settings: Settings | None = None) -> str:

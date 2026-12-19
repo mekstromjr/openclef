@@ -1,16 +1,17 @@
 """Unit tests for openclef.auth.hashing.
 
 Argon2 is intentionally slow, so these tests pin the cost params low
-to keep the suite fast. Verifies pepper integration, mismatch
-behavior, and the prod-safety guard that requires a pepper outside
-of dev.
+to keep the suite fast. Verifies pepper integration and mismatch
+behavior. The rule that a pepper is required outside dev lives in the
+settings (tests/test_config.py).
 """
 from __future__ import annotations
 
 import pytest
 
+from openclef.auth import hashing
 from openclef.auth.hashing import (
-    PasswordPolicyError,
+    burn_verify,
     hash_password,
     needs_rehash,
     verify_password,
@@ -44,13 +45,6 @@ def test_pepper_changes_hash(monkeypatch):
     assert verify_password("hello", h_with_pepper) is False
 
 
-def test_missing_pepper_raises_outside_dev(monkeypatch):
-    monkeypatch.delenv("OPENCLEF_PEPPER", raising=False)
-    monkeypatch.setenv("OPENCLEF_ENV", "prod")
-    with pytest.raises(PasswordPolicyError):
-        hash_password("hello")
-
-
 def test_missing_pepper_allowed_in_dev(monkeypatch):
     monkeypatch.delenv("OPENCLEF_PEPPER", raising=False)
     monkeypatch.setenv("OPENCLEF_ENV", "dev")
@@ -65,3 +59,19 @@ def test_needs_rehash_detects_old_params(monkeypatch):
     # Bump cost above the hash's stored cost
     monkeypatch.setenv("OPENCLEF_ARGON2_TIME_COST", "5")
     assert needs_rehash(h) is True
+
+
+def test_burn_verify_costs_one_real_verification(monkeypatch):
+    # Login spends this on unknown usernames, so they take as long as a
+    # wrong password (openclef#99). It must really run Argon2, against a
+    # hash made with the current cost params, and accept nothing.
+    calls = []
+    real_verify = hashing.verify_password
+    monkeypatch.setattr(
+        hashing, "verify_password", lambda pw, h: calls.append(h) or real_verify(pw, h)
+    )
+    burn_verify("anything")
+    burn_verify("anything")
+    assert len(calls) == 2
+    assert calls[0] == calls[1]  # made once, then reused
+    assert calls[0].startswith("$argon2id$v=19$m=8192,t=1,p=1$")
