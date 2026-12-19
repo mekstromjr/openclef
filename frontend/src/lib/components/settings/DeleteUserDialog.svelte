@@ -15,6 +15,7 @@
     setlistOwner,
     type Picks
   } from '$lib/users/deletion';
+  import Modal from '$lib/components/Modal.svelte';
 
   let {
     user = $bindable(null),
@@ -31,7 +32,6 @@
     onAccountsChanged: () => Promise<void>;
   } = $props();
 
-  let dialog: HTMLDialogElement;
   let plan = $state<DeletionPlan | null>(null);
   let picks = $state<Picks>(noPicks());
   let busy = $state(false);
@@ -43,14 +43,6 @@
     accounts.filter((a) => a.id !== user?.id).map((a) => ({ id: a.id, username: a.username }))
   );
   const keepsNothing = $derived(plan !== null && !plan.setlists.length && !plan.groups.length);
-
-  $effect(() => {
-    if (user && !dialog.open) {
-      dialog.showModal();
-      void load();
-    }
-    if (!user && dialog.open) dialog.close();
-  });
 
   /** Fetch the plan. On a reload after a failed delete, keep the admin's
    * picks that still apply rather than falling back to the defaults. */
@@ -101,17 +93,19 @@
 
 </script>
 
-<dialog
-  bind:this={dialog}
+<Modal
+  open={!!user}
+  {busy}
+  width="w-[min(40rem,calc(100vw-2rem))]"
+  class="max-h-[calc(100vh-2rem)]"
+  onopen={() => void load()}
   onclose={() => {
     user = null;
     plan = null;
     error = null;
     refused = false;
   }}
-  oncancel={(e) => busy && e.preventDefault()}
   aria-labelledby="delete-user-heading"
-  class="m-auto w-[min(40rem,calc(100vw-2rem))] max-h-[calc(100vh-2rem)] rounded-lg border border-clef-graphite-500 bg-clef-charcoal text-clef-stone-100 p-0 backdrop:bg-black/70"
 >
   <form onsubmit={confirmDelete} class="p-6 space-y-5 text-sm">
     <h2 id="delete-user-heading" class="text-xl font-serif font-semibold">
@@ -198,4 +192,4 @@
       {/if}
     </div>
   </form>
-</dialog>
+</Modal>

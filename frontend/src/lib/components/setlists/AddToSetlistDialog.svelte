@@ -5,6 +5,7 @@
    * the library is shared (openclef#85).
    */
   import { api, setlistErrorMessage, type SetlistDetail, type SetlistSummary } from '$lib/api';
+  import Modal from '$lib/components/Modal.svelte';
 
   let {
     open = $bindable(false),
@@ -19,7 +20,6 @@
     onAdded: (setlist: SetlistDetail) => void;
   } = $props();
 
-  let dialog: HTMLDialogElement;
   let setlists = $state<SetlistSummary[] | null>(null);
   let chosen = $state('');
   let newName = $state('');
@@ -27,14 +27,6 @@
   let error = $state<string | null>(null);
 
   const NEW = '__new__';
-
-  $effect(() => {
-    if (open && !dialog.open) {
-      dialog.showModal();
-      void load();
-    }
-    if (!open && dialog.open) dialog.close();
-  });
 
   async function load() {
     try {
@@ -70,15 +62,16 @@
   }
 </script>
 
-<dialog
-  bind:this={dialog}
+<Modal
+  {open}
+  {busy}
+  width="w-[min(26rem,calc(100vw-2rem))]"
+  onopen={() => void load()}
   onclose={() => {
     open = false;
     newName = '';
     error = null;
   }}
-  oncancel={(e) => busy && e.preventDefault()}
-  class="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-lg border border-clef-graphite-500 bg-clef-charcoal text-clef-stone-100 p-0 backdrop:bg-black/70"
 >
   <form onsubmit={submit} class="p-6 space-y-4 text-sm">
     <h2 class="text-xl font-serif font-semibold">Add to setlist</h2>
@@ -111,4 +104,4 @@
       </button>
     </div>
   </form>
-</dialog>
+</Modal>
