@@ -6,22 +6,33 @@ from openclef.main import frontend_file, static_file
 def test_pages_are_revalidated_on_every_load(tmp_path):
     page = tmp_path / "index.html"
     page.write_text("<html></html>")
-    assert static_file(page).headers["cache-control"] == "no-cache"
+    assert static_file(tmp_path, page).headers["cache-control"] == "no-cache"
 
 
 def test_other_files_keep_default_caching(tmp_path):
     asset = tmp_path / "favicon.svg"
     asset.write_text("<svg/>")
-    assert "cache-control" not in static_file(asset).headers
+    assert "cache-control" not in static_file(tmp_path, asset).headers
 
 
-def test_midi_sounds_are_cached_for_a_day(tmp_path):
+def test_midi_files_are_kept_a_year_under_their_versioned_folder(tmp_path):
     # Kept out of the service worker (openclef#95), so the browser cache
-    # keeps the 8 MB soundfont between MIDI tracks.
-    (tmp_path / "midi").mkdir()
-    sounds = tmp_path / "midi" / "GeneralUserGS.sf3"
-    sounds.write_bytes(b"RIFF")
-    assert static_file(sounds).headers["cache-control"] == "max-age=86400"
+    # keeps the 8 MB soundfont between MIDI tracks. The folder name changes
+    # with the synthesizer or the sounds, so the files never change in place.
+    folder = tmp_path / "midi" / "4.4.13-e2ed326ff44d"
+    folder.mkdir(parents=True)
+    for name in ("GeneralUserGS.sf3", "spessasynth_processor.min.js"):
+        (folder / name).write_bytes(b"x")
+        headers = static_file(tmp_path, frontend_file(tmp_path, f"midi/{folder.name}/{name}")).headers
+        assert headers["cache-control"] == "public, max-age=31536000, immutable"
+
+
+def test_only_the_midi_folder_is_kept_a_year(tmp_path):
+    # A file merely named like the folder elsewhere keeps default caching.
+    (tmp_path / "docs" / "midi").mkdir(parents=True)
+    other = tmp_path / "docs" / "midi" / "notes.txt"
+    other.write_text("x")
+    assert "cache-control" not in static_file(tmp_path, other).headers
 
 
 # --- Paths stay inside the build (openclef#98) --------------------------

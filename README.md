@@ -163,7 +163,7 @@ The full list with defaults, plus the backend and frontend dev loops and the CI 
 ## Development and tests
 
 ```bash
-(cd backend && uv venv -p 3.12 && uv pip install -e '.[dev]' && uv run --no-sync pytest -q)
+(cd backend && uv sync --locked --extra dev -p 3.12 && uv run --no-sync pytest -q)
 (cd frontend && npm ci && npm run check && npm test)
 ```
 

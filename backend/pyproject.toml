@@ -9,7 +9,7 @@ version = "0.0.1"
 description = "Self-hosted sheet music library manager"
 requires-python = ">=3.12"
 license = { text = "Apache-2.0" }
-authors = [{ name = "meklab" }]
+authors = [{ name = "Michael Ekstrom" }]
 
 dependencies = [
     "fastapi==0.115.6",
@@ -32,7 +32,7 @@ dependencies = [
     # tax the default thread pool).
     "aioboto3==13.3.0",
     # PDF page count + embedded Info/XMP metadata at upload time (pure Python).
-    "pypdf==6.20.1",
+    "pypdf==6.21.4",
     # First-page thumbnail render in the Dramatiq worker (bundles PDFium).
     "pypdfium2==5.14.0",
     # PNG encoding for rendered thumbnails.

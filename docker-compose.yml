@@ -40,6 +40,7 @@ x-openclef-env: &openclef-env
 services:
   postgres:
     image: postgres:16.6-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: openclef
       POSTGRES_PASSWORD: openclef
@@ -54,6 +55,7 @@ services:
 
   redis:
     image: redis:7.4-alpine
+    restart: unless-stopped
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -64,6 +66,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    restart: unless-stopped
     depends_on:
       postgres:
         condition: service_healthy
@@ -80,13 +83,16 @@ services:
   # Background jobs (first-page thumbnails; enrichment later). Same image,
   # same env, and the SAME data volume: with the local storage backend the
   # API writes PDFs there and the worker reads them back.
+  # It waits for the app to be healthy: the app's start-up runs the
+  # migrations, and the worker's jobs expect the migrated schema.
   worker:
     build:
       context: .
       dockerfile: Dockerfile
+    restart: unless-stopped
     depends_on:
       app:
-        condition: service_started
+        condition: service_healthy
     entrypoint: ["dramatiq", "openclef.workers.tasks", "--processes", "1", "--threads", "1"]
     environment: *openclef-env
     healthcheck:

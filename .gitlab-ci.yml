@@ -127,10 +127,13 @@ test:backend:
     - pg_restore --version
     - cd backend
     - uv python install 3.12
-    - uv venv -p 3.12
-    - uv pip install -e '.[dev]'
+    # Exactly the locked versions; --locked fails if uv.lock no longer
+    # matches pyproject.toml.
+    - uv sync --locked --extra dev -p 3.12
     - uv run --no-sync ruff check src tests
-    # -rs lists any skipped test, so a silently skipped DB suite shows up in the log.
+    # GitLab sets CI, so a test missing Postgres, Redis, S3 or the pg tools
+    # fails here instead of skipping (tests/unavailable.py). -rs would still
+    # list any other skip.
     - uv run --no-sync pytest -q -rs
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"

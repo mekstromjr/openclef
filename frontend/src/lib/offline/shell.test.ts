@@ -33,8 +33,8 @@ describe('shellRoute', () => {
 
 describe('inShell', () => {
   it('keeps the MIDI synthesizer and sounds out of the shell', () => {
-    expect(inShell('/midi/GeneralUserGS.sf3')).toBe(false);
-    expect(inShell('/midi/spessasynth_processor.min.js')).toBe(false);
+    expect(inShell('/midi/4.4.13-e2ed326ff44d/GeneralUserGS.sf3')).toBe(false);
+    expect(inShell('/midi/4.4.13-e2ed326ff44d/spessasynth_processor.min.js')).toBe(false);
   });
 
   it('keeps everything else', () => {

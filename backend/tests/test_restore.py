@@ -28,9 +28,10 @@ from openclef.services.backup import write_backup
 from openclef.services.restore import RestoreRefused, guard_sql, read_archive, restore_list
 from tests.test_backup import _library, _read_archive
 from tests.test_routers_setlists import _login, _user
+from tests.unavailable import needs
 
 HAVE_PG_TOOLS = all(shutil.which(tool) for tool in ("pg_dump", "pg_restore", "psql"))
-needs_pg_tools = pytest.mark.skipif(not HAVE_PG_TOOLS, reason="needs pg_dump, pg_restore and psql on PATH")
+needs_pg_tools = needs(HAVE_PG_TOOLS, "needs pg_dump, pg_restore and psql on PATH")
 
 
 async def _snapshot(kit) -> dict[str, list[tuple]]:

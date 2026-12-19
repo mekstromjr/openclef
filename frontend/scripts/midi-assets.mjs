@@ -1,5 +1,6 @@
 // Put the files MIDI playback loads at runtime (openclef#95) into
-// static/midi/, so the app serves them itself:
+// static/midi/<folder>/ (scripts/midi-files.mjs names the folder), so the
+// app serves them itself:
 //   spessasynth_processor.min.js  the synthesizer's AudioWorklet, copied from
 //                                 the installed spessasynth_lib (they must match)
 //   GeneralUserGS.sf3             the General MIDI sounds: GeneralUser GS 2.0.3
@@ -12,17 +13,10 @@
 // doesn't fetch it again each start.
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import { PROCESSOR, SOUNDFONT, frontendRoot as root, midiFolder } from './midi-files.mjs';
 
-const SOUNDFONT = {
-  name: 'GeneralUserGS.sf3',
-  url: 'https://raw.githubusercontent.com/spessasus/SpessaSynth/6f7505087eba09bdbf345c97f5cf573fc547412e/soundfonts/GeneralUserGS.sf3',
-  sha256: 'e2ed326ff44d15f78f2fdc72403b6fa6b77ee7266d3aad0d2198bc95797bc66c'
-};
-
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const target = join(root, 'static', 'midi');
+const target = join(root, 'static', 'midi', midiFolder());
 const cache = join(root, 'node_modules', '.cache', 'openclef-midi');
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -43,11 +37,9 @@ async function soundfont() {
   return cached;
 }
 
-rmSync(target, { recursive: true, force: true });
+// Only this folder: an older version's files are left out of the build.
+rmSync(join(root, 'static', 'midi'), { recursive: true, force: true });
 mkdirSync(target, { recursive: true });
-copyFileSync(
-  join(root, 'node_modules', 'spessasynth_lib', 'dist', 'spessasynth_processor.min.js'),
-  join(target, 'spessasynth_processor.min.js')
-);
+copyFileSync(join(root, 'node_modules', 'spessasynth_lib', 'dist', PROCESSOR), join(target, PROCESSOR));
 copyFileSync(await soundfont(), join(target, SOUNDFONT.name));
 console.log(`MIDI assets ready in ${target}`);

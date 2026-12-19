@@ -12,11 +12,11 @@ These are copied into the frontend build as they are, not bundled:
 | Work | Version | License | Where |
 |---|---|---|---|
 | [pdf.js](https://github.com/mozilla/pdf.js) (`pdfjs-dist`): WebAssembly decoders, standard fonts, character maps | 6.4.299 | Apache-2.0 | `/pdfjs/` |
-| [spessasynth_lib](https://github.com/spessasus/spessasynth_lib) synthesizer worklet, which includes [spessasynth_core](https://github.com/spessasus/spessasynth_core), [stb-vorbis](https://github.com/spessasus/stb-vorbis) and [fflate](https://github.com/101arrowz/fflate) | 4.4.13 | Apache-2.0; fflate MIT | `/midi/spessasynth_processor.min.js` |
-| [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) General MIDI soundfont by S. Christian Collins, in the SF3 form distributed by the [SpessaSynth](https://github.com/spessasus/SpessaSynth) project | 2.0.3 | GeneralUser GS License v2.0 (below) | `/midi/GeneralUserGS.sf3` |
+| [spessasynth_lib](https://github.com/spessasus/spessasynth_lib) synthesizer worklet, which includes [spessasynth_core](https://github.com/spessasus/spessasynth_core), [stb-vorbis](https://github.com/spessasus/stb-vorbis) and [fflate](https://github.com/101arrowz/fflate) | 4.4.13 | Apache-2.0; fflate MIT | `/midi/<version>-<hash>/spessasynth_processor.min.js` |
+| [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) General MIDI soundfont by S. Christian Collins, in the SF3 form distributed by the [SpessaSynth](https://github.com/spessasus/SpessaSynth) project | 2.0.3 | GeneralUser GS License v2.0 (below) | `/midi/<version>-<hash>/GeneralUserGS.sf3` |
 
 The soundfont is downloaded at build time from a pinned SpessaSynth commit and checked against
-its SHA-256 (`frontend/scripts/midi-assets.mjs`); it is not stored in this repository.
+its SHA-256 (`frontend/scripts/midi-files.mjs`); it is not stored in this repository.
 
 ## GeneralUser GS License v2.0
 
