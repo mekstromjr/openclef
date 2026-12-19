@@ -12,7 +12,7 @@ license = { text = "Apache-2.0" }
 authors = [{ name = "Michael Ekstrom" }]
 
 dependencies = [
-    "fastapi==0.115.6",
+    "fastapi==0.168.3",
     "uvicorn[standard]==0.32.1",
     "sqlalchemy[asyncio]==2.0.36",
     "asyncpg==0.30.0",
@@ -36,7 +36,7 @@ dependencies = [
     # First-page thumbnail render in the Dramatiq worker (bundles PDFium).
     "pypdfium2==5.14.0",
     # PNG encoding for rendered thumbnails.
-    "pillow==12.3.0",
+    "pillow==13.0.0",
     # Multipart form parsing for PDF uploads (FastAPI File/Form).
     "python-multipart==0.0.32",
     # OIDC sign-in: talking to the provider (discovery, JWKS, token
@@ -47,8 +47,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-    "pytest==8.3.4",
-    "pytest-asyncio==0.25.0",
+    "pytest==9.2.0",
+    "pytest-asyncio==1.5.0",
     "httpx==0.28.1",
     "ruff==0.8.4",
     # Real Postgres for migration + FTS tests; matches prod's PG 16 image.

@@ -8,7 +8,6 @@ import uuid
 import pytest
 from sqlalchemy import select
 
-from openclef.main import app
 from openclef.models.enums import SharePermission, UserRole
 from openclef.models.library import Part
 from openclef.models.notification import Notification
@@ -16,6 +15,7 @@ from openclef.models.setlist import Setlist
 from openclef.models.sharing import SetlistShare
 from openclef.workers.tasks import generate_display_copy
 from tests.factories import purge_after_retention
+from tests.routes import api_routes
 from tests.pdf_fixtures import make_scan_pdf
 from tests.sharing import share_setlist
 from tests.test_routers_setlists import BASE, _login, _piece, _setlist, _user
@@ -63,12 +63,7 @@ SETLIST_ROUTES = {
 
 
 def _routes(name: str) -> set[tuple[str, str]]:
-    found = set()
-    for route in app.routes:
-        path = getattr(route, "path", "")
-        if "{" + name + "}" in path and not path.startswith(LIST):
-            found |= {(method, path) for method in route.methods - {"HEAD"}}
-    return found
+    return {(method, path) for method, path in api_routes() if "{" + name + "}" in path and not path.startswith(LIST)}
 
 
 def test_every_part_and_setlist_route_is_checked_below():
