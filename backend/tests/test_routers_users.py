@@ -250,6 +250,38 @@ async def test_admin_cannot_delete_self(app_kit):
     assert r.json()["detail"] == "cannot_delete_self"
 
 
+async def test_two_admins_deleting_each_other_leave_one(app_kit):
+    """As with demotion: Anna's delete of Ben is held half done; Ben's
+    delete of Anna waits for the admin rows, then finds he is gone."""
+    import asyncio
+
+    from sqlalchemy import delete, func, select
+
+    async with app_kit.sessionmaker() as s:
+        anna = await _seed_user(s, username="anna", role=UserRole.ADMIN)
+        ben = await _seed_user(s, username="ben", role=UserRole.ADMIN)
+    await _login(app_kit.client, "ben")
+
+    async with app_kit.sessionmaker() as anna_txn:
+        await anna_txn.execute(
+            select(User.id).where(User.role == UserRole.ADMIN).order_by(User.id).with_for_update()
+        )
+        await anna_txn.execute(delete(User).where(User.id == ben.id))
+
+        ben_request = asyncio.create_task(app_kit.client.delete(f"/api/v1/users/{anna.id}"))
+        await _wait_until_blocked_on_a_lock(app_kit.sessionmaker)
+        assert not ben_request.done()
+        await anna_txn.commit()
+
+    r = await ben_request
+    assert r.status_code == 403, r.text
+    async with app_kit.sessionmaker() as s:
+        admins = (
+            await s.execute(select(func.count()).where(User.role == UserRole.ADMIN))
+        ).scalar_one()
+    assert admins == 1
+
+
 async def test_delete_invalid_uuid(app_kit):
     async with app_kit.sessionmaker() as s:
         await _seed_user(s, username="boss", role=UserRole.ADMIN)

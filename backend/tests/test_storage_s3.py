@@ -59,11 +59,16 @@ async def test_head_missing_raises(s3):
         await s3.head("nope")
 
 
-async def test_get_missing_raises(s3):
+async def test_get_missing_raises_before_returning(s3):
+    # On the call itself, not once the body is read: by then a route has
+    # sent its 200 headers and can't answer 404 any more (openclef#100).
     with pytest.raises(KeyNotFoundError):
-        chunks = []
-        async for c in await s3.get("does/not/exist"):
-            chunks.append(c)
+        await s3.get("does/not/exist")
+
+
+async def test_get_of_an_empty_object_is_empty(s3):
+    await s3.put("empty", _stream(b""))
+    assert [c async for c in await s3.get("empty")] == []
 
 
 async def test_exists_true_after_put(s3):
@@ -107,7 +112,6 @@ async def test_get_range_returns_the_inclusive_slice(s3):
         assert got == payload[start : end + 1], (start, end)
 
 
-async def test_get_range_missing_raises(s3):
+async def test_get_range_missing_raises_before_returning(s3):
     with pytest.raises(KeyNotFoundError):
-        async for _ in await s3.get_range("does/not/exist", 0, 1):
-            pass
+        await s3.get_range("does/not/exist", 0, 1)

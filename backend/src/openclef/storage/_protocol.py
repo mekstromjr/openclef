@@ -15,8 +15,11 @@ backend-specific and would leak abstraction.
 """
 from __future__ import annotations
 
+import os
+import tempfile
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Protocol, runtime_checkable
 
 
@@ -40,11 +43,15 @@ class Storage(Protocol):
         ...
 
     async def get(self, key: str) -> AsyncIterator[bytes]:
+        """The file's bytes. A missing key raises KeyNotFoundError here,
+        before anything is returned, on every backend: routes answer 404
+        from it, and a response that has started can't turn into one."""
         ...
 
     async def get_range(self, key: str, start: int, end: int) -> AsyncIterator[bytes]:
         """Bytes `start` to `end`, both included, for HTTP Range answers
-        (audio seeking). The caller checks the range against the size."""
+        (audio seeking). The caller checks the range against the size.
+        Raises KeyNotFoundError up front, like `get`."""
         ...
 
     async def delete(self, key: str) -> None:
@@ -60,3 +67,29 @@ class Storage(Protocol):
         """Backend reachability check used by /health. Swallows
         exceptions; returns False on any failure."""
         ...
+
+
+async def prime(body: AsyncIterator[bytes]) -> AsyncIterator[bytes]:
+    """Start a stream now and hand back the same bytes. Backends whose
+    stream only fails once read (S3) use it so `get` raises up front, as
+    the protocol says (openclef#100)."""
+    try:
+        first = await anext(body)
+    except StopAsyncIteration:
+        first = b""
+
+    async def rest() -> AsyncIterator[bytes]:
+        if first:
+            yield first
+        async for chunk in body:
+            yield chunk
+
+    return rest()
+
+
+def temp_beside(final: Path) -> Path:
+    """A new, unique file next to `final`, for writing before an atomic
+    rename. Unique so two writers of one key never share it."""
+    fd, name = tempfile.mkstemp(dir=final.parent, prefix=f".{final.name}.", suffix=".tmp")
+    os.close(fd)
+    return Path(name)

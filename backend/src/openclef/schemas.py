@@ -43,6 +43,11 @@ from openclef.models.enums import (
 _READ_CONFIG = ConfigDict(from_attributes=True)
 _WRITE_CONFIG = ConfigDict(extra="forbid", strict=True)
 
+# Request bodies arrive as JSON, where ids and timestamps are strings.
+# Strict mode would refuse that conversion, so these fields opt out of it.
+_JsonUuid = Annotated[uuid.UUID, Field(strict=False)]
+_JsonDatetime = Annotated[datetime, Field(strict=False)]
+
 
 # --- User -------------------------------------------------------------
 
@@ -168,7 +173,7 @@ class ArrangementCreate(BaseModel):
     notes: str | None = None
     description: str | None = None
     external_links_jsonb: list[dict[str, Any]] | None = None
-    musicbrainz_work_id: uuid.UUID | None = None
+    musicbrainz_work_id: _JsonUuid | None = None
     movements: list[dict[str, Any]] | None = None
 
 
@@ -197,7 +202,7 @@ class ArrangementUpdate(BaseModel):
     notes: str | None = None
     description: str | None = None
     external_links_jsonb: list[dict[str, Any]] | None = None
-    musicbrainz_work_id: uuid.UUID | None = None
+    musicbrainz_work_id: _JsonUuid | None = None
     movements: list[dict[str, Any]] | None = None
 
 
@@ -248,7 +253,7 @@ class TrackUpdate(BaseModel):
 
     label: str | None = Field(default=None, min_length=1, max_length=200)
     # JSON carries the id as a string.
-    part_id: Annotated[uuid.UUID | None, Field(strict=False)] = None
+    part_id: _JsonUuid | None = None
 
 
 class PartCreate(BaseModel):
@@ -280,7 +285,7 @@ class MusicBrainzApply(BaseModel):
 
     model_config = _WRITE_CONFIG
 
-    work_id: Annotated[uuid.UUID, Field(strict=False)]
+    work_id: _JsonUuid
     fields: list[str] = Field(default_factory=list, max_length=20)
 
 
@@ -468,11 +473,6 @@ class AnnotationLayerRead(BaseModel):
 
 # --- Setlist ----------------------------------------------------------
 
-
-# Request bodies arrive as JSON, where ids and timestamps are strings.
-# Strict mode would refuse that conversion, so these fields opt out of it.
-_JsonUuid = Annotated[uuid.UUID, Field(strict=False)]
-_JsonDatetime = Annotated[datetime, Field(strict=False)]
 
 SETLIST_MAX_ITEMS = 200
 

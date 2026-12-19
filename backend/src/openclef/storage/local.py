@@ -17,7 +17,7 @@ from pathlib import Path
 
 import aiofiles
 
-from openclef.storage._protocol import KeyNotFoundError, StorageError, StorageMeta
+from openclef.storage._protocol import KeyNotFoundError, StorageError, StorageMeta, temp_beside
 
 
 _CHUNK_SIZE = 64 * 1024
@@ -40,14 +40,18 @@ class LocalStorage:
     async def put(self, key: str, body: AsyncIterator[bytes]) -> StorageMeta:
         final = self._resolve(key)
         final.parent.mkdir(parents=True, exist_ok=True)
-        tmp = final.with_suffix(final.suffix + ".tmp")
+        tmp = temp_beside(final)
         size = 0
-        async with aiofiles.open(tmp, "wb") as f:
-            async for chunk in body:
-                size += len(chunk)
-                await f.write(chunk)
-        # Atomic rename: tmp → final. Same filesystem required.
-        await asyncio.to_thread(os.replace, tmp, final)
+        try:
+            async with aiofiles.open(tmp, "wb") as f:
+                async for chunk in body:
+                    size += len(chunk)
+                    await f.write(chunk)
+            # Atomic rename: tmp → final. Same filesystem required.
+            await asyncio.to_thread(os.replace, tmp, final)
+        except BaseException:
+            tmp.unlink(missing_ok=True)
+            raise
         return StorageMeta(key=key, size_bytes=size)
 
     async def get(self, key: str) -> AsyncIterator[bytes]:

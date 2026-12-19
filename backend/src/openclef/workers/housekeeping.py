@@ -50,17 +50,16 @@ async def run_once(*, requested_backup: bool = False) -> bool:
                 return False
             try:
                 async with AsyncSession(engine, expire_on_commit=False) as session:
-                    purged = await purge_deleted(session, storage)
-                    if purged.pieces or purged.parts or purged.tracks or purged.setlists or purged.files or purged.failed:
-                        log.info(
-                            "openclef.housekeeping.purged",
-                            pieces=purged.pieces,
-                            parts=purged.parts,
-                            tracks=purged.tracks,
-                            setlists=purged.setlists,
-                            files=purged.files,
-                            failed=purged.failed,
-                        )
+                    # A purge that fails outright (the database gone, say)
+                    # must not cost the backup its turn (openclef#100).
+                    try:
+                        purged = await purge_deleted(session, storage)
+                    except Exception:
+                        await session.rollback()
+                        log.exception("openclef.housekeeping.purge_failed")
+                    else:
+                        if any(vars(purged).values()):
+                            log.info("openclef.housekeeping.purged", **vars(purged))
                     try:
                         await backup_step(session, storage, requested=requested_backup)
                     except Exception:

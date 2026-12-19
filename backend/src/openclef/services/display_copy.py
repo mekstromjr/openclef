@@ -133,8 +133,14 @@ def _smaller(stream: StreamObject, k: int, max_pixels: int, result: Result) -> t
             result.skip("colour_space")
             return None
         target = (math.ceil(width / k), math.ceil(height / k))
-        # Decode at 1/2, 1/4 or 1/8 size where the target allows.
+        # Decode at 1/2, 1/4 or 1/8 size where the target allows. After
+        # draft() the size is what decoding will really produce, read from
+        # the JPEG itself (a PDF's /Width can say anything): cap that, or a
+        # crafted image runs the worker out of memory (openclef#100).
         image.draft(image.mode, target)
+        if image.size[0] * image.size[1] > max_pixels:
+            result.skip("too_large")
+            return None
         return image.resize(target, Image.Resampling.LANCZOS), {"quality": _JPEG_QUALITY}
     result.skip("encoding")
     return None

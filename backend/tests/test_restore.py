@@ -491,3 +491,44 @@ async def test_an_oversized_restore_upload_is_refused_before_it_is_read(path):
     scope = {"type": "http", "method": "POST", "path": path, "headers": [(b"content-length", big)]}
     await middleware(scope, receive, send)
     assert sent[0]["status"] == 413 and reached == []
+
+
+# --- Archive safety (openclef#100) --------------------------------------------
+
+
+async def test_a_compressed_archive_is_refused(app_kit):
+    # Backups are plain tar. Reading a compressed one meant decompressing
+    # all of it before any size check, from an anonymous upload.
+    import gzip
+
+    r = await _post(app_kit, "/api/v1/setup/restore", gzip.compress(_archive()), dry_run=True)
+    assert r.status_code == 422 and r.json()["detail"]["code"] == "not_a_backup"
+
+
+async def test_a_manifest_naming_an_invalid_file_is_refused(app_kit):
+    manifest = {
+        "format": 1, "app": "openclef", "schema_revision": expected_revision(),
+        "created_at": "2026-12-16T00:00:00+00:00", "version": "v1",
+        "files": [{"key": "../../etc/passwd", "kind": "upload"}],
+    }
+    r = await _post(app_kit, "/api/v1/setup/restore", _archive(manifest), dry_run=True)
+    assert r.status_code == 422, r.text
+    assert r.json()["detail"]["code"] == "not_a_backup"
+
+
+async def test_the_archive_is_read_off_the_event_loop(app_kit, monkeypatch):
+    import threading
+
+    from openclef.services import restore
+
+    threads = []
+    real = restore.read_archive
+
+    def spy(*args, **kwargs):
+        threads.append(threading.current_thread() is threading.main_thread())
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(restore, "read_archive", spy)
+    r = await _post(app_kit, "/api/v1/setup/restore", _archive(), dry_run=True)
+    assert r.status_code == 200, r.text
+    assert threads == [False]

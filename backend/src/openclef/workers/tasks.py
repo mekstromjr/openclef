@@ -23,7 +23,7 @@ from openclef import workers  # noqa: F401  (registers the broker first)
 from openclef.config import get_settings
 from openclef.models.library import Part
 from openclef.services.display_copy import build_display_copy
-from openclef.services.lookups import TryLater, run_lookup
+from openclef.services.lookups import TryLater, give_up, run_lookup
 from openclef.services.musicbrainz import MusicBrainz
 from openclef.services.uploads import display_key, thumbnail_key
 from openclef.storage import KeyNotFoundError, build_storage
@@ -64,6 +64,9 @@ async def generate_thumbnail(part_id: uuid.UUID) -> bool:
             if storage_key is None:
                 log.info("openclef.thumbnail.part_gone", part_id=str(part_id))
                 return False
+            # End the read now: no transaction stays open while the PDF is
+            # downloaded, rendered and uploaded (openclef#100).
+            await session.commit()
             try:
                 body = await storage.get(storage_key)
             except KeyNotFoundError:
@@ -118,6 +121,11 @@ async def generate_display_copy(part_id: uuid.UUID) -> bool:
             storage_key, size, decided = row
             if decided is not None:
                 return True
+            # End the read now. The copy can take minutes, and an open
+            # transaction would hold a lock on `parts` all that time: a
+            # migration altering `parts`, and every query queued behind it,
+            # would wait for the job (openclef#100).
+            await session.commit()
             try:
                 body = await storage.get(storage_key)
             except KeyNotFoundError:
@@ -203,19 +211,43 @@ async def look_up(job_id: uuid.UUID) -> None:
         await engine.dispose()
 
 
-# Busy MusicBrainz: tried again 2, 4, 8, 16, then 30 minutes later; the
-# job itself counts its tries and marks itself failed after the last.
-# Anything else (the database restarting, say) gets three more goes.
+def _retry_lookup(retries: int, exc: Exception) -> bool:
+    """Busy MusicBrainz (TryLater): always, since the job counts its own
+    tries and marks itself failed after the last. Anything else (the
+    database restarting, say): three more goes. With `retry_when` set,
+    Dramatiq ignores `max_retries`, so this is the whole rule."""
+    return isinstance(exc, TryLater) or retries < 3
+
+
+# Tried again 2, 4, 8, 16, then 30 minutes later. When the rule above says
+# no, `lookup_gave_up` marks the job failed.
 @dramatiq.actor(
     queue_name="lookups",
-    max_retries=10,
     min_backoff=120_000,
     max_backoff=30 * 60_000,
     time_limit=10 * 60_000,
-    retry_when=lambda retries, exc: isinstance(exc, TryLater) or retries < 3,
+    retry_when=_retry_lookup,
+    on_retry_exhausted="lookup_gave_up",
 )
 def look_up_piece(job_id: str) -> None:
     asyncio.run(look_up(uuid.UUID(job_id)))
+
+
+async def finish_given_up(job_id: uuid.UUID) -> None:
+    settings = get_settings()
+    engine = create_async_engine(settings.database_url, poolclass=NullPool)
+    try:
+        async with AsyncSession(engine, expire_on_commit=False) as session:
+            await give_up(session, job_id, error="the lookup kept failing")
+    finally:
+        await engine.dispose()
+
+
+@dramatiq.actor(queue_name="lookups", max_retries=3)
+def lookup_gave_up(message: dict, retry_info: dict) -> None:
+    """Dramatiq sends this when `look_up_piece` runs out of retries: the
+    original message, and how many tries it had."""
+    asyncio.run(finish_given_up(uuid.UUID(message["args"][0])))
 
 
 class HousekeepingBusy(Exception):

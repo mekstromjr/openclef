@@ -217,3 +217,60 @@ async def test_setlist_entries_arent_ready_when_images_were_left_full_size(app_k
     await generate_display_copy(uuid.UUID(body["part"]["id"]))
     item = (await app_kit.client.get(f"/api/v1/setlists/{sid}")).json()["items"][0]
     assert item["view_ready"] is False
+
+
+# --- No transaction held during the work (openclef#100) -----------------
+
+
+async def _idle_transactions(kit) -> int:
+    from sqlalchemy import text
+
+    async with kit.sessionmaker() as s:
+        return (
+            await s.execute(
+                text(
+                    "SELECT count(*) FROM pg_stat_activity "
+                    "WHERE datname = current_database() AND pid <> pg_backend_pid() "
+                    "AND state LIKE 'idle in transaction%'"
+                )
+            )
+        ).scalar_one()
+
+
+def _watch_uploads(monkeypatch, kit, seen: list[int]):
+    """Wrap the job's storage so each upload, which comes after the
+    download and the render, records the transactions left open."""
+    from openclef.workers import tasks
+
+    real_build = tasks.build_storage
+
+    def build():
+        storage = real_build()
+        real_put = storage.put
+
+        async def put(key, body):
+            seen.append(await _idle_transactions(kit))
+            return await real_put(key, body)
+
+        storage.put = put
+        return storage
+
+    monkeypatch.setattr(tasks, "build_storage", build)
+
+
+async def test_the_display_job_holds_no_transaction_while_it_works(app_kit, monkeypatch):
+    part = (await _admin_upload(app_kit, make_scan_pdf(1200)))["part"]
+    seen: list[int] = []
+    _watch_uploads(monkeypatch, app_kit, seen)
+    assert await generate_display_copy(uuid.UUID(part["id"])) is True
+    assert seen == [0]
+
+
+async def test_the_thumbnail_job_holds_no_transaction_while_it_works(app_kit, monkeypatch):
+    from openclef.workers.tasks import generate_thumbnail
+
+    part = (await _admin_upload(app_kit, make_pdf()))["part"]
+    seen: list[int] = []
+    _watch_uploads(monkeypatch, app_kit, seen)
+    assert await generate_thumbnail(uuid.UUID(part["id"])) is True
+    assert seen == [0]
