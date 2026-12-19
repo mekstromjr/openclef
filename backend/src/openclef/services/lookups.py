@@ -10,6 +10,7 @@ A busy or unreachable MusicBrainz is tried again, minutes apart, up to
 piece keeps the details it has. Uploads sent together share a batch, and
 the person who sent them hears once, when the batch's last lookup ends.
 """
+
 from __future__ import annotations
 
 import uuid
@@ -75,9 +76,7 @@ def has_open_suggestion() -> ColumnElement[bool]:
     )
 
 
-async def settle(
-    db: AsyncSession, arrangement_id: uuid.UUID, *, chosen: str | None = None
-) -> None:
+async def settle(db: AsyncSession, arrangement_id: uuid.UUID, *, chosen: str | None = None) -> None:
     """Close the piece's open suggestions: a work was chosen (`chosen`), or
     they were put away. Doesn't commit."""
     values: dict[str, Any] = (
@@ -108,7 +107,11 @@ async def latest(db: AsyncSession, arrangement_id: uuid.UUID) -> EnrichmentJob |
     # showing as under way after a day; Find details still works.
     fresh = job.created_at > datetime.now(UTC) - STALE_AFTER
     waiting = job.status in (Status.PENDING, Status.RUNNING) and fresh
-    open_ = job.status == Status.SUCCEEDED and job.selected_candidate_id is None and job.dismissed_at is None
+    open_ = (
+        job.status == Status.SUCCEEDED
+        and job.selected_candidate_id is None
+        and job.dismissed_at is None
+    )
     return job if waiting or open_ else None
 
 
@@ -157,7 +160,9 @@ async def run_lookup(
             return None
         if job.attempts >= attempts_allowed:
             log.warning("openclef.lookup.gave_up", job_id=str(job_id), attempts=job.attempts)
-            return await _finish(db, job, batch, Status.FAILED, error=str(exc) or "MusicBrainz unavailable")
+            return await _finish(
+                db, job, batch, Status.FAILED, error=str(exc) or "MusicBrainz unavailable"
+            )
         job.status = Status.PENDING
         await db.commit()
         raise TryLater(str(job_id)) from None
@@ -177,7 +182,9 @@ async def run_lookup(
     job.best_candidate_id = ranked.best.id if ranked.best else None
     # The works are kept either way; only a list worth offering waits on
     # the piece's page (and counts as suggested).
-    return await _finish(db, job, batch, Status.SUCCEEDED if ranked.worth_suggesting else Status.NO_MATCH)
+    return await _finish(
+        db, job, batch, Status.SUCCEEDED if ranked.worth_suggesting else Status.NO_MATCH
+    )
 
 
 async def give_up(db: AsyncSession, job_id: uuid.UUID, *, error: str) -> Status | None:
@@ -205,7 +212,11 @@ async def _lock(
     ).one_or_none()
     if batch_id is None:
         return None, []
-    same = EnrichmentJob.batch_id == batch_id[0] if batch_id[0] is not None else EnrichmentJob.id == job_id
+    same = (
+        EnrichmentJob.batch_id == batch_id[0]
+        if batch_id[0] is not None
+        else EnrichmentJob.id == job_id
+    )
     rows = list(
         (
             await db.execute(
@@ -247,7 +258,9 @@ async def _notify_batch(db: AsyncSession, recipient: uuid.UUID, batch: list[Enri
     piece = None
     if len(batch) == 1:
         title = (
-            await db.execute(select(Arrangement.title).where(Arrangement.id == batch[0].arrangement_id))
+            await db.execute(
+                select(Arrangement.title).where(Arrangement.id == batch[0].arrangement_id)
+            )
         ).scalar_one_or_none()
         piece = (batch[0].arrangement_id, title) if title is not None else None
     notify(

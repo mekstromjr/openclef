@@ -1,4 +1,5 @@
 """Round-trip + status-transition test for EnrichmentJob."""
+
 from __future__ import annotations
 
 from datetime import UTC, datetime

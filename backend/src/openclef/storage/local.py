@@ -8,6 +8,7 @@ filesystem; LocalStorage rejects keys that would escape `root`.
 Reads stream in 64 KiB chunks (configurable) so a 100 MB PDF doesn't
 materialize in memory.
 """
+
 from __future__ import annotations
 
 import asyncio

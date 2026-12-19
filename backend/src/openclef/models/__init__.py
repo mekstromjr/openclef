@@ -4,6 +4,7 @@ Importing this module ensures every model is attached to `Base.metadata`
 so Alembic autogenerate sees the full schema. Add new model modules here
 when they land.
 """
+
 from __future__ import annotations
 
 from openclef.models.annotation import Annotation, AnnotationRevision

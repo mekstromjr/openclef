@@ -3,6 +3,7 @@
 Runs the migrations in `versions/` with the async engine, against the
 configured database or a URL the caller set on the Config.
 """
+
 from __future__ import annotations
 
 import asyncio

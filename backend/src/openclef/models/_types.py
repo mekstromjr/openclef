@@ -10,6 +10,7 @@ emits PG's `now()` which is timezone-aware and resolves to the
 transaction-start time. Don't replace with `datetime.utcnow()`; that's
 naive and we'd lose tz info.
 """
+
 from __future__ import annotations
 
 from enum import Enum

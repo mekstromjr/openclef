@@ -5,6 +5,7 @@ engine and storage client are created inside that loop and disposed
 before it closes. Never reuse `openclef.db.engine` here: asyncpg
 connections belong to the loop that opened them.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -149,7 +150,9 @@ async def generate_display_copy(part_id: uuid.UUID) -> bool:
                     # A PDF pypdf can't rewrite is viewed as it is; pdf.js
                     # may still read it. Deciding it stops the backfill
                     # trying again.
-                    log.warning("openclef.display_copy.failed", part_id=str(part_id), error=str(exc))
+                    log.warning(
+                        "openclef.display_copy.failed", part_id=str(part_id), error=str(exc)
+                    )
                     result = None
                 if result is not None and result.shrunk:
                     key, key_size = display_key(part_id), os.path.getsize(target)
@@ -169,7 +172,9 @@ async def generate_display_copy(part_id: uuid.UUID) -> bool:
                 # Part deleted meanwhile: don't leave an unreachable copy.
                 # (Decided by another run instead: that run wrote this same
                 # key, which must stay.)
-                gone = (await session.execute(select(Part.id).where(Part.id == part_id))).first() is None
+                gone = (
+                    await session.execute(select(Part.id).where(Part.id == part_id))
+                ).first() is None
                 if gone:
                     await storage.delete(key)
         log.info(
@@ -201,7 +206,9 @@ async def look_up(job_id: uuid.UUID) -> None:
     engine = create_async_engine(settings.database_url, poolclass=NullPool)
     redis = Redis.from_url(settings.redis_url)
     try:
-        musicbrainz = MusicBrainz(redis, settings, timeout=settings.background_lookup_timeout_seconds)
+        musicbrainz = MusicBrainz(
+            redis, settings, timeout=settings.background_lookup_timeout_seconds
+        )
         async with AsyncSession(engine, expire_on_commit=False) as session:
             await run_lookup(
                 session, musicbrainz, job_id, attempts_allowed=settings.background_lookup_attempts

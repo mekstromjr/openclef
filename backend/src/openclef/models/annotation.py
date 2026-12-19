@@ -7,6 +7,7 @@ private layer and a general one on the same page. The HEAD pointer
 (`annotations.current_revision_id`) lets undo/redo walk the
 parent_revision_id chain without rewriting history.
 """
+
 from __future__ import annotations
 
 import uuid
@@ -50,7 +51,10 @@ class Annotation(Base):
         DateTime(timezone=True), server_default=utcnow_aware(), nullable=False
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=utcnow_aware(), onupdate=utcnow_aware(), nullable=False
+        DateTime(timezone=True),
+        server_default=utcnow_aware(),
+        onupdate=utcnow_aware(),
+        nullable=False,
     )
 
     revisions: Mapped[list[AnnotationRevision]] = relationship(
@@ -62,7 +66,11 @@ class Annotation(Base):
 
     __table_args__ = (
         UniqueConstraint(
-            "user_id", "part_id", "page_number", "visibility", name="uq_annotations_user_part_page_visibility"
+            "user_id",
+            "part_id",
+            "page_number",
+            "visibility",
+            name="uq_annotations_user_part_page_visibility",
         ),
         Index("ix_annotations_user_part", "user_id", "part_id"),
         Index("ix_annotations_part_visibility", "part_id", "visibility"),

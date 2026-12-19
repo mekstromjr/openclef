@@ -4,6 +4,7 @@ The library is shared, so there is nothing to share pieces with. What
 remains is the directory of people on the server, and groups: sets of
 members a setlist can be shared with in one step.
 """
+
 from __future__ import annotations
 
 import uuid
@@ -115,13 +116,17 @@ async def _read_groups(db: AsyncSession, groups: list[Group]) -> list[GroupRead]
 async def list_groups(user: CurrentUser, db: DbSession) -> list[GroupRead]:
     """The groups I'm in (owning one makes me a member)."""
     groups = (
-        await db.execute(
-            select(Group)
-            .join(GroupMember, GroupMember.group_id == Group.id)
-            .where(GroupMember.user_id == user.id)
-            .order_by(Group.name, Group.id)
+        (
+            await db.execute(
+                select(Group)
+                .join(GroupMember, GroupMember.group_id == Group.id)
+                .where(GroupMember.user_id == user.id)
+                .order_by(Group.name, Group.id)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return await _read_groups(db, list(groups))
 
 
@@ -151,8 +156,11 @@ async def delete_group(group_id: uuid.UUID, user: CurrentUser, db: DbSession) ->
     cascades); setlists shared with it stay with their owners."""
     group = await _owned_group(db, group_id, user)
     notify(
-        db, await group_members(db, group.id), NotificationKind.GROUP_DELETED,
-        actor=user, group=(group.id, group.name),
+        db,
+        await group_members(db, group.id),
+        NotificationKind.GROUP_DELETED,
+        actor=user,
+        group=(group.id, group.name),
     )
     await db.execute(delete(Group).where(Group.id == group.id))
     await db.commit()
@@ -198,9 +206,17 @@ async def remove_member(
     if result.rowcount == 0:
         raise HTTPException(status_code=404, detail="member_not_found")
     if user_id == user.id:
-        notify(db, [group.owner_id], NotificationKind.GROUP_LEFT, actor=user, group=(group.id, group.name))
+        notify(
+            db,
+            [group.owner_id],
+            NotificationKind.GROUP_LEFT,
+            actor=user,
+            group=(group.id, group.name),
+        )
     else:
-        notify(db, [user_id], NotificationKind.GROUP_REMOVED, actor=user, group=(group.id, group.name))
+        notify(
+            db, [user_id], NotificationKind.GROUP_REMOVED, actor=user, group=(group.id, group.name)
+        )
     # Their setlists stop being shared with the group (openclef#64).
     await db.execute(
         delete(SetlistShare).where(

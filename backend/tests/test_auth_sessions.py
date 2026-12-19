@@ -3,6 +3,7 @@
 Hits real Redis via the redis_client fixture for revocation tests.
 Sign/parse tests are pure-Python and don't need Redis.
 """
+
 from __future__ import annotations
 
 import uuid

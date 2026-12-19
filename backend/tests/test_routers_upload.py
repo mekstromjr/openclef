@@ -1,4 +1,5 @@
 """POST /api/v1/arrangements/upload, /{id}/parts, DELETE /{id}/parts/{part_id}."""
+
 from __future__ import annotations
 
 import json
@@ -40,7 +41,9 @@ async def _signed_in(kit, username="member", role=UserRole.USER):
 
 
 async def _upload(kit, pdf: bytes, filename="score.pdf", **form):
-    data = {key: (json.dumps(value) if key == "metadata" else str(value)) for key, value in form.items()}
+    data = {
+        key: (json.dumps(value) if key == "metadata" else str(value)) for key, value in form.items()
+    }
     return await kit.client.post(
         "/api/v1/arrangements/upload",
         files={"file": (filename, pdf, "application/pdf")},
@@ -244,7 +247,9 @@ async def test_any_member_deletes_a_part(app_kit):
     await purge_after_retention(app_kit)
     for part in (body["part"], second.json()):
         assert not await app_kit.storage.exists(part["storage_key"])
-    r = await app_kit.client.delete(f"/api/v1/arrangements/{arrangement_id}/parts/{body['part']['id']}")
+    r = await app_kit.client.delete(
+        f"/api/v1/arrangements/{arrangement_id}/parts/{body['part']['id']}"
+    )
     assert (r.status_code, r.json()["detail"]) == (404, "part_not_found")
 
 

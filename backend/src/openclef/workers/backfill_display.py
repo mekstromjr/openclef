@@ -4,6 +4,7 @@ never queued. Safe to run again: a decided part is skipped by the job.
 
     python -m openclef.workers.backfill_display
 """
+
 from __future__ import annotations
 
 import asyncio

@@ -5,6 +5,7 @@ to keep the suite fast. Verifies pepper integration and mismatch
 behavior. The rule that a pepper is required outside dev lives in the
 settings (tests/test_config.py).
 """
+
 from __future__ import annotations
 
 import pytest

@@ -4,6 +4,7 @@ Each helper adds rows to the caller's session without committing, so a
 notification lands in the same transaction as the change it reports, or
 not at all. The person who made the change is never notified of it.
 """
+
 from __future__ import annotations
 
 import uuid
@@ -86,7 +87,9 @@ async def group_members(db: AsyncSession, group_id: uuid.UUID) -> list[uuid.UUID
     return list(
         (
             await db.execute(
-                select(GroupMember.user_id).where(GroupMember.group_id == group_id).order_by(GroupMember.user_id)
+                select(GroupMember.user_id)
+                .where(GroupMember.group_id == group_id)
+                .order_by(GroupMember.user_id)
             )
         ).scalars()
     )

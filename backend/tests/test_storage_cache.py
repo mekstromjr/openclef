@@ -3,6 +3,7 @@
 Uses a counting in-memory upstream so we can verify cache hits don't
 trigger an upstream get. No container needed.
 """
+
 from __future__ import annotations
 
 from collections.abc import AsyncIterator

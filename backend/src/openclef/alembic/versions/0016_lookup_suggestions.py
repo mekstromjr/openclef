@@ -3,6 +3,7 @@
 Revision ID: 0016_lookup_suggestions
 Revises: 0015_recoverable_deletes
 """
+
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -23,10 +24,14 @@ def upgrade() -> None:
     op.add_column("enrichment_jobs", sa.Column("batch_id", sa.Uuid(), nullable=True))
     op.add_column(
         "enrichment_jobs",
-        sa.Column("requested_by", sa.Uuid(), sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
+        sa.Column(
+            "requested_by", sa.Uuid(), sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+        ),
     )
     # "Keep my details": the suggestion is put away without filling anything.
-    op.add_column("enrichment_jobs", sa.Column("dismissed_at", sa.DateTime(timezone=True), nullable=True))
+    op.add_column(
+        "enrichment_jobs", sa.Column("dismissed_at", sa.DateTime(timezone=True), nullable=True)
+    )
     op.create_index(
         "ix_enrichment_jobs_batch_id",
         "enrichment_jobs",

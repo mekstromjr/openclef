@@ -11,6 +11,7 @@ Renaming/removing a value: requires a full enum rebuild (create new
 type, swap column, drop old). Treat as a breaking change and follow
 the migration policy in TRD §10.1.
 """
+
 from __future__ import annotations
 
 from enum import Enum

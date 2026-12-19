@@ -6,6 +6,7 @@ Read schemas use `from_attributes=True` so they convert directly from ORM
 rows. Create and Update schemas use `extra="forbid"` + `strict=True` so
 unknown or loosely-typed fields fail loudly at the boundary.
 """
+
 from openclef.models.enums import (
     AnnotationVisibility,
     EditionType,

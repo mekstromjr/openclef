@@ -7,6 +7,7 @@ against asymmetric upgrade/downgrade in future revisions.
 Uses its OWN ephemeral container (independent of the session-scoped
 test postgres) so the destructive downgrade can't poison other tests.
 """
+
 from __future__ import annotations
 
 import os
@@ -75,13 +76,17 @@ def test_upgrade_then_downgrade_is_clean(fresh_database_url):
     eng = create_engine(sync_url)
     with eng.connect() as conn:
         # 19 tables expected (excluding alembic_version)
-        rows = conn.execute(
-            text(
-                "SELECT tablename FROM pg_tables "
-                "WHERE schemaname='public' AND tablename != 'alembic_version' "
-                "ORDER BY tablename"
+        rows = (
+            conn.execute(
+                text(
+                    "SELECT tablename FROM pg_tables "
+                    "WHERE schemaname='public' AND tablename != 'alembic_version' "
+                    "ORDER BY tablename"
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         assert sorted(rows) == [
             "annotation_revisions",
             "annotations",
@@ -113,7 +118,9 @@ def test_upgrade_then_downgrade_is_clean(fresh_database_url):
         ).scalar()
         assert sv_exists is True
         gin_exists = conn.execute(
-            text("SELECT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname='ix_arrangements_search_vector')")
+            text(
+                "SELECT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname='ix_arrangements_search_vector')"
+            )
         ).scalar()
         assert gin_exists is True
 
@@ -121,20 +128,28 @@ def test_upgrade_then_downgrade_is_clean(fresh_database_url):
 
     with eng.connect() as conn:
         # No domain tables should remain (alembic_version is left by alembic itself)
-        rows = conn.execute(
-            text(
-                "SELECT tablename FROM pg_tables "
-                "WHERE schemaname='public' AND tablename != 'alembic_version'"
+        rows = (
+            conn.execute(
+                text(
+                    "SELECT tablename FROM pg_tables "
+                    "WHERE schemaname='public' AND tablename != 'alembic_version'"
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         assert rows == []
         # Enum types are dropped
-        enums = conn.execute(
-            text(
-                "SELECT typname FROM pg_type "
-                "WHERE typname IN ('user_role','theme','key_signature','period','edition_type','part_type','enrichment_job_status','share_permission')"
+        enums = (
+            conn.execute(
+                text(
+                    "SELECT typname FROM pg_type "
+                    "WHERE typname IN ('user_role','theme','key_signature','period','edition_type','part_type','enrichment_job_status','share_permission')"
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         assert enums == []
 
 
@@ -148,7 +163,10 @@ def test_sharing_migration_keeps_existing_rows(fresh_database_url):
     eng = create_engine(fresh_database_url)
     user_id, arrangement_id, setlist_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
     with eng.begin() as conn:
-        conn.execute(text("INSERT INTO users (id, username, role) VALUES (:id, 'owner', 'user')"), {"id": user_id})
+        conn.execute(
+            text("INSERT INTO users (id, username, role) VALUES (:id, 'owner', 'user')"),
+            {"id": user_id},
+        )
         conn.execute(
             text("INSERT INTO arrangements (id, title, created_by) VALUES (:id, 'Trio', :owner)"),
             {"id": arrangement_id, "owner": user_id},
@@ -158,7 +176,9 @@ def test_sharing_migration_keeps_existing_rows(fresh_database_url):
             {"id": setlist_id, "owner": user_id},
         )
         conn.execute(
-            text("INSERT INTO setlist_items (setlist_id, position, arrangement_id) VALUES (:s, 0, :a)"),
+            text(
+                "INSERT INTO setlist_items (setlist_id, position, arrangement_id) VALUES (:s, 0, :a)"
+            ),
             {"s": setlist_id, "a": arrangement_id},
         )
 
@@ -185,7 +205,10 @@ def test_entry_ids_migration_backfills_and_downgrades(fresh_database_url):
     eng = create_engine(fresh_database_url)
     user_id, arrangement_id, setlist_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
     with eng.begin() as conn:
-        conn.execute(text("INSERT INTO users (id, username, role) VALUES (:id, 'owner', 'user')"), {"id": user_id})
+        conn.execute(
+            text("INSERT INTO users (id, username, role) VALUES (:id, 'owner', 'user')"),
+            {"id": user_id},
+        )
         conn.execute(
             text("INSERT INTO arrangements (id, title, owner_id) VALUES (:id, 'Trio', :owner)"),
             {"id": arrangement_id, "owner": user_id},
@@ -196,7 +219,9 @@ def test_entry_ids_migration_backfills_and_downgrades(fresh_database_url):
         )
         for position in range(3):
             conn.execute(
-                text("INSERT INTO setlist_items (setlist_id, position, arrangement_id) VALUES (:s, :p, :a)"),
+                text(
+                    "INSERT INTO setlist_items (setlist_id, position, arrangement_id) VALUES (:s, :p, :a)"
+                ),
                 {"s": setlist_id, "p": position, "a": arrangement_id},
             )
 
@@ -208,7 +233,9 @@ def test_entry_ids_migration_backfills_and_downgrades(fresh_database_url):
         failed = False
         try:
             with conn.begin_nested():
-                conn.execute(text("UPDATE setlist_items SET arrangement_id = NULL WHERE position = 1"))
+                conn.execute(
+                    text("UPDATE setlist_items SET arrangement_id = NULL WHERE position = 1")
+                )
         except Exception:
             failed = True
         assert failed
@@ -221,7 +248,11 @@ def test_entry_ids_migration_backfills_and_downgrades(fresh_database_url):
 
     command.downgrade(cfg, "0004_sharing")
     with eng.connect() as conn:
-        positions = conn.execute(text("SELECT position FROM setlist_items ORDER BY position")).scalars().all()
+        positions = (
+            conn.execute(text("SELECT position FROM setlist_items ORDER BY position"))
+            .scalars()
+            .all()
+        )
         assert positions == [0, 1]
     command.downgrade(cfg, "base")
     eng.dispose()
@@ -239,10 +270,15 @@ def test_one_library_migration_keeps_pieces_when_their_adder_goes(fresh_database
     keeper, leaver, arrangement_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
     with eng.begin() as conn:
         conn.execute(
-            text("INSERT INTO users (id, username, role, created_at) VALUES (:id, 'keeper', 'user', now() - interval '1 day')"),
+            text(
+                "INSERT INTO users (id, username, role, created_at) VALUES (:id, 'keeper', 'user', now() - interval '1 day')"
+            ),
             {"id": keeper},
         )
-        conn.execute(text("INSERT INTO users (id, username, role) VALUES (:id, 'leaver', 'user')"), {"id": leaver})
+        conn.execute(
+            text("INSERT INTO users (id, username, role) VALUES (:id, 'leaver', 'user')"),
+            {"id": leaver},
+        )
         conn.execute(
             text("INSERT INTO arrangements (id, title, owner_id) VALUES (:id, 'Trio', :owner)"),
             {"id": arrangement_id, "owner": leaver},
@@ -254,7 +290,10 @@ def test_one_library_migration_keeps_pieces_when_their_adder_goes(fresh_database
             ),
             {"id": uuid.uuid4(), "a": arrangement_id, "u": leaver},
         )
-        conn.execute(text("INSERT INTO partnerships (sharer_id, partner_id) VALUES (:a, :b)"), {"a": leaver, "b": keeper})
+        conn.execute(
+            text("INSERT INTO partnerships (sharer_id, partner_id) VALUES (:a, :b)"),
+            {"a": leaver, "b": keeper},
+        )
 
     command.upgrade(cfg, "head")
     with eng.begin() as conn:
@@ -283,8 +322,12 @@ def test_recently_deleted_migration_downgrades_without_bringing_things_back(fres
     eng = create_engine(fresh_database_url)
     user, piece, kept, gone = uuid.uuid4(), uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
     with eng.begin() as conn:
-        conn.execute(text("INSERT INTO users (id, username, role) VALUES (:id, 'u', 'user')"), {"id": user})
-        conn.execute(text("INSERT INTO arrangements (id, title) VALUES (:id, 'Trio')"), {"id": piece})
+        conn.execute(
+            text("INSERT INTO users (id, username, role) VALUES (:id, 'u', 'user')"), {"id": user}
+        )
+        conn.execute(
+            text("INSERT INTO arrangements (id, title) VALUES (:id, 'Trio')"), {"id": piece}
+        )
         for part, deleted in ((kept, None), (gone, "now()")):
             conn.execute(
                 text(
@@ -294,9 +337,14 @@ def test_recently_deleted_migration_downgrades_without_bringing_things_back(fres
                 ),
                 {"id": part, "a": piece, "k": f"uploads/{part}.pdf", "d": f"display/{part}.pdf"},
             )
-        conn.execute(text("INSERT INTO setlists (id, name, owner_id) VALUES (:id, 'Live', :o)"), {"id": uuid.uuid4(), "o": user})
         conn.execute(
-            text("INSERT INTO setlists (id, name, owner_id, deleted_at) VALUES (:id, 'Gone', :o, now())"),
+            text("INSERT INTO setlists (id, name, owner_id) VALUES (:id, 'Live', :o)"),
+            {"id": uuid.uuid4(), "o": user},
+        )
+        conn.execute(
+            text(
+                "INSERT INTO setlists (id, name, owner_id, deleted_at) VALUES (:id, 'Gone', :o, now())"
+            ),
             {"id": uuid.uuid4(), "o": user},
         )
 
@@ -322,7 +370,9 @@ def test_practice_tracks_migration_hands_track_files_to_the_purge_list(fresh_dat
     piece, part = uuid.uuid4(), uuid.uuid4()
     keys = [f"tracks/{piece}/{uuid.uuid4()}.mp3", f"tracks/{piece}/{uuid.uuid4()}.mid"]
     with eng.begin() as conn:
-        conn.execute(text("INSERT INTO arrangements (id, title) VALUES (:id, 'Trio')"), {"id": piece})
+        conn.execute(
+            text("INSERT INTO arrangements (id, title) VALUES (:id, 'Trio')"), {"id": piece}
+        )
         conn.execute(
             text(
                 "INSERT INTO parts (id, arrangement_id, part_type, label, page_count, file_size_bytes, storage_key) "
@@ -340,13 +390,13 @@ def test_practice_tracks_migration_hands_track_files_to_the_purge_list(fresh_dat
             )
         # Formats outside the list are refused by the database too.
         with pytest.raises(Exception, match="ck_tracks_format"), conn.begin_nested():
-                conn.execute(
-                    text(
-                        "INSERT INTO tracks (id, arrangement_id, label, format, file_size_bytes, file_hash_sha256, "
-                        "storage_key) VALUES (:id, :a, 'x', 'pdf', 1, 'h', 'k')"
-                    ),
-                    {"id": uuid.uuid4(), "a": piece},
-                )
+            conn.execute(
+                text(
+                    "INSERT INTO tracks (id, arrangement_id, label, format, file_size_bytes, file_hash_sha256, "
+                    "storage_key) VALUES (:id, :a, 'x', 'pdf', 1, 'h', 'k')"
+                ),
+                {"id": uuid.uuid4(), "a": piece},
+            )
 
     command.downgrade(cfg, "0017_recently_deleted")
     with eng.connect() as conn:

@@ -17,6 +17,7 @@ Only archives from the schema revision this build ships are accepted: a
 dump is recreated exactly as it was, so an older one would leave the
 database behind the code (and a newer one ahead of it).
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -63,7 +64,9 @@ RESTORED_KINDS = (
     "DEFAULT",
     "TRIGGER",
 )
-_TOC_ENTRY = re.compile(r"^\d+; \d+ \d+ (?P<kind>" + "|".join(map(re.escape, RESTORED_KINDS)) + r") (?P<schema>\S+) ")
+_TOC_ENTRY = re.compile(
+    r"^\d+; \d+ \d+ (?P<kind>" + "|".join(map(re.escape, RESTORED_KINDS)) + r") (?P<schema>\S+) "
+)
 
 # Tables whose rows never stop a restore: the migration marker, and the
 # worker's own record of backups (a new install's worker writes one within
@@ -119,7 +122,9 @@ def read_archive(path: Path, folder: Path, *, expected_revision: str) -> Archive
             if manifest_member is None or dump_member is None:
                 raise RestoreRefused("not_a_backup", "manifest.json or openclef.dump is missing")
             if not (manifest_member.isfile() and dump_member.isfile()):
-                raise RestoreRefused("not_a_backup", "manifest.json and openclef.dump must be files")
+                raise RestoreRefused(
+                    "not_a_backup", "manifest.json and openclef.dump must be files"
+                )
             if manifest_member.size > MAX_MANIFEST_BYTES or dump_member.size > MAX_DUMP_BYTES:
                 raise RestoreRefused("not_a_backup", "a member is too large")
             source = archive.extractfile(manifest_member)
@@ -157,7 +162,11 @@ async def check_files(storage: Storage, archive: Archive) -> Checked:
     """How many of the files the backup refers to are in storage now. The
     archive holds none of them: a missing upload means a piece that opens
     to nothing."""
-    keys = [f["key"] for f in archive.manifest["files"] if isinstance(f, dict) and isinstance(f.get("key"), str)]
+    keys = [
+        f["key"]
+        for f in archive.manifest["files"]
+        if isinstance(f, dict) and isinstance(f.get("key"), str)
+    ]
     missing: list[str] = []
     found = 0
     for key in keys:
@@ -166,7 +175,9 @@ async def check_files(storage: Storage, archive: Archive) -> Checked:
         except StorageError:
             # Not a key this app writes (`../`, an absolute path): the
             # manifest wasn't made by a backup (openclef#100).
-            raise RestoreRefused("not_a_backup", f"manifest.json names an invalid file: {key!r}") from None
+            raise RestoreRefused(
+                "not_a_backup", f"manifest.json names an invalid file: {key!r}"
+            ) from None
         if present:
             found += 1
         else:
@@ -217,17 +228,24 @@ async def rows_in_the_way(db: AsyncSession, allowed_user: uuid.UUID | None) -> l
     """Tables holding rows a restore would refuse over (no locks: for the
     check and for showing the option). The guard decides for real."""
     tables = (
-        await db.execute(
-            text(
-                "SELECT tablename FROM pg_tables WHERE schemaname = 'public' "
-                f"AND tablename NOT IN ({_NOT_COUNTED_SQL}) ORDER BY tablename"
+        (
+            await db.execute(
+                text(
+                    "SELECT tablename FROM pg_tables WHERE schemaname = 'public' "
+                    f"AND tablename NOT IN ({_NOT_COUNTED_SQL}) ORDER BY tablename"
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     busy: list[str] = []
     for table in tables:
         if table == "users":
-            query, params = "SELECT EXISTS (SELECT 1 FROM users WHERE id IS DISTINCT FROM :u)", {"u": allowed_user}
+            query, params = (
+                "SELECT EXISTS (SELECT 1 FROM users WHERE id IS DISTINCT FROM :u)",
+                {"u": allowed_user},
+            )
         elif table == "user_settings":
             query = "SELECT EXISTS (SELECT 1 FROM user_settings WHERE user_id IS DISTINCT FROM :u)"
             params = {"u": allowed_user}
@@ -279,7 +297,11 @@ async def _run(args: list[str], env: dict[str, str], timeout: float) -> tuple[in
 
 
 async def load_dump(
-    archive: Archive, folder: Path, *, allowed_user: uuid.UUID | None, settings: Settings | None = None
+    archive: Archive,
+    folder: Path,
+    *,
+    allowed_user: uuid.UUID | None,
+    settings: Settings | None = None,
 ) -> None:
     """Replace the install's empty tables with the dump, in one transaction
     that starts with the guard. Raises RestoreRefused("not_empty") when the
@@ -288,7 +310,9 @@ async def load_dump(
     settings = settings or get_settings()
     env = _pg_env(settings)
     timeout = settings.backup_dump_timeout_seconds
-    code, toc, err = await _run([settings.pg_restore_path, "--list", str(archive.dump)], env, timeout)
+    code, toc, err = await _run(
+        [settings.pg_restore_path, "--list", str(archive.dump)], env, timeout
+    )
     if code != 0:
         raise RestoreRefused("not_a_backup", f"openclef.dump can't be read: {err.strip()[-300:]}")
     listing = folder / "restore.list"

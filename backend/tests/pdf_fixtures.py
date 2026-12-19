@@ -1,4 +1,5 @@
 """Generated PDFs for tests. Never commit real scores to this repo."""
+
 from __future__ import annotations
 
 import io
@@ -35,7 +36,9 @@ def make_raw_pdf(
     objects: list[bytes] = [b"<< /Type /Catalog /Pages 2 0 R >>"]
     kids = " ".join(f"{3 + 2 * index} 0 R" for index in range(len(pages)))
     box = " ".join(str(value) for value in mediabox)
-    objects.append(f"<< /Type /Pages /Kids [{kids}] /Count {len(pages)} /MediaBox [{box}] {tree} >>".encode())
+    objects.append(
+        f"<< /Type /Pages /Kids [{kids}] /Count {len(pages)} /MediaBox [{box}] {tree} >>".encode()
+    )
     for index, page in enumerate(pages):
         content = page.get("content", b"")
         objects.append(
@@ -53,7 +56,9 @@ def make_raw_pdf(
     out.write(f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode())
     for offset in offsets:
         out.write(f"{offset:010d} 00000 n \n".encode())
-    out.write(f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode())
+    out.write(
+        f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
+    )
     return out.getvalue()
 
 

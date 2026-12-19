@@ -2,6 +2,7 @@
 
 The PDF for viewing is the smaller copy of an oversized scan when there
 is one (openclef#87); `?download=1` is always the original."""
+
 from __future__ import annotations
 
 import uuid

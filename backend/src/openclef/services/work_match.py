@@ -15,6 +15,7 @@ The strict check offers one candidate only when it is clearly the piece:
 Movements and catch-all entries never pass unless the user asked for a
 movement, and two passing candidates mean the user picks.
 """
+
 from __future__ import annotations
 
 import re
@@ -43,9 +44,7 @@ def fold(text: str) -> str:
 
 def is_latin(text: str) -> bool:
     """True when every letter is Latin script ("Beethoven", "Dvořák")."""
-    return all(
-        unicodedata.name(ch, "").startswith("LATIN") for ch in text if ch.isalpha()
-    )
+    return all(unicodedata.name(ch, "").startswith("LATIN") for ch in text if ch.isalpha())
 
 
 # --- Catalogue numbers --------------------------------------------------
@@ -103,21 +102,134 @@ _NUMBERED = re.compile(r"\b(?:no|nr|n°|#)\.?\s*(\d+)", re.IGNORECASE)
 _MOVEMENT = re.compile(r":\s+[ivxlc]+\.(?:\s|$)", re.IGNORECASE)
 
 # Words that never decide a match on their own.
-_FILLER = {"a", "an", "and", "the", "of", "for", "in", "on", "from", "to", "de", "la", "le", "der", "die", "das", "und", "en", "pour", "fur"}
+_FILLER = {
+    "a",
+    "an",
+    "and",
+    "the",
+    "of",
+    "for",
+    "in",
+    "on",
+    "from",
+    "to",
+    "de",
+    "la",
+    "le",
+    "der",
+    "die",
+    "das",
+    "und",
+    "en",
+    "pour",
+    "fur",
+}
 # Genres, forms, instruments, tempi and keys: a title made only of these
 # names a kind of piece, not a piece, so it needs a catalogue number.
 GENERIC_WORDS = {
-    "sonata", "sonatina", "sonate", "prelude", "preludes", "praeludium", "waltz", "valse", "walzer",
-    "nocturne", "etude", "etudes", "study", "studies", "aria", "air", "hymn", "theme", "variations",
-    "variation", "minuet", "menuet", "march", "marche", "fugue", "fuga", "suite", "concerto",
-    "symphony", "sinfonia", "quartet", "trio", "quintet", "mass", "song", "songs", "lied", "dance",
-    "impromptu", "mazurka", "polonaise", "ballade", "scherzo", "rondo", "fantasia", "fantasy",
-    "fantaisie", "toccata", "invention", "partita", "overture", "serenade", "romance", "gavotte",
-    "sarabande", "gigue", "allemande", "courante", "bourree", "canon", "chorale", "carol",
-    "allegro", "andante", "adagio", "largo", "presto", "lento", "moderato", "vivace", "piano",
-    "violin", "cello", "viola", "flute", "oboe", "clarinet", "organ", "guitar", "harp", "horn",
-    "trumpet", "voice", "choir", "orchestra", "solo", "duet", "major", "minor", "sharp", "flat",
-    "dur", "moll", "a", "b", "c", "d", "e", "f", "g", "piece", "pieces", "movement",
+    "sonata",
+    "sonatina",
+    "sonate",
+    "prelude",
+    "preludes",
+    "praeludium",
+    "waltz",
+    "valse",
+    "walzer",
+    "nocturne",
+    "etude",
+    "etudes",
+    "study",
+    "studies",
+    "aria",
+    "air",
+    "hymn",
+    "theme",
+    "variations",
+    "variation",
+    "minuet",
+    "menuet",
+    "march",
+    "marche",
+    "fugue",
+    "fuga",
+    "suite",
+    "concerto",
+    "symphony",
+    "sinfonia",
+    "quartet",
+    "trio",
+    "quintet",
+    "mass",
+    "song",
+    "songs",
+    "lied",
+    "dance",
+    "impromptu",
+    "mazurka",
+    "polonaise",
+    "ballade",
+    "scherzo",
+    "rondo",
+    "fantasia",
+    "fantasy",
+    "fantaisie",
+    "toccata",
+    "invention",
+    "partita",
+    "overture",
+    "serenade",
+    "romance",
+    "gavotte",
+    "sarabande",
+    "gigue",
+    "allemande",
+    "courante",
+    "bourree",
+    "canon",
+    "chorale",
+    "carol",
+    "allegro",
+    "andante",
+    "adagio",
+    "largo",
+    "presto",
+    "lento",
+    "moderato",
+    "vivace",
+    "piano",
+    "violin",
+    "cello",
+    "viola",
+    "flute",
+    "oboe",
+    "clarinet",
+    "organ",
+    "guitar",
+    "harp",
+    "horn",
+    "trumpet",
+    "voice",
+    "choir",
+    "orchestra",
+    "solo",
+    "duet",
+    "major",
+    "minor",
+    "sharp",
+    "flat",
+    "dur",
+    "moll",
+    "a",
+    "b",
+    "c",
+    "d",
+    "e",
+    "f",
+    "g",
+    "piece",
+    "pieces",
+    "movement",
 }
 
 
@@ -150,7 +262,7 @@ def movement_name(title: str) -> str:
     """The movement's own name: "Clair de lune" in "Suite bergamasque,
     L. 75: III. Clair de lune"; "" for a whole work."""
     match = _MOVEMENT.search(clean(title))
-    return clean(title)[match.end():].strip() if match else ""
+    return clean(title)[match.end() :].strip() if match else ""
 
 
 def asked_for_movement(wanted_title: str, title: str) -> bool:
@@ -273,7 +385,7 @@ class Wanted:
 
 
 def surname(name: str) -> str:
-    """"Beethoven, Ludwig van" and "Ludwig van Beethoven" both give "beethoven"."""
+    """ "Beethoven, Ludwig van" and "Ludwig van Beethoven" both give "beethoven"."""
     name = fold(name).strip()
     if "," in name:
         return name.split(",", 1)[0].strip()
@@ -314,7 +426,9 @@ def unasked_arrangement(wanted: Wanted, candidate: Candidate) -> bool:
     """An arrangement by someone the person didn't name."""
     if not candidate.arrangers:
         return False
-    theirs = {surname(c.sort_name) for c in candidate.arrangers} | {surname(c.name) for c in candidate.arrangers}
+    theirs = {surname(c.sort_name) for c in candidate.arrangers} | {
+        surname(c.name) for c in candidate.arrangers
+    }
     return not theirs & {surname(n) for n in wanted.arrangers}
 
 
@@ -403,7 +517,9 @@ def rank(wanted: Wanted, candidates: list[Candidate], limit: int = 10) -> Ranked
 def _extra_composers(wanted: Wanted, candidate: Candidate) -> bool:
     names = {surname(n) for n in wanted.composers}
     return any(
-        c.artist_id not in wanted.composer_ids and surname(c.sort_name) not in names and surname(c.name) not in names
+        c.artist_id not in wanted.composer_ids
+        and surname(c.sort_name) not in names
+        and surname(c.name) not in names
         for c in candidate.composers
     )
 
@@ -428,11 +544,31 @@ _KEY = re.compile(r"^([A-G])(?:-(sharp|flat))?\s+(major|minor)$", re.IGNORECASE)
 
 # ISO 639-3 codes MusicBrainz uses, as the language names the library shows.
 LANGUAGES = {
-    "eng": "English", "deu": "German", "fra": "French", "ita": "Italian", "lat": "Latin",
-    "spa": "Spanish", "por": "Portuguese", "rus": "Russian", "ukr": "Ukrainian", "pol": "Polish",
-    "ces": "Czech", "nld": "Dutch", "swe": "Swedish", "nor": "Norwegian", "dan": "Danish",
-    "fin": "Finnish", "hun": "Hungarian", "heb": "Hebrew", "jpn": "Japanese", "zho": "Chinese",
-    "kor": "Korean", "gle": "Irish", "cym": "Welsh", "gla": "Scottish Gaelic", "ell": "Greek",
+    "eng": "English",
+    "deu": "German",
+    "fra": "French",
+    "ita": "Italian",
+    "lat": "Latin",
+    "spa": "Spanish",
+    "por": "Portuguese",
+    "rus": "Russian",
+    "ukr": "Ukrainian",
+    "pol": "Polish",
+    "ces": "Czech",
+    "nld": "Dutch",
+    "swe": "Swedish",
+    "nor": "Norwegian",
+    "dan": "Danish",
+    "fin": "Finnish",
+    "hun": "Hungarian",
+    "heb": "Hebrew",
+    "jpn": "Japanese",
+    "zho": "Chinese",
+    "kor": "Korean",
+    "gle": "Irish",
+    "cym": "Welsh",
+    "gla": "Scottish Gaelic",
+    "ell": "Greek",
 }
 
 # Fields a lookup may fill, in the order the picker lists them.
@@ -473,7 +609,13 @@ def latin_name(artist: dict[str, Any]) -> str | None:
     """The best Latin-script name in an artist's aliases, "Last, First"
     where MusicBrainz gives a sort name."""
     aliases = [a for a in artist.get("aliases") or [] if a.get("name") and is_latin(a["name"])]
-    aliases.sort(key=lambda a: (a.get("locale") != "en", not a.get("primary"), a.get("type") != "Artist name"))
+    aliases.sort(
+        key=lambda a: (
+            a.get("locale") != "en",
+            not a.get("primary"),
+            a.get("type") != "Artist name",
+        )
+    )
     for alias in aliases:
         sort_name = alias.get("sort-name") or ""
         if sort_name and is_latin(sort_name) and sort_name != alias["name"]:
@@ -530,7 +672,9 @@ def proposal(work: dict[str, Any], latin: dict[str, str] | None = None) -> dict[
     return {"work_id": candidate.id, "fields": fields, "links": links}
 
 
-def merge_links(existing: list[dict[str, Any]] | None, new: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def merge_links(
+    existing: list[dict[str, Any]] | None, new: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
     """Existing links kept as they are; new ones added once, by URL."""
     merged = list(existing or [])
     seen = {link.get("url") for link in merged}

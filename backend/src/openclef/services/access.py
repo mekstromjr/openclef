@@ -18,6 +18,7 @@ no endpoint decides visibility on its own. `visible_arrangements` stays
 as the one place a piece's visibility is decided, even though it now lets
 every member through.
 """
+
 from __future__ import annotations
 
 from sqlalchemy import ColumnElement, Select, and_, or_, select
@@ -39,7 +40,9 @@ def setlist_paths(user: User) -> dict[str, ColumnElement[bool]]:
     `visible_setlists` and "how you have access"."""
     return {
         "owner": Setlist.owner_id == user.id,
-        "direct": Setlist.id.in_(select(SetlistShare.setlist_id).where(SetlistShare.user_id == user.id)),
+        "direct": Setlist.id.in_(
+            select(SetlistShare.setlist_id).where(SetlistShare.user_id == user.id)
+        ),
         "group": Setlist.id.in_(
             select(SetlistShare.setlist_id).where(SetlistShare.group_id.in_(_groups_of(user)))
         ),

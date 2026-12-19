@@ -9,6 +9,7 @@ Run the worker with:
 One process and one thread: PDFium is not thread-safe, and the default
 (one process per CPU, 8 threads each) would blow a small pod's memory.
 """
+
 from __future__ import annotations
 
 import dramatiq

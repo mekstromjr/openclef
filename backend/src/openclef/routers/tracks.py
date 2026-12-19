@@ -10,6 +10,7 @@ The upload lives under /api/v1/arrangements so the request size cap
 answers: Safari won't seek in, and sometimes won't play, audio from a
 server that can't send part of a file.
 """
+
 from __future__ import annotations
 
 import uuid
@@ -76,7 +77,9 @@ async def _live_part(db: AsyncSession, arrangement_id: uuid.UUID, part_id: uuid.
         raise HTTPException(status_code=422, detail="part_not_found")
 
 
-async def _load_track(db: AsyncSession, track_id: uuid.UUID, user: User, *, lock: bool = False) -> Track:
+async def _load_track(
+    db: AsyncSession, track_id: uuid.UUID, user: User, *, lock: bool = False
+) -> Track:
     query = select(Track).where(Track.id == track_id, visible_tracks(user))
     if lock:
         query = query.with_for_update(of=Track)
@@ -101,7 +104,9 @@ async def add_track(
     its parts. `duration_ms` is what the browser measured, for lists."""
     piece = (
         await db.execute(
-            select(Arrangement.id).where(Arrangement.id == arrangement_id, visible_arrangements(user))
+            select(Arrangement.id).where(
+                Arrangement.id == arrangement_id, visible_arrangements(user)
+            )
         )
     ).first()
     if piece is None:
@@ -111,7 +116,9 @@ async def add_track(
     settings = get_settings()
     try:
         checked = await check_track(
-            file, max_bytes=settings.max_upload_mb * 1024 * 1024, chunk_bytes=settings.upload_chunk_bytes
+            file,
+            max_bytes=settings.max_upload_mb * 1024 * 1024,
+            chunk_bytes=settings.upload_chunk_bytes,
         )
     except TrackTooLargeError:
         raise HTTPException(status_code=413, detail="upload_too_large") from None
@@ -196,7 +203,9 @@ async def get_track_file(
 
 
 @router.patch("/tracks/{track_id}", response_model=TrackRead)
-async def update_track(track_id: uuid.UUID, payload: TrackUpdate, user: CurrentUser, db: DbSession) -> TrackRead:
+async def update_track(
+    track_id: uuid.UUID, payload: TrackUpdate, user: CurrentUser, db: DbSession
+) -> TrackRead:
     """Rename a track or pin it to another part of its piece (part_id null
     = the whole piece)."""
     track = await _load_track(db, track_id, user, lock=True)

@@ -1,4 +1,5 @@
 """How you have access to a setlist, and share requests."""
+
 from __future__ import annotations
 
 import uuid

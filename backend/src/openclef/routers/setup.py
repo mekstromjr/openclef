@@ -10,6 +10,7 @@ hypothetical race where two operators POST /setup at the same instant.
 The lock is per-database, lightweight, and releases at end of
 transaction.
 """
+
 from __future__ import annotations
 
 from typing import Annotated
@@ -94,5 +95,7 @@ async def setup_restore(
     under locks, in the transaction that loads the backup. Afterwards the
     backup's accounts sign in as before (with the same pepper)."""
     if (await db.execute(select(func.count()).select_from(User))).scalar_one() > 0:
-        raise HTTPException(status_code=409, detail={"code": "setup_already_complete", "message": ""})
+        raise HTTPException(
+            status_code=409, detail={"code": "setup_already_complete", "message": ""}
+        )
     return await run_restore(file, db, storage, allowed_user=None, dry_run=dry_run)

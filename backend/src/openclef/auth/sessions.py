@@ -13,6 +13,7 @@ double the per-request latency for a feature (revocation) that's
 exercised maybe once per session lifetime. Letting the cookie carry
 identity and using Redis only for revocation is the standard pattern.
 """
+
 from __future__ import annotations
 
 import secrets

@@ -3,6 +3,7 @@
 Revision ID: 0015_recoverable_deletes
 Revises: 0014_display_left_oversized
 """
+
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -18,10 +19,14 @@ depends_on: str | Sequence[str] | None = None
 
 def upgrade() -> None:
     # A deleted piece keeps its row and files until the worker purges it.
-    op.add_column("arrangements", sa.Column("deleted_at", sa.DateTime(timezone=True), nullable=True))
+    op.add_column(
+        "arrangements", sa.Column("deleted_at", sa.DateTime(timezone=True), nullable=True)
+    )
     op.add_column(
         "arrangements",
-        sa.Column("deleted_by", sa.Uuid(), sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
+        sa.Column(
+            "deleted_by", sa.Uuid(), sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+        ),
     )
     op.create_index(
         "ix_arrangements_deleted_at",
@@ -44,13 +49,17 @@ def upgrade() -> None:
         "storage_purges",
         sa.Column("key", sa.Text(), primary_key=True),
         sa.Column("purge_after", sa.DateTime(timezone=True), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
     )
     # One row per backup the worker writes (services.backup).
     op.create_table(
         "backup_runs",
         sa.Column("id", sa.Uuid(), primary_key=True),
-        sa.Column("started_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "started_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
         sa.Column("finished_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("status", sa.Text(), nullable=False),
         sa.Column("reason", sa.Text(), nullable=False),

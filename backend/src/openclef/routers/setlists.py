@@ -23,6 +23,7 @@ new order sends existing entries back by id, so entries the editor can't
 see survive it unchanged, and replaces the rows in one transaction rather
 than renumbering them in place, which would collide on the primary key.
 """
+
 from __future__ import annotations
 
 import uuid
@@ -91,10 +92,16 @@ async def _owner_names(db: AsyncSession, owner_ids: set[uuid.UUID]) -> dict[uuid
 
 async def _detail(db: AsyncSession, setlist: Setlist, user: User) -> SetlistDetail:
     items = (
-        await db.execute(
-            select(SetlistItem).where(SetlistItem.setlist_id == setlist.id).order_by(SetlistItem.position)
+        (
+            await db.execute(
+                select(SetlistItem)
+                .where(SetlistItem.setlist_id == setlist.id)
+                .order_by(SetlistItem.position)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     arrangement_ids = {item.arrangement_id for item in items if item.arrangement_id is not None}
 
     arrangements: dict[uuid.UUID, Arrangement] = {}
@@ -102,7 +109,9 @@ async def _detail(db: AsyncSession, setlist: Setlist, user: User) -> SetlistDeta
     if arrangement_ids:
         for arrangement in (
             await db.execute(
-                select(Arrangement).where(Arrangement.id.in_(arrangement_ids), visible_arrangements(user))
+                select(Arrangement).where(
+                    Arrangement.id.in_(arrangement_ids), visible_arrangements(user)
+                )
             )
         ).scalars():
             arrangements[arrangement.id] = arrangement
@@ -204,7 +213,11 @@ async def list_setlists(user: CurrentUser, db: DbSession) -> list[SetlistSummary
         (await db.execute(contributable_setlists(user).where(Setlist.id.in_(ids)))).scalars()
     )
     shared = set(
-        (await db.execute(select(SetlistShare.setlist_id).where(SetlistShare.setlist_id.in_(ids)))).scalars()
+        (
+            await db.execute(
+                select(SetlistShare.setlist_id).where(SetlistShare.setlist_id.in_(ids))
+            )
+        ).scalars()
     )
     return [
         SetlistSummary(
@@ -327,7 +340,9 @@ async def _read_shares(db: AsyncSession, setlist_id: uuid.UUID) -> list[SetlistS
 
 
 def _share_name(share: SetlistShareRead) -> str:
-    return (share.user.username if share.user else share.group.name if share.group else "").casefold()
+    return (
+        share.user.username if share.user else share.group.name if share.group else ""
+    ).casefold()
 
 
 async def _check_target(db: AsyncSession, payload: SetlistShareCreate, user: User) -> None:
@@ -350,7 +365,9 @@ async def _check_target(db: AsyncSession, payload: SetlistShareCreate, user: Use
 
 
 @router.get("/{setlist_id}/shares", response_model=list[SetlistShareRead])
-async def list_shares(setlist_id: uuid.UUID, user: CurrentUser, db: DbSession) -> list[SetlistShareRead]:
+async def list_shares(
+    setlist_id: uuid.UUID, user: CurrentUser, db: DbSession
+) -> list[SetlistShareRead]:
     await _owned(db, setlist_id, user)
     return await _read_shares(db, setlist_id)
 
@@ -376,17 +393,32 @@ async def add_share(
     if dry_run:
         response.status_code = 200
         return SetlistShareCheck(held_back=[], hidden_count=0)
-    target = SetlistShare.user_id == payload.user_id if payload.user_id else SetlistShare.group_id == payload.group_id
-    exists = await db.execute(select(SetlistShare.id).where(SetlistShare.setlist_id == setlist_id, target))
+    target = (
+        SetlistShare.user_id == payload.user_id
+        if payload.user_id
+        else SetlistShare.group_id == payload.group_id
+    )
+    exists = await db.execute(
+        select(SetlistShare.id).where(SetlistShare.setlist_id == setlist_id, target)
+    )
     if exists.first() is not None:
         raise HTTPException(status_code=409, detail="already_shared")
     db.add(
         SetlistShare(
-            setlist_id=setlist_id, user_id=payload.user_id, group_id=payload.group_id, permission=payload.permission
+            setlist_id=setlist_id,
+            user_id=payload.user_id,
+            group_id=payload.group_id,
+            permission=payload.permission,
         )
     )
     await _notify_audience(
-        db, setlist, payload.user_id, payload.group_id, NotificationKind.SETLIST_SHARED, user, payload.permission
+        db,
+        setlist,
+        payload.user_id,
+        payload.group_id,
+        NotificationKind.SETLIST_SHARED,
+        user,
+        payload.permission,
     )
     try:
         await db.commit()
@@ -408,13 +440,20 @@ async def _notify_audience(
     """Notify whoever a setlist share reaches: one person, or a group's members."""
     group = None
     if group_id is not None:
-        name = (await db.execute(select(Group.name).where(Group.id == group_id))).scalar_one_or_none()
+        name = (
+            await db.execute(select(Group.name).where(Group.id == group_id))
+        ).scalar_one_or_none()
         group = (group_id, name or "")
         recipients = await group_members(db, group_id)
     else:
         recipients = [user_id] if user_id else []
     notify(
-        db, recipients, kind, actor=actor, setlist=(setlist.id, setlist.name), group=group,
+        db,
+        recipients,
+        kind,
+        actor=actor,
+        setlist=(setlist.id, setlist.name),
+        group=group,
         data={"permission": permission.value} if permission else None,
     )
 
@@ -435,13 +474,23 @@ async def _share(db: AsyncSession, setlist_id: uuid.UUID, share_id: uuid.UUID) -
 
 @router.patch("/{setlist_id}/shares/{share_id}", response_model=list[SetlistShareRead])
 async def update_share(
-    setlist_id: uuid.UUID, share_id: uuid.UUID, payload: SetlistShareUpdate, user: CurrentUser, db: DbSession
+    setlist_id: uuid.UUID,
+    share_id: uuid.UUID,
+    payload: SetlistShareUpdate,
+    user: CurrentUser,
+    db: DbSession,
 ) -> list[SetlistShareRead]:
     setlist = await _owned(db, setlist_id, user)
     share = await _share(db, setlist_id, share_id)
     if share.permission != payload.permission:
         await _notify_audience(
-            db, setlist, share.user_id, share.group_id, NotificationKind.SETLIST_ACCESS_CHANGED, user, payload.permission
+            db,
+            setlist,
+            share.user_id,
+            share.group_id,
+            NotificationKind.SETLIST_ACCESS_CHANGED,
+            user,
+            payload.permission,
         )
     share.permission = payload.permission
     await db.commit()
@@ -449,12 +498,16 @@ async def update_share(
 
 
 @router.delete("/{setlist_id}/shares/{share_id}", status_code=204)
-async def remove_share(setlist_id: uuid.UUID, share_id: uuid.UUID, user: CurrentUser, db: DbSession) -> Response:
+async def remove_share(
+    setlist_id: uuid.UUID, share_id: uuid.UUID, user: CurrentUser, db: DbSession
+) -> Response:
     """Stop sharing. The people it reached lose the setlist; entries they
     added stay on it."""
     setlist = await _owned(db, setlist_id, user)
     share = await _share(db, setlist_id, share_id)
-    await _notify_audience(db, setlist, share.user_id, share.group_id, NotificationKind.SETLIST_UNSHARED, user, None)
+    await _notify_audience(
+        db, setlist, share.user_id, share.group_id, NotificationKind.SETLIST_UNSHARED, user, None
+    )
     await db.delete(share)
     await db.commit()
     return Response(status_code=204)

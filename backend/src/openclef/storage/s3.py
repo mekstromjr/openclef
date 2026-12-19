@@ -8,6 +8,7 @@ aioboto3 sessions are heavy to construct but cheap to reuse — we
 hold one Session for the life of the Storage instance and create a
 short-lived client per call (the recommended aioboto3 pattern).
 """
+
 from __future__ import annotations
 
 from collections.abc import AsyncIterator

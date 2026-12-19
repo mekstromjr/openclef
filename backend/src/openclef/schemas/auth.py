@@ -1,4 +1,5 @@
 """Signing in and first-run setup."""
+
 from __future__ import annotations
 
 from pydantic import BaseModel, Field

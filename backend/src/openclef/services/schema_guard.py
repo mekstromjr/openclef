@@ -12,6 +12,7 @@ first migration) is fine. A database that can't be reached is not this
 check's business: the app starts and reports it on /health, as before, so
 a short outage never turns into a crash loop.
 """
+
 from __future__ import annotations
 
 from functools import cache
@@ -42,10 +43,14 @@ async def database_revision(engine: AsyncEngine) -> str | None:
     """The database's migration, or None when it has none yet. Raises
     OperationalError (and friends) when the database can't be reached."""
     async with engine.connect() as conn:
-        exists = (await conn.execute(text("SELECT to_regclass('public.alembic_version')"))).scalar_one()
+        exists = (
+            await conn.execute(text("SELECT to_regclass('public.alembic_version')"))
+        ).scalar_one()
         if exists is None:
             return None
-        return (await conn.execute(text("SELECT version_num FROM alembic_version"))).scalar_one_or_none()
+        return (
+            await conn.execute(text("SELECT version_num FROM alembic_version"))
+        ).scalar_one_or_none()
 
 
 def judge(revision: str | None, known: frozenset[str]) -> None:

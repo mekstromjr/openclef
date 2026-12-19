@@ -1,4 +1,5 @@
 """Refusing to start on a database a newer release wrote (openclef#45)."""
+
 from __future__ import annotations
 
 import pytest
@@ -79,7 +80,9 @@ async def test_a_fresh_database_with_no_migrations_starts(database_url, apply_mi
 
 async def test_an_unreachable_database_never_stops_startup():
     """A short outage must not become a crash loop: /health reports it."""
-    engine = create_async_engine("postgresql+asyncpg://nobody:x@127.0.0.1:1/none", poolclass=NullPool)
+    engine = create_async_engine(
+        "postgresql+asyncpg://nobody:x@127.0.0.1:1/none", poolclass=NullPool
+    )
     try:
         await check_schema(engine, process="test")
     finally:

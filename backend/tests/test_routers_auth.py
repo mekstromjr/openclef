@@ -4,6 +4,7 @@ Drives the FastAPI app via httpx ASGITransport against the test
 Postgres + Redis containers. Covers the login → cookie → authed
 request → logout cycle, rate limiting, and the setup wizard flow.
 """
+
 from __future__ import annotations
 
 from openclef.auth.hashing import hash_password

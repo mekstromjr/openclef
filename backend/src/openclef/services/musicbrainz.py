@@ -10,6 +10,7 @@ included. MusicBrainz answers "busy" now and then even well under the
 limit: it is asked again, more slowly, until the deadline, then
 `LookupUnavailable`, and the person types the details in themselves.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -79,7 +80,9 @@ class MusicBrainz:
             ids: list[str] = []
             if wanted.composers:
                 ids = await self._artist_ids(client, wanted.composers[0], deadline)
-            wanted = Wanted(wanted.title, wanted.composers, wanted.catalogue, wanted.arrangers, frozenset(ids))
+            wanted = Wanted(
+                wanted.title, wanted.composers, wanted.catalogue, wanted.arrangers, frozenset(ids)
+            )
             words = work_match.lucene_escape(f"{wanted.title} {wanted.catalogue or ''}")
             if not words:
                 return Ranked([], None)
@@ -94,7 +97,9 @@ class MusicBrainz:
                 # The composer isn't on MusicBrainz under that name, or
                 # has no work by this title (your own arrangement): show
                 # what the title alone finds.
-                works = await self._works(client, f"work:({work_match.lucene_escape(wanted.title)})", deadline)
+                works = await self._works(
+                    client, f"work:({work_match.lucene_escape(wanted.title)})", deadline
+                )
         return work_match.rank(wanted, [work_match.candidate_from(w) for w in works], limit)
 
     async def work(self, work_id: str) -> dict[str, Any]:
@@ -102,11 +107,17 @@ class MusicBrainz:
         deadline = self._clock() + self._timeout
         async with self._client() as client:
             detail = await self._get(
-                client, f"work/{work_id}", {"inc": "artist-rels url-rels aliases"}, DETAIL_TTL, deadline
+                client,
+                f"work/{work_id}",
+                {"inc": "artist-rels url-rels aliases"},
+                DETAIL_TTL,
+                deadline,
             )
             latin: dict[str, str] = {}
             for artist_id in work_match.needs_latin_name(detail)[:3]:
-                artist = await self._get(client, f"artist/{artist_id}", {"inc": "aliases"}, DETAIL_TTL, deadline)
+                artist = await self._get(
+                    client, f"artist/{artist_id}", {"inc": "aliases"}, DETAIL_TTL, deadline
+                )
                 if name := work_match.latin_name(artist):
                     latin[artist_id] = name
         return work_match.proposal(detail, latin)
@@ -124,7 +135,9 @@ class MusicBrainz:
         words = work_match.lucene_escape(name)
         if not words:
             return []
-        found = await self._get(client, "artist/", {"query": words, "limit": "5"}, SEARCH_TTL, deadline)
+        found = await self._get(
+            client, "artist/", {"query": words, "limit": "5"}, SEARCH_TTL, deadline
+        )
         return [
             a["id"]
             for a in found.get("artists") or []
@@ -133,8 +146,12 @@ class MusicBrainz:
             and work_match.artist_matches(name, a)
         ][:3]
 
-    async def _works(self, client: httpx.AsyncClient, query: str, deadline: float) -> list[dict[str, Any]]:
-        found = await self._get(client, "work/", {"query": query, "limit": "25"}, SEARCH_TTL, deadline)
+    async def _works(
+        self, client: httpx.AsyncClient, query: str, deadline: float
+    ) -> list[dict[str, Any]]:
+        found = await self._get(
+            client, "work/", {"query": query, "limit": "25"}, SEARCH_TTL, deadline
+        )
         return list(found.get("works") or [])
 
     async def _get(
@@ -146,9 +163,10 @@ class MusicBrainz:
         deadline: float,
     ) -> dict[str, Any]:
         params = {**params, "fmt": "json"}
-        key = CACHE_PREFIX + hashlib.sha256(
-            json.dumps([path, sorted(params.items())]).encode()
-        ).hexdigest()
+        key = (
+            CACHE_PREFIX
+            + hashlib.sha256(json.dumps([path, sorted(params.items())]).encode()).hexdigest()
+        )
         cached = await self._redis.get(key)
         if cached is not None:
             return json.loads(cached)
@@ -175,7 +193,12 @@ class MusicBrainz:
                     await self._redis.set(key, json.dumps(body), ex=ttl)
                     return body
             if response is not None:
-                log.info("openclef.musicbrainz.busy", path=path, status=response.status_code, attempt=attempt)
+                log.info(
+                    "openclef.musicbrainz.busy",
+                    path=path,
+                    status=response.status_code,
+                    attempt=attempt,
+                )
             if attempt < MAX_ATTEMPTS and self._clock() + pause < deadline:
                 await self._sleep(pause)
                 pause *= 1.5

@@ -4,6 +4,7 @@ The HTTP request only validates the PDF, stores it, and writes the rows.
 Thumbnail rendering (and, later, enrichment) happens in the worker, so
 an upload returns as soon as the file is safely stored.
 """
+
 from __future__ import annotations
 
 import uuid
@@ -171,8 +172,14 @@ def library_filters(
         visible = and_(visible, Arrangement.added_by == user.id)
     return LibraryFilters(
         visible=visible,
-        q=q, instrument=instrument, composer=composer, key=key,
-        period=period, difficulty=difficulty, tag=tag, suggested=suggested,
+        q=q,
+        instrument=instrument,
+        composer=composer,
+        key=key,
+        period=period,
+        difficulty=difficulty,
+        tag=tag,
+        suggested=suggested,
     )
 
 
@@ -190,7 +197,9 @@ async def list_arrangements(
     """The library: search, filter, and facet counts for the sidebar.
     Default order is search relevance when searching, newest otherwise."""
     where = and_(True, *filters.conditions())
-    total = (await db.execute(select(func.count()).select_from(Arrangement).where(where))).scalar_one()
+    total = (
+        await db.execute(select(func.count()).select_from(Arrangement).where(where))
+    ).scalar_one()
     rows = (
         await db.execute(
             select(Arrangement, User.username)
@@ -228,16 +237,23 @@ async def list_arrangements(
         cover = parts[0] if parts else None
         items.append(
             ArrangementSummary(
-                id=row.id, title=row.title, subtitle=row.subtitle,
-                composer=row.composer, arranger=row.arranger,
-                instrumentation=row.instrumentation, key_signature=row.key_signature,
-                period=row.period, difficulty=row.difficulty, created_at=row.created_at,
+                id=row.id,
+                title=row.title,
+                subtitle=row.subtitle,
+                composer=row.composer,
+                arranger=row.arranger,
+                instrumentation=row.instrumentation,
+                key_signature=row.key_signature,
+                period=row.period,
+                difficulty=row.difficulty,
+                created_at=row.created_at,
                 part_count=len(parts),
                 cover_part_id=cover[0] if cover else None,
                 cover_thumbnail_ready=bool(cover and cover[1]),
                 listen_track_id=listen[row.id][0] if row.id in listen else None,
                 listen_track_midi=listen[row.id][1] if row.id in listen else False,
-                added_by=row.added_by, added_by_username=added_by_username,
+                added_by=row.added_by,
+                added_by_username=added_by_username,
             )
         )
 
@@ -438,7 +454,9 @@ async def delete_part(
     part = (
         await db.execute(
             select(Part)
-            .where(Part.id == part_id, Part.arrangement_id == arrangement_id, Part.deleted_at.is_(None))
+            .where(
+                Part.id == part_id, Part.arrangement_id == arrangement_id, Part.deleted_at.is_(None)
+            )
             .with_for_update()
         )
     ).scalar_one_or_none()
@@ -476,27 +494,39 @@ def _lookup_state(job: EnrichmentJob | None) -> LookupState | None:
 
 async def _detail(db: AsyncSession, arrangement: Arrangement, user: User) -> ArrangementDetail:
     parts = (
-        await db.execute(
-            select(Part)
-            .where(Part.arrangement_id == arrangement.id, visible_parts(user))
-            .order_by(Part.created_at, Part.id)
+        (
+            await db.execute(
+                select(Part)
+                .where(Part.arrangement_id == arrangement.id, visible_parts(user))
+                .order_by(Part.created_at, Part.id)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     tracks = (
-        await db.execute(
-            select(Track)
-            .where(Track.arrangement_id == arrangement.id, visible_tracks(user))
-            .order_by(Track.created_at, Track.id)
+        (
+            await db.execute(
+                select(Track)
+                .where(Track.arrangement_id == arrangement.id, visible_tracks(user))
+                .order_by(Track.created_at, Track.id)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     tags = (
-        await db.execute(
-            select(Tag.name)
-            .join(ArrangementTag, ArrangementTag.tag_id == Tag.id)
-            .where(ArrangementTag.arrangement_id == arrangement.id)
-            .order_by(Tag.name)
+        (
+            await db.execute(
+                select(Tag.name)
+                .join(ArrangementTag, ArrangementTag.tag_id == Tag.id)
+                .where(ArrangementTag.arrangement_id == arrangement.id)
+                .order_by(Tag.name)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     holding = Setlist.id.in_(
         select(SetlistItem.setlist_id).where(SetlistItem.arrangement_id == arrangement.id)
     )
@@ -513,12 +543,16 @@ async def _detail(db: AsyncSession, arrangement: Arrangement, user: User) -> Arr
     if can_delete_piece(user):
         holding_total = (
             await db.execute(
-                select(func.count()).select_from(Setlist).where(holding, Setlist.deleted_at.is_(None))
+                select(func.count())
+                .select_from(Setlist)
+                .where(holding, Setlist.deleted_at.is_(None))
             )
         ).scalar_one()
         hidden_setlist_count = holding_total - len(setlists)
     added_by_username = (
-        (await db.execute(select(User.username).where(User.id == arrangement.added_by))).scalar_one_or_none()
+        (
+            await db.execute(select(User.username).where(User.id == arrangement.added_by))
+        ).scalar_one_or_none()
         if arrangement.added_by
         else None
     )
@@ -556,7 +590,8 @@ async def update_arrangement(
     # as `composer` is cleared with [], never null (openclef#100).
     columns = Arrangement.__table__.columns
     not_nullable = sorted(
-        name for name, value in changes.items()
+        name
+        for name, value in changes.items()
         if value is None and name in columns and not columns[name].nullable
     )
     if not_nullable:
@@ -615,7 +650,9 @@ async def dismiss_lookup(arrangement_id: uuid.UUID, user: CurrentUser, db: DbSes
 
 
 @router.delete("/{arrangement_id}", status_code=204)
-async def delete_arrangement(arrangement_id: uuid.UUID, user: CurrentUser, db: DbSession) -> Response:
+async def delete_arrangement(
+    arrangement_id: uuid.UUID, user: CurrentUser, db: DbSession
+) -> Response:
     """Delete a piece. Admins only: it's gone for everyone (openclef#85).
 
     The piece is hidden, not erased: it keeps its parts, files, tags and

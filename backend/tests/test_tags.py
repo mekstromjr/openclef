@@ -1,5 +1,6 @@
 """Tags on pieces (openclef#77): set on upload and edit, suggestions,
 filtering by several tags."""
+
 from __future__ import annotations
 
 import json
@@ -26,7 +27,9 @@ async def _user(kit, username, role=UserRole.USER) -> User:
 
 
 async def _login(kit, username):
-    r = await kit.client.post("/api/v1/auth/login", json={"username": username, "password": PASSWORD})
+    r = await kit.client.post(
+        "/api/v1/auth/login", json={"username": username, "password": PASSWORD}
+    )
     assert r.status_code == 200
 
 
@@ -58,7 +61,9 @@ async def _titles(kit, **params) -> list[str]:
 
 def test_normalize_trims_collapses_and_drops_repeats():
     assert normalize_tags(["  Hymns ", "hymns", "Movie   Soundtrack", "", "  ", "Choral"]) == [
-        "Hymns", "Movie Soundtrack", "Choral",
+        "Hymns",
+        "Movie Soundtrack",
+        "Choral",
     ]
 
 

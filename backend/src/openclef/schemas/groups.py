@@ -1,4 +1,5 @@
 """Groups of people that setlists are shared with."""
+
 from __future__ import annotations
 
 from typing import Annotated

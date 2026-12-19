@@ -10,6 +10,7 @@ If users already exist, this is a no-op regardless of the env vars —
 operators can leave the env vars in place across deploys without
 risking accidental overwrites.
 """
+
 from __future__ import annotations
 
 import structlog

@@ -14,6 +14,7 @@ keeps reads non-blocking.
 Eviction triggers on put when total size > cap; oldest-access-first.
 Delete is best-effort (cache miss is fine).
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -73,9 +74,7 @@ class ThumbnailCachedStorage:
                 "  last_accessed REAL NOT NULL"
                 ")"
             )
-            conn.execute(
-                "CREATE INDEX IF NOT EXISTS idx_last_accessed ON entries(last_accessed)"
-            )
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_last_accessed ON entries(last_accessed)")
 
     def _index_record(self, key_hash: str, size: int) -> None:
         with self._connect() as conn:

@@ -23,6 +23,7 @@ files after the commit: a failed file delete only leaves an orphan. A
 part's file keys are read when it's purged, not when it's deleted, since
 the worker may finish its viewing copy in between.
 """
+
 from __future__ import annotations
 
 import uuid
@@ -61,16 +62,18 @@ class PurgeResult:
     skipped: int = 0
 
 
-def _part_keys(storage_key: str, part_id: uuid.UUID, thumb: str | None, display: str | None) -> list[str]:
+def _part_keys(
+    storage_key: str, part_id: uuid.UUID, thumb: str | None, display: str | None
+) -> list[str]:
     return [storage_key, thumb or thumbnail_key(part_id), display or display_key(part_id)]
 
 
 async def _piece_keys(db: AsyncSession, arrangement_id: uuid.UUID) -> list[str]:
     rows = (
         await db.execute(
-            select(Part.storage_key, Part.id, Part.thumbnail_storage_key, Part.display_storage_key).where(
-                Part.arrangement_id == arrangement_id
-            )
+            select(
+                Part.storage_key, Part.id, Part.thumbnail_storage_key, Part.display_storage_key
+            ).where(Part.arrangement_id == arrangement_id)
         )
     ).all()
     keys: list[str] = []
@@ -78,12 +81,16 @@ async def _piece_keys(db: AsyncSession, arrangement_id: uuid.UUID) -> list[str]:
         keys += _part_keys(*row)
     # Tracks cascade with the piece; their files don't.
     keys += (
-        await db.execute(select(Track.storage_key).where(Track.arrangement_id == arrangement_id))
-    ).scalars().all()
+        (await db.execute(select(Track.storage_key).where(Track.arrangement_id == arrangement_id)))
+        .scalars()
+        .all()
+    )
     return list(dict.fromkeys(keys))
 
 
-async def purge_deleted(db: AsyncSession, storage: Storage, *, now: datetime | None = None) -> PurgeResult:
+async def purge_deleted(
+    db: AsyncSession, storage: Storage, *, now: datetime | None = None
+) -> PurgeResult:
     """Erase pieces, parts, tracks and setlists deleted longer ago than the
     retention, and files whose purge time has passed. One item per
     transaction, so a restore never waits long. An item that fails is
@@ -114,10 +121,16 @@ async def purge_deleted(db: AsyncSession, storage: Storage, *, now: datetime | N
     await each("track", (await db.execute(due(Track))).scalars().all(), _purge_track)
     await each("setlist", (await db.execute(due(Setlist))).scalars().all(), _purge_setlist)
     files = (
-        await db.execute(
-            select(StoragePurge.key).where(StoragePurge.purge_after <= clock).order_by(StoragePurge.purge_after)
+        (
+            await db.execute(
+                select(StoragePurge.key)
+                .where(StoragePurge.purge_after <= clock)
+                .order_by(StoragePurge.purge_after)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     await each("file", files, _purge_file)
     return result
 
@@ -128,7 +141,11 @@ async def purge_deleted(db: AsyncSession, storage: Storage, *, now: datetime | N
 
 
 async def _purge_piece(
-    db: AsyncSession, storage: Storage, arrangement_id: uuid.UUID, cutoff: datetime, result: PurgeResult
+    db: AsyncSession,
+    storage: Storage,
+    arrangement_id: uuid.UUID,
+    cutoff: datetime,
+    result: PurgeResult,
 ) -> None:
     locked = (
         await db.execute(
@@ -175,7 +192,11 @@ async def _purge_part(
         await db.rollback()
         return
     # Tracks pinned to it cascade with it; their files don't.
-    pinned = (await db.execute(select(Track.storage_key).where(Track.part_id == part_id))).scalars().all()
+    pinned = (
+        (await db.execute(select(Track.storage_key).where(Track.part_id == part_id)))
+        .scalars()
+        .all()
+    )
     keys = list(dict.fromkeys([*_part_keys(*row), *pinned]))
     # Notes, the page flow and pinned tracks cascade; entries that chose
     # it lose the choice (SET NULL) and keep playing the first part.
@@ -213,7 +234,11 @@ async def _purge_setlist(
     locked = (
         await db.execute(
             select(Setlist.id)
-            .where(Setlist.id == setlist_id, Setlist.deleted_at.is_not(None), Setlist.deleted_at < cutoff)
+            .where(
+                Setlist.id == setlist_id,
+                Setlist.deleted_at.is_not(None),
+                Setlist.deleted_at < cutoff,
+            )
             .with_for_update(skip_locked=True)
         )
     ).first()
@@ -264,12 +289,21 @@ async def restore_piece(db: AsyncSession, arrangement_id: uuid.UUID) -> list[uui
     Locks the same way a delete does, setlists first (by id), then the
     piece, so it can't interleave with a save that would write an entry
     back as deleted."""
-    holding = select(SetlistItem.setlist_id).where(SetlistItem.removed_arrangement_id == arrangement_id)
+    holding = select(SetlistItem.setlist_id).where(
+        SetlistItem.removed_arrangement_id == arrangement_id
+    )
     setlists = (
-        await db.execute(
-            select(Setlist.id).where(Setlist.id.in_(holding)).order_by(Setlist.id).with_for_update()
+        (
+            await db.execute(
+                select(Setlist.id)
+                .where(Setlist.id.in_(holding))
+                .order_by(Setlist.id)
+                .with_for_update()
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     piece = (
         await db.execute(
             select(Arrangement.id)
@@ -330,7 +364,9 @@ async def restore_part(db: AsyncSession, part_id: uuid.UUID) -> uuid.UUID:
         raise RestoreError("deleted_part_not_found")
     piece_live = (
         await db.execute(
-            select(Arrangement.id).where(Arrangement.id == part.arrangement_id, Arrangement.deleted_at.is_(None))
+            select(Arrangement.id).where(
+                Arrangement.id == part.arrangement_id, Arrangement.deleted_at.is_(None)
+            )
         )
     ).first()
     if piece_live is None:
@@ -346,21 +382,27 @@ async def restore_track(db: AsyncSession, track_id: uuid.UUID) -> uuid.UUID:
     Returns the piece's id. The caller commits."""
     track = (
         await db.execute(
-            select(Track).where(Track.id == track_id, Track.deleted_at.is_not(None)).with_for_update()
+            select(Track)
+            .where(Track.id == track_id, Track.deleted_at.is_not(None))
+            .with_for_update()
         )
     ).scalar_one_or_none()
     if track is None:
         raise RestoreError("deleted_track_not_found")
     piece_live = (
         await db.execute(
-            select(Arrangement.id).where(Arrangement.id == track.arrangement_id, Arrangement.deleted_at.is_(None))
+            select(Arrangement.id).where(
+                Arrangement.id == track.arrangement_id, Arrangement.deleted_at.is_(None)
+            )
         )
     ).first()
     if piece_live is None:
         raise RestoreError("piece_deleted")
     if track.part_id is not None:
         part_live = (
-            await db.execute(select(Part.id).where(Part.id == track.part_id, Part.deleted_at.is_(None)))
+            await db.execute(
+                select(Part.id).where(Part.id == track.part_id, Part.deleted_at.is_(None))
+            )
         ).first()
         if part_live is None:
             raise RestoreError("part_deleted")
@@ -376,7 +418,11 @@ async def restore_setlist(db: AsyncSession, setlist_id: uuid.UUID, owner_id: uui
     setlist = (
         await db.execute(
             select(Setlist)
-            .where(Setlist.id == setlist_id, Setlist.owner_id == owner_id, Setlist.deleted_at.is_not(None))
+            .where(
+                Setlist.id == setlist_id,
+                Setlist.owner_id == owner_id,
+                Setlist.deleted_at.is_not(None),
+            )
             .with_for_update()
         )
     ).scalar_one_or_none()

@@ -1,5 +1,6 @@
 """Dependencies and helpers shared by more than one router, so routers
 never import from each other."""
+
 from __future__ import annotations
 
 import uuid
@@ -51,9 +52,7 @@ def set_session_cookie(response: Response, cookie_value: str) -> None:
 async def load_part(db: AsyncSession, part_id: uuid.UUID, user: User) -> Part:
     """The part, if `user` can see its piece. Hidden parts 404 like missing ones."""
     part = (
-        await db.execute(
-            select(Part).where(Part.id == part_id, visible_parts(user))
-        )
+        await db.execute(select(Part).where(Part.id == part_id, visible_parts(user)))
     ).scalar_one_or_none()
     if part is None:
         raise HTTPException(status_code=404, detail="part_not_found")
@@ -63,9 +62,10 @@ async def load_part(db: AsyncSession, part_id: uuid.UUID, user: User) -> Part:
 def content_disposition(kind: str, filename: str) -> str:
     """RFC 6266 header with an ASCII fallback plus the RFC 5987 UTF-8 name,
     so labels like "Für Elise" or ones containing quotes survive."""
-    fallback = "".join(
-        ch for ch in filename.encode("ascii", "ignore").decode() if ch not in '"\\'
-    ).strip() or "score.pdf"
+    fallback = (
+        "".join(ch for ch in filename.encode("ascii", "ignore").decode() if ch not in '"\\').strip()
+        or "score.pdf"
+    )
     return f"{kind}; filename=\"{fallback}\"; filename*=UTF-8''{quote(filename)}"
 
 

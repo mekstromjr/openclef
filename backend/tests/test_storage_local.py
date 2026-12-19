@@ -4,6 +4,7 @@ Uses pytest's tmp_path — no container needed. Verifies the streaming
 put/get path, atomic rename behavior (no .tmp residue on success),
 key-escape rejection, and idempotent delete.
 """
+
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
@@ -133,4 +134,7 @@ async def test_written_files_keep_the_usual_permissions(storage, tmp_path):
     await storage.put("scores/a/b.pdf", _stream(b"%PDF"))
     umask = os.umask(0)
     os.umask(umask)
-    assert stat.S_IMODE(os.stat(tmp_path / "data" / "scores" / "a" / "b.pdf").st_mode) == 0o666 & ~umask
+    assert (
+        stat.S_IMODE(os.stat(tmp_path / "data" / "scores" / "a" / "b.pdf").st_mode)
+        == 0o666 & ~umask
+    )

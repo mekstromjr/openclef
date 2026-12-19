@@ -4,6 +4,7 @@ Phase 2 has no UI in Phase 1, but the schema must work — the whole
 point of building these tables now is to lock the per-user-scope
 columns before any data lands.
 """
+
 from __future__ import annotations
 
 import pytest
@@ -61,9 +62,7 @@ async def test_annotation_revision_chain(session):
 
     # Walking parent_revision_id reaches r1
     fetched_r2 = (
-        await session.execute(
-            select(AnnotationRevision).where(AnnotationRevision.id == r2.id)
-        )
+        await session.execute(select(AnnotationRevision).where(AnnotationRevision.id == r2.id))
     ).scalar_one()
     assert fetched_r2.parent_revision_id == r1.id
 
@@ -82,12 +81,8 @@ async def test_setlist_with_items(session):
     sl = await make_setlist(session, owner_id=user.id, name="Recital 2026")
     arr1 = await make_arrangement(session)
     arr2 = await make_arrangement(session)
-    await acreate(
-        session, SetlistItemFactory, setlist_id=sl.id, arrangement_id=arr1.id, position=0
-    )
-    await acreate(
-        session, SetlistItemFactory, setlist_id=sl.id, arrangement_id=arr2.id, position=1
-    )
+    await acreate(session, SetlistItemFactory, setlist_id=sl.id, arrangement_id=arr1.id, position=0)
+    await acreate(session, SetlistItemFactory, setlist_id=sl.id, arrangement_id=arr2.id, position=1)
 
     items = list(
         (
@@ -105,9 +100,7 @@ async def test_setlist_with_items(session):
 async def test_setlist_position_is_unique_per_setlist(session):
     sl = await make_setlist(session)
     arr = await make_arrangement(session)
-    await acreate(
-        session, SetlistItemFactory, setlist_id=sl.id, arrangement_id=arr.id, position=5
-    )
+    await acreate(session, SetlistItemFactory, setlist_id=sl.id, arrangement_id=arr.id, position=5)
     with pytest.raises(IntegrityError):
         await acreate(
             session, SetlistItemFactory, setlist_id=sl.id, arrangement_id=arr.id, position=5

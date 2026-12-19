@@ -1,4 +1,5 @@
 """Recently deleted: what can still be restored, and what a restore did."""
+
 from __future__ import annotations
 
 import uuid

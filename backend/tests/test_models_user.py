@@ -1,4 +1,5 @@
 """Round-trip tests for the User and UserSettings models."""
+
 from __future__ import annotations
 
 import pytest

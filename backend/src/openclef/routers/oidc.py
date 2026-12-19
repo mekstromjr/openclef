@@ -19,6 +19,7 @@ Account rules:
 - Before first-run setup there is no SSO sign-in: the first account must be
   the native admin created by /setup.
 """
+
 from __future__ import annotations
 
 import re
@@ -155,7 +156,9 @@ async def oidc_callback(
         return _fail(exc.code)
     if error:
         # e.g. access_denied: the user cancelled, or the provider's policy refused them.
-        return _fail("access_denied" if error == "access_denied" else "provider_error", flow.next_path)
+        return _fail(
+            "access_denied" if error == "access_denied" else "provider_error", flow.next_path
+        )
     if not code or not state:
         return _fail("provider_error", flow.next_path)
 
@@ -165,7 +168,9 @@ async def oidc_callback(
         log.warning("openclef.oidc.callback_failed", code=exc.code, error=str(exc))
         return _fail(exc.code, flow.next_path)
 
-    bound = (await db.execute(select(User).where(User.oidc_sub == identity.sub))).scalar_one_or_none()
+    bound = (
+        await db.execute(select(User).where(User.oidc_sub == identity.sub))
+    ).scalar_one_or_none()
 
     if flow.link_user_id:
         # Linking: the browser must still be signed in as the user who started it.

@@ -1,4 +1,5 @@
 """/api/v1/setlists: shared running orders of pieces."""
+
 from __future__ import annotations
 
 import json
@@ -25,7 +26,9 @@ async def _user(kit, username, role=UserRole.USER):
 
 
 async def _login(kit, username):
-    r = await kit.client.post("/api/v1/auth/login", json={"username": username, "password": PASSWORD})
+    r = await kit.client.post(
+        "/api/v1/auth/login", json={"username": username, "password": PASSWORD}
+    )
     assert r.status_code == 200
 
 
@@ -94,7 +97,9 @@ async def test_replace_items_orders_resolves_parts_and_allows_repeats(app_kit):
     assert r.status_code == 200, r.text
     items = r.json()["items"]
     assert [(i["position"], i["title"]) for i in items] == [
-        (0, "Opening hymn"), (1, "Trio"), (2, "Opening hymn"),
+        (0, "Opening hymn"),
+        (1, "Trio"),
+        (2, "Opening hymn"),
     ]
     # No part chosen opens the cover; a chosen part opens that part.
     assert items[0]["part_id"] is None and items[0]["part_label"] == "Full Score"
@@ -117,7 +122,9 @@ async def test_append_adds_to_the_end(app_kit):
     second, _ = await _piece(app_kit, "Second")
     setlist = await _setlist(app_kit)
     for arrangement_id in (first, second, first):
-        r = await app_kit.client.post(f"{BASE}/{setlist['id']}/items", json={"arrangement_id": arrangement_id})
+        r = await app_kit.client.post(
+            f"{BASE}/{setlist['id']}/items", json={"arrangement_id": arrangement_id}
+        )
         assert r.status_code == 201, r.text
     assert [i["title"] for i in r.json()["items"]] == ["First", "Second", "First"]
     assert [i["position"] for i in r.json()["items"]] == [0, 1, 2]
@@ -133,7 +140,9 @@ async def test_rejects_unknown_piece_and_foreign_part(app_kit):
 
     r = await app_kit.client.put(url, json={"entries": [{"arrangement_id": str(uuid.uuid4())}]})
     assert (r.status_code, r.json()["detail"]) == (422, "arrangement_not_found")
-    r = await app_kit.client.put(url, json={"entries": [{"arrangement_id": piece, "part_id": other_part}]})
+    r = await app_kit.client.put(
+        url, json={"entries": [{"arrangement_id": piece, "part_id": other_part}]}
+    )
     assert (r.status_code, r.json()["detail"]) == (422, "part_not_in_arrangement")
     r = await app_kit.client.put(url, json={"entries": [{"arrangement_id": piece, "surprise": 1}]})
     assert r.status_code == 422
@@ -152,16 +161,24 @@ async def test_a_viewer_can_read_but_only_the_owner_can_change(app_kit):
     await _login(app_kit, "member")
     seen = (await app_kit.client.get(f"{BASE}/{sid}")).json()
     assert seen["name"] == "Sunday" and seen["can_edit"] is False
-    assert (await app_kit.client.patch(f"{BASE}/{sid}", json={"name": "Mine now"})).status_code == 403
-    assert (await app_kit.client.put(f"{BASE}/{sid}/items", json={"entries": []})).status_code == 403
-    assert (await app_kit.client.post(f"{BASE}/{sid}/items", json={"arrangement_id": piece})).status_code == 403
+    assert (
+        await app_kit.client.patch(f"{BASE}/{sid}", json={"name": "Mine now"})
+    ).status_code == 403
+    assert (
+        await app_kit.client.put(f"{BASE}/{sid}/items", json={"entries": []})
+    ).status_code == 403
+    assert (
+        await app_kit.client.post(f"{BASE}/{sid}/items", json={"arrangement_id": piece})
+    ).status_code == 403
     assert (await app_kit.client.delete(f"{BASE}/{sid}")).status_code == 403
 
     # An admin who isn't shared with doesn't see it at all.
     await _user(app_kit, "boss", role=UserRole.ADMIN)
     await _login(app_kit, "boss")
     assert (await app_kit.client.get(f"{BASE}/{sid}")).status_code == 404
-    assert (await app_kit.client.patch(f"{BASE}/{sid}", json={"name": "Renamed by admin"})).status_code == 404
+    assert (
+        await app_kit.client.patch(f"{BASE}/{sid}", json={"name": "Renamed by admin"})
+    ).status_code == 404
     assert (await app_kit.client.delete(f"{BASE}/{sid}")).status_code == 404
 
     await _login(app_kit, "owner")
@@ -176,13 +193,20 @@ async def test_stale_version_is_rejected(app_kit):
     sid, version = loaded["id"], loaded["updated_at"]
 
     # Another tab saves first, which moves the version on.
-    r = await app_kit.client.put(f"{BASE}/{sid}/items", json={"entries": [{"arrangement_id": piece}], "expected_updated_at": version})
+    r = await app_kit.client.put(
+        f"{BASE}/{sid}/items",
+        json={"entries": [{"arrangement_id": piece}], "expected_updated_at": version},
+    )
     assert r.status_code == 200, r.text
     assert r.json()["updated_at"] != version
 
-    stale = await app_kit.client.put(f"{BASE}/{sid}/items", json={"entries": [], "expected_updated_at": version})
+    stale = await app_kit.client.put(
+        f"{BASE}/{sid}/items", json={"entries": [], "expected_updated_at": version}
+    )
     assert (stale.status_code, stale.json()["detail"]) == (409, "setlist_changed")
-    stale = await app_kit.client.patch(f"{BASE}/{sid}", json={"name": "X", "expected_updated_at": version})
+    stale = await app_kit.client.patch(
+        f"{BASE}/{sid}", json={"name": "X", "expected_updated_at": version}
+    )
     assert stale.status_code == 409
     assert len((await app_kit.client.get(f"{BASE}/{sid}")).json()["items"]) == 1
 
@@ -192,14 +216,21 @@ async def test_deleted_part_falls_back_to_cover(app_kit):
     await _login(app_kit, "owner")
     trio, (_, cello) = await _piece(app_kit, "Trio", extra_part="Cello")
     setlist = await _setlist(app_kit)
-    await app_kit.client.put(f"{BASE}/{setlist['id']}/items", json={"entries": [{"arrangement_id": trio, "part_id": cello}]})
+    await app_kit.client.put(
+        f"{BASE}/{setlist['id']}/items",
+        json={"entries": [{"arrangement_id": trio, "part_id": cello}]},
+    )
 
-    assert (await app_kit.client.delete(f"/api/v1/arrangements/{trio}/parts/{cello}")).status_code == 204
+    assert (
+        await app_kit.client.delete(f"/api/v1/arrangements/{trio}/parts/{cello}")
+    ).status_code == 204
     item = (await app_kit.client.get(f"{BASE}/{setlist['id']}")).json()["items"][0]
     # The choice is kept while the part waits in Recently deleted.
     assert (item["part_id"], item["part_label"]) == (cello, "Full Score")
     assert item["effective_part_id"] != cello
-    assert (await app_kit.client.post(f"/api/v1/recently-deleted/parts/{cello}/restore")).status_code == 200
+    assert (
+        await app_kit.client.post(f"/api/v1/recently-deleted/parts/{cello}/restore")
+    ).status_code == 200
     item = (await app_kit.client.get(f"{BASE}/{setlist['id']}")).json()["items"][0]
     assert (item["effective_part_id"], item["part_label"]) == (cello, "Cello")
 
@@ -229,13 +260,20 @@ async def test_deleting_a_piece_leaves_a_deleted_entry(app_kit):
 
     gone, kept = (await app_kit.client.get(f"{BASE}/{setlist['id']}")).json()["items"]
     assert (gone["available"], gone["removed"], gone["title"], gone["removed_by"]) == (
-        False, "deleted", "Renamed piece", "owner",
+        False,
+        "deleted",
+        "Renamed piece",
+        "owner",
     )
     assert gone["arrangement_id"] is None and gone["part_id"] is None
     assert kept["title"] == "Keep" and kept["available"]
     async with app_kit.sessionmaker() as s:
         row = await s.get(SetlistItem, (uuid.UUID(setlist["id"]), 0))
-        assert (row.deleted_by, row.piece_owner_id, row.deleted_at is not None) == (owner.id, owner.id, True)
+        assert (row.deleted_by, row.piece_owner_id, row.deleted_at is not None) == (
+            owner.id,
+            owner.id,
+            True,
+        )
 
     # A deleted entry can be moved, can't take a part, and goes when left out.
     r = await app_kit.client.put(url, json={"entries": [{"id": kept["id"]}, {"id": gone["id"]}]})
@@ -260,7 +298,10 @@ async def test_an_add_in_flight_is_marked_by_the_delete(app_kit):
     async with app_kit.sessionmaker() as adding:
         adding.add(
             SetlistItem(
-                setlist_id=uuid.UUID(setlist["id"]), position=0, arrangement_id=uuid.UUID(piece), added_by=owner.id
+                setlist_id=uuid.UUID(setlist["id"]),
+                position=0,
+                arrangement_id=uuid.UUID(piece),
+                added_by=owner.id,
             )
         )
         await adding.flush()  # holds a key-share lock on the piece, not committed
@@ -289,13 +330,20 @@ async def test_a_save_in_flight_and_a_delete_do_not_deadlock(app_kit):
     version = (await app_kit.client.get(f"{BASE}/{setlist['id']}")).json()["updated_at"]
 
     async with app_kit.sessionmaker() as saving:
-        await saving.execute(text("SELECT id FROM setlists WHERE id = :id FOR UPDATE"), {"id": setlist["id"]})
-        await saving.execute(text("DELETE FROM setlist_items WHERE setlist_id = :id"), {"id": setlist["id"]})
+        await saving.execute(
+            text("SELECT id FROM setlists WHERE id = :id FOR UPDATE"), {"id": setlist["id"]}
+        )
+        await saving.execute(
+            text("DELETE FROM setlist_items WHERE setlist_id = :id"), {"id": setlist["id"]}
+        )
         deleting = asyncio.create_task(app_kit.client.delete(f"/api/v1/arrangements/{piece}"))
         await asyncio.sleep(0.5)
         saving.add(
             SetlistItem(
-                setlist_id=uuid.UUID(setlist["id"]), position=0, arrangement_id=uuid.UUID(piece), added_by=owner.id
+                setlist_id=uuid.UUID(setlist["id"]),
+                position=0,
+                arrangement_id=uuid.UUID(piece),
+                added_by=owner.id,
             )
         )
         await saving.commit()
@@ -319,7 +367,9 @@ async def test_a_rename_in_flight_is_the_title_recorded(app_kit):
     await app_kit.client.post(f"{BASE}/{setlist['id']}/items", json={"arrangement_id": piece})
 
     async with app_kit.sessionmaker() as renaming:
-        await renaming.execute(text("UPDATE arrangements SET title = 'New title' WHERE id = :id"), {"id": piece})
+        await renaming.execute(
+            text("UPDATE arrangements SET title = 'New title' WHERE id = :id"), {"id": piece}
+        )
         deleting = asyncio.create_task(app_kit.client.delete(f"/api/v1/arrangements/{piece}"))
         await asyncio.sleep(0.5)
         await renaming.commit()
@@ -336,7 +386,9 @@ async def test_item_limit(app_kit):
     url = f"{BASE}/{setlist['id']}/items"
     r = await app_kit.client.put(url, json={"entries": [{"arrangement_id": piece}] * 201})
     assert r.status_code == 422
-    assert (await app_kit.client.put(url, json={"entries": [{"arrangement_id": piece}] * 200})).status_code == 200
+    assert (
+        await app_kit.client.put(url, json={"entries": [{"arrangement_id": piece}] * 200})
+    ).status_code == 200
     r = await app_kit.client.post(url, json={"arrangement_id": piece})
     assert (r.status_code, r.json()["detail"]) == (422, "setlist_full")
 

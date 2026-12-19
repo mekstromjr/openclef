@@ -4,6 +4,7 @@ Pure, synchronous functions over a binary file object. Callers run them
 in a thread (pypdf is CPU-bound and would block the event loop on a
 large score).
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field

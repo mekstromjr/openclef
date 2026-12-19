@@ -7,6 +7,7 @@ order still reads from the whole score down to one player's sheet.
 Revision ID: 0007_part_type_part
 Revises: 0006_annotation_visibility
 """
+
 from __future__ import annotations
 
 from collections.abc import Sequence

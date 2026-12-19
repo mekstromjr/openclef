@@ -5,6 +5,7 @@ backend from settings, optionally wraps it in the thumbnail FS LRU
 cache (for s3 only — the wrap doesn't help for local since the local
 filesystem IS the cache).
 """
+
 from __future__ import annotations
 
 from openclef.config import get_settings
@@ -35,9 +36,7 @@ def build_storage() -> Storage:
             if not val
         ]
         if missing:
-            raise StorageError(
-                f"storage_backend=s3 requires these env vars: {', '.join(missing)}"
-            )
+            raise StorageError(f"storage_backend=s3 requires these env vars: {', '.join(missing)}")
         upstream: Storage = S3Storage(
             bucket=s.s3_bucket,
             endpoint_url=s.s3_endpoint,

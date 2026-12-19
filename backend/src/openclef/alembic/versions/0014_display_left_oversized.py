@@ -3,6 +3,7 @@
 Revision ID: 0014_display_left_oversized
 Revises: 0013_flow_enabled
 """
+
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -21,7 +22,9 @@ def upgrade() -> None:
     # worker's logs when this shipped).
     op.add_column(
         "parts",
-        sa.Column("display_left_oversized", sa.Boolean(), server_default=sa.false(), nullable=False),
+        sa.Column(
+            "display_left_oversized", sa.Boolean(), server_default=sa.false(), nullable=False
+        ),
     )
 
 

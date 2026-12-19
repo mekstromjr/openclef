@@ -11,6 +11,7 @@ Security choices, all standard for a confidential web client:
   `iss`, `aud`, `exp` and `nonce` are checked before any claim is trusted.
 - Users are matched on `sub` only, never on email or username.
 """
+
 from __future__ import annotations
 
 import base64
@@ -91,7 +92,11 @@ def reset_cache() -> None:
 async def _metadata(settings: Settings) -> dict[str, Any]:
     global _cache
     issuer = settings.oidc_issuer.rstrip("/")
-    fresh = _cache and _cache.issuer == issuer and time.monotonic() - _cache.fetched_at < _DISCOVERY_TTL_SECONDS
+    fresh = (
+        _cache
+        and _cache.issuer == issuer
+        and time.monotonic() - _cache.fetched_at < _DISCOVERY_TTL_SECONDS
+    )
     if not fresh:
         async with http_client() as client:
             response = await client.get(f"{issuer}/.well-known/openid-configuration")
@@ -102,7 +107,9 @@ async def _metadata(settings: Settings) -> dict[str, Any]:
         # or tokens could be validated against the wrong authority.
         if metadata.get("issuer", "").rstrip("/") != issuer:
             raise OidcError("provider_misconfigured", "discovery issuer mismatch")
-        _cache = _ProviderCache(issuer=issuer, metadata=metadata, keys=None, fetched_at=time.monotonic())
+        _cache = _ProviderCache(
+            issuer=issuer, metadata=metadata, keys=None, fetched_at=time.monotonic()
+        )
     return _cache.metadata
 
 

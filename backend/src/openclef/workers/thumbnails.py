@@ -1,4 +1,5 @@
 """First-page thumbnail rendering (pure; no storage or DB)."""
+
 from __future__ import annotations
 
 import io

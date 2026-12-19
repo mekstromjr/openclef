@@ -9,6 +9,7 @@ what other people can see to new owners and deletes the rest
 account's pieces to a placeholder user of that name, and installs may
 still have one. It is hidden from admin views and can't be shared with.
 """
+
 from __future__ import annotations
 
 import uuid
@@ -195,7 +196,10 @@ async def get_deletion_plan(
 
     return DeletionPlan(
         user=Person(id=user.id, username=user.username),
-        setlists=[DeletionSetlist(id=s.id, name=s.name, suggested_owner=person(s.default_owner)) for s in plan.setlists],
+        setlists=[
+            DeletionSetlist(id=s.id, name=s.name, suggested_owner=person(s.default_owner))
+            for s in plan.setlists
+        ],
         groups=[
             DeletionGroup(
                 id=g.id,

@@ -1,6 +1,7 @@
 """Annotation layers (openclef#59): saving, conflicts, validation, and who
 sees whose notes. Private layers are the author's alone, admins included;
 general layers reach every member, since the library is shared (openclef#85)."""
+
 from __future__ import annotations
 
 import io
@@ -34,7 +35,9 @@ async def _user(kit, username, role=UserRole.USER) -> User:
 
 async def _login(kit, username):
     await kit.client.post("/api/v1/auth/logout")
-    r = await kit.client.post("/api/v1/auth/login", json={"username": username, "password": PASSWORD})
+    r = await kit.client.post(
+        "/api/v1/auth/login", json={"username": username, "password": PASSWORD}
+    )
     assert r.status_code == 200, r.text
 
 
@@ -58,7 +61,10 @@ async def _save(kit, part, page=1, visibility="private", strokes=None, parent=No
 async def _layers(kit, part):
     r = await kit.client.get(f"/api/v1/parts/{part}/annotations")
     assert r.status_code == 200, r.text
-    return {(layer["author_username"], layer["page_number"], layer["visibility"]): layer for layer in r.json()}
+    return {
+        (layer["author_username"], layer["page_number"], layer["visibility"]): layer
+        for layer in r.json()
+    }
 
 
 @pytest.fixture
@@ -84,7 +90,10 @@ async def test_save_and_read_back(app_kit, alice_part):
 async def test_a_page_holds_a_private_and_a_general_layer(app_kit, alice_part):
     assert (await _save(app_kit, alice_part, visibility="private")).status_code == 200
     assert (await _save(app_kit, alice_part, visibility="general")).status_code == 200
-    assert set(await _layers(app_kit, alice_part)) == {("alice", 1, "private"), ("alice", 1, "general")}
+    assert set(await _layers(app_kit, alice_part)) == {
+        ("alice", 1, "private"),
+        ("alice", 1, "general"),
+    }
 
 
 async def test_a_stale_save_is_refused(app_kit, alice_part):
@@ -162,12 +171,17 @@ async def test_who_sees_whose_notes(app_kit, alice_part):
     assert set(seen) == {("alice", 1, "general")}
     assert seen[("alice", 1, "general")]["mine"] is False
     # Bob writes his own layers; he can't touch Alice's.
-    assert (await _save(app_kit, alice_part, visibility="general", strokes=[stroke(70)])).status_code == 200
+    assert (
+        await _save(app_kit, alice_part, visibility="general", strokes=[stroke(70)])
+    ).status_code == 200
     assert (await _save(app_kit, alice_part, visibility="private")).status_code == 200
 
     for viewer in ("carol", "dana"):
         await _login(app_kit, viewer)
-        assert set(await _layers(app_kit, alice_part)) == {("alice", 1, "general"), ("bob", 1, "general")}, viewer
+        assert set(await _layers(app_kit, alice_part)) == {
+            ("alice", 1, "general"),
+            ("bob", 1, "general"),
+        }, viewer
 
     await _login(app_kit, "alice")
     assert set(await _layers(app_kit, alice_part)) == {
@@ -195,7 +209,12 @@ async def test_deleting_an_account_deletes_its_notes(app_kit, alice_part):
 
 # Export with notes (openclef#67). Each layer is drawn in its own colour, so
 # the colours in the exported page's content say which layers went in.
-RGB = {"red": "0.7529 0.149 0.1765", "blue": "0.1216 0.3725 0.749", "green": "0.1176 0.5412 0.298", "pink": "0.8784 0.3373 0.6078"}
+RGB = {
+    "red": "0.7529 0.149 0.1765",
+    "blue": "0.1216 0.3725 0.749",
+    "green": "0.1176 0.5412 0.298",
+    "pink": "0.8784 0.3373 0.6078",
+}
 
 
 async def _export(kit, part, **flags):
@@ -255,4 +274,6 @@ async def test_export_gives_every_member_only_general_notes(app_kit, alice_part)
         assert r.status_code == 200, r.text
         assert _colours(r.content) == ["green"], viewer
     await _login(app_kit, "alice")
-    assert _colours((await _export(app_kit, alice_part, mine_private=True, others=True)).content) == ["green", "red"]
+    assert _colours(
+        (await _export(app_kit, alice_part, mine_private=True, others=True)).content
+    ) == ["green", "red"]

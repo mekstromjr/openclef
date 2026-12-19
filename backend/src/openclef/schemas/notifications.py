@@ -1,4 +1,5 @@
 """The notifications bell."""
+
 from __future__ import annotations
 
 import uuid

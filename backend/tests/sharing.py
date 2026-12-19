@@ -1,5 +1,6 @@
 """Test helpers for setlist sharing: seed groups and setlist shares
 directly, without going through the API."""
+
 from __future__ import annotations
 
 import uuid

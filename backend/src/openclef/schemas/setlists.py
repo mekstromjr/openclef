@@ -1,4 +1,5 @@
 """Setlists, their entries and their shares."""
+
 from __future__ import annotations
 
 import uuid

@@ -5,6 +5,7 @@ The s3_container fixture (in conftest.py) spins up RustFS on first use
 (or uses the CI service). The session-scoped container is shared across tests
 in this module; per-test bucket creation gives isolation.
 """
+
 from __future__ import annotations
 
 import uuid

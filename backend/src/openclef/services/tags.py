@@ -9,6 +9,7 @@ Accepted limit: the first spelling of a tag wins. Typing "hymns" when
 someone already used "Hymns" (even on a piece you can't see) links the
 existing "Hymns" row, so the casing shows the word was used before.
 """
+
 from __future__ import annotations
 
 import re
@@ -51,9 +52,11 @@ async def set_tags(
         )
     # CITEXT compares without case, so these find the rows whatever spelling
     # they were created with.
-    wanted_ids = set(
-        (await db.execute(select(Tag.id).where(Tag.name.in_(wanted)))).scalars()
-    ) if wanted else set()
+    wanted_ids = (
+        set((await db.execute(select(Tag.id).where(Tag.name.in_(wanted)))).scalars())
+        if wanted
+        else set()
+    )
     current_ids = set(
         (
             await db.execute(

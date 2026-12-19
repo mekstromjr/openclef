@@ -1,4 +1,5 @@
 """Deleting an account: the plan and the choices."""
+
 from __future__ import annotations
 
 import uuid

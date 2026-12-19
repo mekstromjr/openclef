@@ -1,6 +1,7 @@
 """Small id-and-name references to people, groups and setlists, used
 across resources. They import nothing else from this package, so every
 other module can use them."""
+
 from __future__ import annotations
 
 import uuid

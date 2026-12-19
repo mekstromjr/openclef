@@ -1,4 +1,5 @@
 """Round-trip tests for Arrangement / Part / Tag / ArrangementTag."""
+
 from __future__ import annotations
 
 import uuid
@@ -37,9 +38,7 @@ async def test_arrangement_round_trip(session):
     assert fetched.period == Period.CLASSICAL
     assert fetched.edition_type == EditionType.URTEXT
     assert fetched.difficulty == 3
-    assert fetched.external_links_jsonb == [
-        {"type": "imslp", "url": "https://imslp.org/..."}
-    ]
+    assert fetched.external_links_jsonb == [{"type": "imslp", "url": "https://imslp.org/..."}]
     # Server defaults populate empty arrays for unset multi-value fields
     assert fetched.alternative_titles == []
     assert fetched.lyricist == []
@@ -100,6 +99,7 @@ async def test_tag_name_is_case_insensitive_unique(session):
     await make_tag(session, name="Wedding")
     import pytest
     from sqlalchemy.exc import IntegrityError
+
     with pytest.raises(IntegrityError):
         await make_tag(session, name="WEDDING")
         await session.flush()

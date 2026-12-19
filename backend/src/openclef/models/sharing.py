@@ -9,6 +9,7 @@ these tables; the rule lives in `openclef.services.access`.
   ("Can edit") permission.
 - `share_requests` ask a setlist's owner to share it with someone.
 """
+
 from __future__ import annotations
 
 import uuid
@@ -80,8 +81,11 @@ class ShareRequest(Base):
 
     __table_args__ = (
         Index(
-            "ux_share_requests_setlist", "setlist_id", "target_id",
-            unique=True, postgresql_where=text("setlist_id IS NOT NULL"),
+            "ux_share_requests_setlist",
+            "setlist_id",
+            "target_id",
+            unique=True,
+            postgresql_where=text("setlist_id IS NOT NULL"),
         ),
     )
 
@@ -108,12 +112,18 @@ class SetlistShare(Base):
             "(user_id IS NULL) <> (group_id IS NULL)", name="ck_setlist_shares_one_target"
         ),
         Index(
-            "ux_setlist_shares_user", "setlist_id", "user_id",
-            unique=True, postgresql_where=text("user_id IS NOT NULL"),
+            "ux_setlist_shares_user",
+            "setlist_id",
+            "user_id",
+            unique=True,
+            postgresql_where=text("user_id IS NOT NULL"),
         ),
         Index(
-            "ux_setlist_shares_group", "setlist_id", "group_id",
-            unique=True, postgresql_where=text("group_id IS NOT NULL"),
+            "ux_setlist_shares_group",
+            "setlist_id",
+            "group_id",
+            unique=True,
+            postgresql_where=text("group_id IS NOT NULL"),
         ),
         Index("ix_setlist_shares_user_id", "user_id"),
         Index("ix_setlist_shares_group_id", "group_id"),

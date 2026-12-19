@@ -27,6 +27,7 @@ What is shrunk, and how:
   memory isn't an error Dramatiq can retry-limit, it gets the job back
   and is killed again.
 """
+
 from __future__ import annotations
 
 import io
@@ -56,7 +57,9 @@ class Result:
         self.skipped[reason] = self.skipped.get(reason, 0) + 1
 
 
-def shrink_factor(width_px: int, height_px: int, page_width_pt: float, page_height_pt: float, max_dpi: int) -> int:
+def shrink_factor(
+    width_px: int, height_px: int, page_width_pt: float, page_height_pt: float, max_dpi: int
+) -> int:
     """The whole factor to divide an image by (1 = leave it). The image is
     measured against the page's long side: placed smaller than the page it
     is sharper than this, never blurrier."""
@@ -109,7 +112,9 @@ def _filters(stream: StreamObject) -> list[str]:
     return [str(item) for item in value] if isinstance(value, list) else [str(value)]
 
 
-def _smaller(stream: StreamObject, k: int, max_pixels: int, result: Result) -> tuple[Image.Image, dict] | None:
+def _smaller(
+    stream: StreamObject, k: int, max_pixels: int, result: Result
+) -> tuple[Image.Image, dict] | None:
     """The image k times smaller and how to save it, or None to leave it."""
     if any(key in stream for key in ("/SMask", "/Mask", "/Decode")) or stream.get("/ImageMask"):
         result.skip("masked")
