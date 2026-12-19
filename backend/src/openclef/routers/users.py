@@ -148,14 +148,20 @@ async def _keep_an_admin(db: AsyncSession, losing: User, admin: User) -> None:
     see one admin left, and both succeed. With the lock the second waits,
     then finds its own row already gone. The rows are taken in id order, as
     every caller takes them, so two requests wait for each other and never
-    deadlock; deletion takes them before its setlist and account locks."""
+    deadlock.
+
+    NO KEY UPDATE (`key_share=True`), not FOR UPDATE: it still makes two of
+    these wait for each other, but lets foreign-key checks through. A
+    setlist save by the admin being deleted inserts rows naming them, and
+    that check takes KEY SHARE on their row while the save holds the
+    setlist the deletion wants next: FOR UPDATE here would deadlock it."""
     admins = set(
         (
             await db.execute(
                 select(User.id)
                 .where(User.role == UserRole.ADMIN)
                 .order_by(User.id)
-                .with_for_update()
+                .with_for_update(key_share=True)
             )
         ).scalars()
     )

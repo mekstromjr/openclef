@@ -282,6 +282,42 @@ async def test_two_admins_deleting_each_other_leave_one(app_kit):
     assert admins == 1
 
 
+async def test_deleting_an_admin_lets_their_setlist_save_finish(app_kit):
+    """The admin lock must not block foreign-key checks. Ben's setlist save
+    holds his setlist; Anna's delete of Ben takes the admin rows and waits
+    for that setlist; the save then inserts an entry naming Ben, whose
+    foreign-key check needs KEY SHARE on his row. With FOR UPDATE on the
+    admin rows that is a deadlock; with NO KEY UPDATE both finish."""
+    import asyncio
+
+    from sqlalchemy import select, text
+
+    from openclef.models.setlist import Setlist
+
+    async with app_kit.sessionmaker() as s:
+        await _seed_user(s, username="anna", role=UserRole.ADMIN)
+        ben = await _seed_user(s, username="ben", role=UserRole.ADMIN)
+        setlist = Setlist(owner_id=ben.id, name="Ben's recital")
+        s.add(setlist)
+        await s.commit()
+    await _login(app_kit.client, "anna")
+
+    async with app_kit.sessionmaker() as bens_save:
+        await bens_save.execute(select(Setlist.id).where(Setlist.id == setlist.id).with_for_update())
+        delete_ben = asyncio.create_task(app_kit.client.delete(f"/api/v1/users/{ben.id}"))
+        await _wait_until_blocked_on_a_lock(app_kit.sessionmaker)
+        # What the save's insert does to check `added_by`: blocks forever
+        # (a deadlock) if the delete holds Ben's row FOR UPDATE.
+        await asyncio.wait_for(
+            bens_save.execute(text("SELECT id FROM users WHERE id = :id FOR KEY SHARE"), {"id": ben.id}),
+            timeout=5,
+        )
+        await bens_save.commit()
+
+    r = await delete_ben
+    assert r.status_code == 204, r.text
+
+
 async def test_delete_invalid_uuid(app_kit):
     async with app_kit.sessionmaker() as s:
         await _seed_user(s, username="boss", role=UserRole.ADMIN)

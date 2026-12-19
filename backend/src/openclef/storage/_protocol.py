@@ -15,8 +15,7 @@ backend-specific and would leak abstraction.
 """
 from __future__ import annotations
 
-import os
-import tempfile
+import uuid
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -88,8 +87,7 @@ async def prime(body: AsyncIterator[bytes]) -> AsyncIterator[bytes]:
 
 
 def temp_beside(final: Path) -> Path:
-    """A new, unique file next to `final`, for writing before an atomic
-    rename. Unique so two writers of one key never share it."""
-    fd, name = tempfile.mkstemp(dir=final.parent, prefix=f".{final.name}.", suffix=".tmp")
-    os.close(fd)
-    return Path(name)
+    """A unique name next to `final`, to write before an atomic rename, so
+    two writers of one key never share a temp file. Only a name: opening
+    it creates the file with the usual permissions (mkstemp's are 0600)."""
+    return final.with_name(f".{final.name}.{uuid.uuid4().hex}.tmp")
