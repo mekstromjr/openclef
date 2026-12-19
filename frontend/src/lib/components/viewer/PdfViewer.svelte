@@ -60,13 +60,13 @@
   import { sameShape, type PageShape } from '$lib/viewer/half-turn';
   import { halfTurns } from '$lib/viewer/half-turns.svelte';
   import { fitSpread, nextPair, pairStart, pairing, partner, previousPair } from '$lib/viewer/two-page';
-  import { setTwoPages, twoPages } from '$lib/viewer/two-pages.svelte';
+  import { twoPages } from '$lib/viewer/two-pages.svelte';
   import { keptPages, shouldPrepare, toClose, type Neighbours } from '$lib/viewer/standby';
   import { PageGestures, gestureKind, penDraws, undoPage } from '$lib/viewer/pencil';
   import { pencil } from '$lib/viewer/pencil.svelte';
-  import { HALF, SCAN, MIN_GAP_POINTS, gapsFromRows, inkByRow, chooseSplit, type Gap, type Split } from '$lib/viewer/split-line';
-  import { darkenPixels } from '$lib/viewer/dark-page';
-  import { currentLook, recordDarkening } from '$lib/viewer/score-theme.svelte';
+  import { HALF, chooseSplit, type Gap, type Split } from '$lib/viewer/split-line';
+  import { darken, findGaps } from '$lib/viewer/page-pixels';
+  import { currentLook } from '$lib/viewer/score-theme.svelte';
   import { Annotator } from '$lib/annotations/annotator.svelte';
   import type { PageSize } from '$lib/annotations/strokes';
   import AnnotationOverlay from './AnnotationOverlay.svelte';
@@ -80,18 +80,16 @@
     backStep,
     forwardStep,
     isPlain,
-    jumpsAfter,
-    ordinal,
     playing,
     sequence,
     stepOf,
-    timeThrough,
     type SavedFlow,
     type Segment
   } from '$lib/viewer/flow';
   import MusicTools from './MusicTools.svelte';
   import { tools, viewerMounted, viewerUnmounted } from '$lib/tools/tools.svelte';
-  import Icon from '$lib/components/Icon.svelte';
+  import ViewerHud from './ViewerHud.svelte';
+  import ViewerMenu from './ViewerMenu.svelte';
 
   let {
     url,
@@ -251,17 +249,6 @@
     untrack(() => status === 'ready' && void show(page, split));
   });
 
-  /** Turn a rendered page dark, timing it against the budget. */
-  function darken(rendered: HTMLCanvasElement) {
-    const started = performance.now();
-    const context = rendered.getContext('2d');
-    if (!context) return;
-    const image = context.getImageData(0, 0, rendered.width, rendered.height);
-    darkenPixels(image.data);
-    context.putImageData(image, 0, 0);
-    recordDarkening(performance.now() - started);
-  }
-
   // Pencil markings (openclef#59). One annotator for the viewer's life, so
   // a setlist moving between pieces saves the last one's notes first.
   const annotator = new Annotator();
@@ -395,22 +382,6 @@
   let showToken = 0;
   /** Gaps between lines of music on each rendered page, found once. */
   const gapsOf = new WeakMap<HTMLCanvasElement, Gap[]>();
-
-  /** Scan a rendered page for bands of empty rows. Only the rows a split
-   * can use are read. A page that can't be read gets none: half. */
-  function scanGaps(rendered: HTMLCanvasElement, pagePoints: number) {
-    try {
-      const firstRow = Math.floor(rendered.height * SCAN[0]);
-      const rows = Math.ceil(rendered.height * SCAN[1]) - firstRow;
-      const context = rendered.getContext('2d');
-      if (!context || rows <= 0) return;
-      const { data } = context.getImageData(0, firstRow, rendered.width, rows);
-      const minRows = Math.max(1, Math.round((MIN_GAP_POINTS / pagePoints) * rendered.height));
-      gapsOf.set(rendered, gapsFromRows(inkByRow(data, rendered.width, rows), firstRow, rendered.height, minRows));
-    } catch {
-      // Unreadable canvas: the split stays at half.
-    }
-  }
 
   // Only `url` opens a document: whatever open() reads before its first
   // await (the page on screen, the flow, the screen size) must not.
@@ -604,7 +575,8 @@
     if (current()) {
       // Here, off the turn: a turn only reads the result. Gaps first: the
       // scan reads dark pixels as ink.
-      scanGaps(canvas, base.height);
+      const gaps = findGaps(canvas, base.height);
+      if (gaps) gapsOf.set(canvas, gaps);
       if (drawnAs === 'dark') darken(canvas);
     }
     return { canvas, base };
@@ -1018,42 +990,23 @@
   </div>
 
   {#if status === 'ready'}
-    {#if heading}
-      <div
-        class="pointer-events-none absolute top-3 left-1/2 max-w-[80%] -translate-x-1/2 truncate rounded-full bg-black/70 px-4 py-1.5 text-sm text-clef-stone-100 transition-opacity duration-500 {headingShown ? 'opacity-100' : 'opacity-0'}"
-        data-testid="viewer-heading"
-      >
-        {heading}
-      </div>
-    {/if}
-    {#if !alwaysFill}
-      <!-- Outside the page's gesture area, so a tap here doesn't turn. -->
-      <button
-        type="button"
-        onclick={toggleFill}
-        class="absolute top-3 right-3 rounded-full bg-black/60 p-2 text-clef-stone-100 transition-opacity duration-500 hover:bg-black/80 {hud ? 'opacity-100' : 'pointer-events-none opacity-0'}"
-        aria-label={filled ? 'Leave fill screen' : 'Fill screen'}
-        title={filled ? 'Leave fill screen (Esc)' : 'Fill screen (F)'}
-        data-testid="fill-button"
-      ><Icon name={filled ? 'shrink' : 'expand'} /></button>
-    {/if}
-    <div class="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-xs tabular-nums text-clef-stone-100 transition-opacity duration-500 {hud ? 'opacity-100' : 'opacity-0'}" data-testid="page-counter">
-      {split || pairRight ? `${page}–${page + 1}` : page} / {pageCount}{#if hasFlow && timeThrough(order, step) > 1}{` · ${ordinal(timeThrough(order, step))} time`}{/if}{#if hasFlow && jumpsAfter(order, step) && !split}{` · next: page ${order[step + 1]}`}{/if}
-    </div>
-    {#if look === 'filter'}
-      <div
-        class="pointer-events-none absolute bottom-3 left-3 rounded-full bg-black/60 px-3 py-1 text-xs text-clef-stone-300 transition-opacity duration-500 {hud ? 'opacity-100' : 'opacity-0'}"
-        title="This device was slow to darken pages, so a simpler filter is used: colours may shift a little."
-        data-testid="dark-filter-badge"
-      >
-        Quick dark
-      </div>
-    {/if}
-    {#if endLabel && (hasFlow ? step === order.length - 1 : page === pageCount || pairRight === pageCount) && !split}
-      <div class="pointer-events-none absolute bottom-3 right-3 max-w-[45%] truncate rounded-full bg-clef-claret/90 px-3 py-1 text-xs text-clef-ivory transition-opacity duration-500 {hud ? 'opacity-100' : 'opacity-0'}">
-        {endLabel} →
-      </div>
-    {/if}
+    <ViewerHud
+      {heading}
+      {headingShown}
+      {hud}
+      {alwaysFill}
+      {filled}
+      onToggleFill={toggleFill}
+      {page}
+      {pageCount}
+      {split}
+      {pairRight}
+      {hasFlow}
+      {order}
+      {step}
+      {look}
+      {endLabel}
+    />
   {/if}
 
   {#if annotator.drawing && status === 'ready'}
@@ -1103,73 +1056,37 @@
     >Menu (M)</button>
   {/if}
   {#if menuOpen}
-    <div bind:this={menuElement} data-viewer-menu role="group" aria-label="Viewer menu" class="absolute top-3 left-1/2 -translate-x-1/2 flex flex-wrap items-center gap-2 rounded-lg border border-clef-graphite-500 bg-clef-charcoal/95 px-3 py-2 text-sm shadow-xl">
-      <form onsubmit={jump} class="flex items-center gap-1">
-        <label for="page-jump" class="text-clef-stone-300">Page</label>
-        <input
-          id="page-jump"
-          bind:value={jumpTo}
-          inputmode="numeric"
-          placeholder={String(page)}
-          class="w-14 rounded border border-clef-graphite-500 bg-clef-graphite-700 px-2 py-1 text-center"
-        />
-        <span class="text-clef-stone-300/70">of {pageCount}</span>
-      </form>
-      {#if menu}{@render menu({ close: () => (menuOpen = false) })}{/if}
-      {#if partId && annotator.editable}
-        <button type="button" onclick={startDrawing} class="rounded px-2 py-1 hover:bg-clef-graphite-700">{pencil.on ? 'Drawing tools' : 'Annotate'}</button>
-      {/if}
-      {#if partId && annotator.status === 'ready'}
-        <button type="button" onclick={() => annotator.setPreference('visible', !annotator.prefs.visible)} class="rounded px-2 py-1 hover:bg-clef-graphite-700">
-          {annotator.prefs.visible ? 'Hide notes' : 'Show notes'}
-        </button>
-      {/if}
-      {#if !alwaysFill}
-        <button type="button" onclick={toggleFill} class="rounded px-2 py-1 hover:bg-clef-graphite-700" data-testid="fill-toggle">{filled && !fillInstead ? 'Leave fill screen' : 'Fill screen'}</button>
-      {/if}
-      {#if partId}
-        <span class="flex items-center gap-1 rounded bg-clef-graphite-700/40 pr-2">
-          <button type="button" onclick={() => ((menuOpen = false), (flowOpen = true))} class="rounded px-2 py-1 hover:bg-clef-graphite-700" data-testid="flow-open">Page flow</button>
-          {#if flowSaved}
-            <label class="flex items-center gap-1 text-xs text-clef-stone-300" title={annotator.online ? '' : "Can't be changed offline"}>
-              <input
-                type="checkbox"
-                checked={flowOn}
-                disabled={!annotator.online || flowSwitching}
-                onchange={(e) => void switchFlow(e.currentTarget.checked)}
-                data-testid="flow-on"
-              />
-              On
-            </label>
-          {/if}
-        </span>
-      {/if}
-      <span class="flex items-center gap-1" role="group" aria-label="Pages shown" data-testid="pages-switch">
-        <span class="pl-1 text-xs text-clef-stone-300">Pages</span>
-        <button type="button" onclick={() => setTwoPages(false)} aria-pressed={!twoPages.on} class="rounded px-2 py-1 {twoPages.on ? 'hover:bg-clef-graphite-700' : 'bg-clef-graphite-500 text-clef-ivory'}">One</button>
-        <button type="button" onclick={() => setTwoPages(true)} aria-pressed={twoPages.on} class="rounded px-2 py-1 {twoPages.on ? 'bg-clef-graphite-500 text-clef-ivory' : 'hover:bg-clef-graphite-700'}">Two</button>
-        {#if twoPages.on && !wide}
-          <span class="text-xs text-clef-stone-300/70">(when wider than tall)</span>
-        {:else if twoPages.on && hasFlow}
-          <span class="text-xs text-clef-stone-300/70">(one at a time while a flow is on)</span>
-        {/if}
-      </span>
-      <button type="button" onclick={toggleFullscreen} class="rounded px-2 py-1 hover:bg-clef-graphite-700">{fullscreen || fillInstead ? 'Exit fullscreen' : 'Fullscreen'}</button>
-      <button type="button" onclick={() => ((menuOpen = false), (toolsOpen = true))} class="rounded px-2 py-1 hover:bg-clef-graphite-700" data-testid="tools-open">Tools</button>
-      <a href={downloadUrl} class="rounded px-2 py-1 hover:bg-clef-graphite-700">Download</a>
-      {#if partId && annotator.online}
-        <button type="button" onclick={() => ((menuOpen = false), (exportOpen = true))} class="rounded px-2 py-1 hover:bg-clef-graphite-700" data-testid="download-with-notes">Download with notes</button>
-      {/if}
-      <button type="button" onclick={closeMenu} data-close-menu class="rounded px-2 py-1 text-clef-stone-300 hover:bg-clef-graphite-700" aria-label="Close menu"><Icon name="close" /></button>
-      {#if partId && annotator.editable && !annotator.reachable}
-        <p class="w-full text-xs text-clef-stone-300/70" data-testid="notes-offline">Offline: new notes are kept on this device and saved once the server can be reached.</p>
-      {/if}
-      {#if performing}
-        <p class="w-full text-xs text-clef-stone-300/70" data-testid="wake-state">
-          {wake === 'on' ? 'The screen stays on.' : wake === 'unsupported' ? "This browser can't keep the screen on; it may sleep." : 'The screen may sleep.'}
-        </p>
-      {/if}
-    </div>
+    <ViewerMenu
+      bind:element={menuElement}
+      bind:jumpTo
+      {page}
+      {pageCount}
+      onJump={jump}
+      {menu}
+      onDismiss={() => (menuOpen = false)}
+      {partId}
+      {annotator}
+      onStartDrawing={startDrawing}
+      {alwaysFill}
+      {filled}
+      {fillInstead}
+      onToggleFill={toggleFill}
+      {flowSaved}
+      {flowOn}
+      {flowSwitching}
+      onSwitchFlow={switchFlow}
+      onOpenFlow={() => ((menuOpen = false), (flowOpen = true))}
+      {wide}
+      {hasFlow}
+      {fullscreen}
+      onToggleFullscreen={toggleFullscreen}
+      onOpenTools={() => ((menuOpen = false), (toolsOpen = true))}
+      {downloadUrl}
+      onOpenExport={() => ((menuOpen = false), (exportOpen = true))}
+      onClose={closeMenu}
+      {performing}
+      {wake}
+    />
   {/if}
 
   <MusicTools open={toolsOpen} onOpen={() => (toolsOpen = true)} onClose={() => (toolsOpen = false)} {piece} {partId} />

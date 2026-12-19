@@ -1,7 +1,7 @@
 /**
  * Settings > Operations, for admins (openclef#45): backups, the schema,
- * library totals and recently deleted pieces. Shapes match
- * routers/operations.py; the rules here are pure so they're tested.
+ * library totals and recently deleted pieces. Shapes match the backend's
+ * schemas/operations.py; the rules here are pure so they're tested.
  */
 export type BackupRun = {
   id: string;
