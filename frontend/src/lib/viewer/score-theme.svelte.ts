@@ -65,13 +65,13 @@ query?.addEventListener('change', (event) => {
 });
 
 /** Scores show dark now. */
-export function darkScores(): boolean {
+function darkScores(): boolean {
   return scoreTheme.choice === 'dark' || (scoreTheme.choice === 'system' && scoreTheme.systemDark);
 }
 
 /** Whether this tab's device is too slow to darken pages one pixel at a
  * time: measured once per tab, across every piece opened in it. */
-export const darkDevice = $state<{ slow: boolean }>({ slow: false });
+const darkDevice = $state<{ slow: boolean }>({ slow: false });
 const budget = new DarkBudget();
 
 export function recordDarkening(ms: number) {

@@ -194,10 +194,9 @@ async def delete_account(
     tombstone_name: str,
     setlists: dict[uuid.UUID, uuid.UUID],
     groups: dict[uuid.UUID, uuid.UUID],
-) -> list[str]:
+) -> None:
     """Hand on what others use, delete the rest, then the account. Pieces
-    stay in the library. Returns storage keys to delete after the commit
-    (none now: no piece goes with an account)."""
+    stay in the library, so no files go with it."""
     uid = account.id
     # The account's setlists first (by id), then its row: an append to one
     # of them inserts added_by = this account, and that key check locks the
@@ -240,4 +239,3 @@ async def delete_account(
     # parts and tags it added keep going with "added by" cleared, and setlist
     # entries it added lose their adder.
     await db.execute(delete(User).where(User.id == uid))
-    return []

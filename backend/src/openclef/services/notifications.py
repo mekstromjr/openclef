@@ -20,10 +20,10 @@ from openclef.models.user import User
 
 
 class NotificationKind(StrEnum):
-    LIBRARY_SHARED = "library_shared"
-    LIBRARY_UNSHARED = "library_unshared"
-    PIECE_SHARED = "piece_shared"
-    PIECE_UNSHARED = "piece_unshared"
+    """The kinds written now. `kind` is stored as text, so older rows may
+    hold kinds from before the shared library (library_shared,
+    piece_shared, ...); the client still describes those."""
+
     GROUP_ADDED = "group_added"
     GROUP_REMOVED = "group_removed"
     GROUP_DELETED = "group_deleted"

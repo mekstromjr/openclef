@@ -22,11 +22,11 @@ from openclef.auth.deps import get_current_user
 from openclef.db import get_session
 from openclef.models.setlist import Setlist
 from openclef.models.sharing import ShareRequest
-from openclef.models.user import User
+from openclef.models.user import TOMBSTONE_USERNAME, User
 from openclef.schemas import Person, ShareRequestApprove, ShareRequestCreate, ShareRequestRead
 from openclef.services.access import visible_setlists
 from openclef.services.notifications import NotificationKind, notify
-from openclef.services.share_ops import TOMBSTONE_USERNAME, share_setlist_with
+from openclef.services.share_ops import share_setlist_with
 
 router = APIRouter(prefix="/api/v1/share-requests", tags=["sharing"])
 

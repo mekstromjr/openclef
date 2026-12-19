@@ -40,17 +40,17 @@ export const HALF: Split = { top: 0.5, from: 0.5 };
 /** A pixel lighter than this (0-255 luminance) is paper. Vector pages
  * render on pure white; antialiasing lightens thin lines but, at the
  * scales measured, never above this. */
-export const PAPER_LEVEL = 245;
+const PAPER_LEVEL = 245;
 /** The split's line must fall in the middle 40% of the page. */
-export const WINDOW: readonly [number, number] = [0.3, 0.7];
+const WINDOW: readonly [number, number] = [0.3, 0.7];
 /** Bands at least this tall (points) are taken first: the smallest gap
  * between lines of music measured was 11 points. */
-export const PREFERRED_GAP_POINTS = 10;
+const PREFERRED_GAP_POINTS = 10;
 /** Bands shorter than this (points) are ignored. */
 export const MIN_GAP_POINTS = 4;
 /** At most this much of this page is blanked to reach its next gap: about
  * one line of music. Beyond it, this page is cut at the line instead. */
-export const MAX_BLANK = 0.2;
+const MAX_BLANK = 0.2;
 /** The rows that are scanned: the window, plus room below it for this
  * page's gap and the blank band. */
 export const SCAN: readonly [number, number] = [0.2, 0.95];

@@ -7,7 +7,7 @@
 export type ShellRoute = 'asset' | 'page' | 'network';
 
 /** SvelteKit's record of the deployed release, polled by `updated.check()`. */
-export const VERSION_FILE = '/_app/version.json';
+const VERSION_FILE = '/_app/version.json';
 
 /** Static files fetched only when needed, never kept in the shell: the MIDI
  * synthesizer and its 8 MB of sounds (openclef#95). Saving them with every

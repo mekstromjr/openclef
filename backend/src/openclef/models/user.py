@@ -18,6 +18,11 @@ from openclef.db import Base
 from openclef.models._types import pg_enum, utcnow_aware
 from openclef.models.enums import Theme, UserRole
 
+# Reserved: versions before the shared library gave a deleted account's
+# pieces to a placeholder user of this name. Such a row may still exist on
+# an older install, so it is kept out of people lists and can't be created.
+TOMBSTONE_USERNAME = "__deleted__"
+
 if TYPE_CHECKING:
     pass
 

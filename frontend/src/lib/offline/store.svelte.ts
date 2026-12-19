@@ -21,12 +21,12 @@ import {
 const CACHE = 'openclef-offline-v1';
 const MANIFEST_KEY = 'openclef.offline';
 
-export const partUrl = (partId: string) => `/api/v1/parts/${partId}/file`;
+const partUrl = (partId: string) => `/api/v1/parts/${partId}/file`;
 /** A part's annotation layers (openclef#59), saved with the part so the
  * markings show offline. */
 export const annotationsUrl = (partId: string) => `/api/v1/parts/${partId}/annotations`;
 /** Your page flow for a part (openclef#86). */
-export const flowUrl = (partId: string) => `/api/v1/parts/${partId}/flow`;
+const flowUrl = (partId: string) => `/api/v1/parts/${partId}/flow`;
 const setlistUrl = (setlistId: string) => `/api/v1/setlists/${setlistId}`;
 
 /** Cache Storage exists only in a secure context (https, or localhost). */

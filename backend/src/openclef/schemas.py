@@ -29,7 +29,6 @@ from pydantic import (
 from openclef.models.enums import (
     EditionType,
     AnnotationVisibility,
-    EnrichmentJobStatus,
     KeySignature,
     PartType,
     Period,
@@ -149,7 +148,7 @@ class ArrangementRead(BaseModel):
     updated_at: datetime
 
 
-# A tag as typed: trimmed, 1-64 characters (the limit of TagCreate).
+# A tag as typed: trimmed, 1-64 characters.
 TagName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
 
 
@@ -257,20 +256,6 @@ class TrackUpdate(BaseModel):
     label: str | None = Field(default=None, min_length=1, max_length=200)
     # JSON carries the id as a string.
     part_id: _JsonUuid | None = None
-
-
-class PartCreate(BaseModel):
-    model_config = _WRITE_CONFIG
-
-    arrangement_id: _JsonUuid
-    part_type: Annotated[PartType, _LAX]
-    label: str = Field(min_length=1)
-    instrument: str | None = None
-    page_count: int = Field(ge=1)
-    file_size_bytes: int = Field(ge=0)
-    storage_key: str
-    thumbnail_storage_key: str | None = None
-    file_hash_sha256: str | None = None
 
 
 class ArrangementUploadMetadata(ArrangementCreate):
@@ -384,22 +369,6 @@ class ArrangementList(BaseModel):
     # Each facet is counted with every OTHER active filter applied, so the
     # sidebar still shows the alternatives to a value already selected.
     facets: dict[str, list[FacetCount]]
-
-
-# --- Tag --------------------------------------------------------------
-
-
-class TagRead(BaseModel):
-    model_config = _READ_CONFIG
-
-    id: uuid.UUID
-    name: str
-
-
-class TagCreate(BaseModel):
-    model_config = _WRITE_CONFIG
-
-    name: str = Field(min_length=1, max_length=64)
 
 
 # --- Annotation -------------------------------------------------------
@@ -633,23 +602,6 @@ class SetlistShareCheck(BaseModel):
 class SetlistRef(BaseModel):
     id: uuid.UUID
     name: str
-
-
-# --- EnrichmentJob ----------------------------------------------------
-
-
-class EnrichmentJobRead(BaseModel):
-    model_config = _READ_CONFIG
-
-    id: uuid.UUID
-    arrangement_id: uuid.UUID
-    status: EnrichmentJobStatus
-    candidates_jsonb: list[dict[str, Any]] | None
-    selected_candidate_id: str | None
-    error_message: str | None
-    attempts: int
-    created_at: datetime
-    completed_at: datetime | None
 
 
 # --- Sharing: people and groups ----------------------------------------

@@ -39,8 +39,9 @@ dependencies = [
     "pillow==13.0.0",
     # Multipart form parsing for PDF uploads (FastAPI File/Form).
     "python-multipart==0.0.32",
-    # OIDC sign-in: talking to the provider (discovery, JWKS, token
-    # endpoint) and verifying its signed ID tokens.
+    # HTTP client for OIDC sign-in (discovery, JWKS, token endpoint) and
+    # MusicBrainz lookups; the tests use it too. joserfc verifies the
+    # provider's signed ID tokens.
     "httpx==0.28.1",
     "joserfc==1.7.7",
 ]
@@ -49,7 +50,6 @@ dependencies = [
 dev = [
     "pytest==9.2.0",
     "pytest-asyncio==1.5.0",
-    "httpx==0.28.1",
     "ruff==0.8.4",
     # Real Postgres for migration + FTS tests; matches prod's PG 16 image.
     # Redis for session-revocation + rate-limit integration tests.

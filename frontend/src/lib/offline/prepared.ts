@@ -57,7 +57,7 @@ export function viewSizes(setlist: SetlistDetail): Record<string, number> {
 }
 
 /** Everything about a setlist that changes what the player shows. */
-export function signature(setlist: SetlistDetail): string {
+function signature(setlist: SetlistDetail): string {
   const items = playable(setlist).items.map((item) => [item.id, item.effective_part_id, item.title, item.part_label]);
   return JSON.stringify([setlist.name, items]);
 }

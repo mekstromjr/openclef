@@ -18,8 +18,7 @@ from openclef.auth.deps import get_current_user
 from openclef.db import get_session
 from openclef.models.setlist import Setlist
 from openclef.models.sharing import Group, GroupMember, SetlistShare
-from openclef.models.user import User
-from openclef.routers.users import TOMBSTONE_USERNAME
+from openclef.models.user import TOMBSTONE_USERNAME, User
 from openclef.services.notifications import NotificationKind, group_members, notify
 from openclef.schemas import (
     GroupCreate,

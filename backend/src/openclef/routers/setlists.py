@@ -41,10 +41,9 @@ from openclef.models.enums import SharePermission
 from openclef.models.library import Arrangement, Part
 from openclef.models.setlist import Setlist, SetlistItem
 from openclef.models.sharing import Group, GroupMember, SetlistShare
-from openclef.models.user import User
+from openclef.models.user import TOMBSTONE_USERNAME, User
 from openclef.services.access_reasons import setlist_access
 from openclef.services.notifications import NotificationKind, group_members, notify
-from openclef.routers.users import TOMBSTONE_USERNAME
 from openclef.schemas import (
     SETLIST_MAX_ITEMS,
     AccessInfo,

@@ -29,7 +29,7 @@ declare const __PDFJS_VERSION__: string;
 
 /** Where scripts/pdfjs-assets.mjs puts pdf.js's runtime files: a folder per
  * pdf.js version (see vite.config.ts). */
-export const PDFJS_ASSETS = `/pdfjs/${__PDFJS_VERSION__}/`;
+const PDFJS_ASSETS = `/pdfjs/${__PDFJS_VERSION__}/`;
 
 export const DOCUMENT_OPTIONS = {
   wasmUrl: `${PDFJS_ASSETS}wasm/`,

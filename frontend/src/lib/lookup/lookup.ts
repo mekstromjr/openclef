@@ -55,7 +55,7 @@ export const FIELD_LABELS: Record<Field, string> = {
   language: 'Language'
 };
 
-export function isEmpty(value: FieldValue): boolean {
+function isEmpty(value: FieldValue): boolean {
   return value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0);
 }
 

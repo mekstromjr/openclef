@@ -65,7 +65,7 @@ function pathToSlug(path: string): string {
   return after === '' ? '/' : after;
 }
 
-export const docs: DocEntry[] = Object.entries(modules).map(([path, raw]) => {
+const docs: DocEntry[] = Object.entries(modules).map(([path, raw]) => {
   const { meta, body } = parseFrontmatter(raw);
   return {
     id: pathToSlug(path),

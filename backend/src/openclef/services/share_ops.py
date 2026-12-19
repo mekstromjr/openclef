@@ -13,8 +13,6 @@ from openclef.models.sharing import SetlistShare
 from openclef.models.user import User
 from openclef.services.notifications import NotificationKind, notify
 
-TOMBSTONE_USERNAME = "__deleted__"
-
 
 async def share_setlist_with(
     db: AsyncSession, setlist: Setlist, user_id: uuid.UUID, permission: SharePermission, actor: User
