@@ -28,6 +28,7 @@ from openclef.routers import tracks as tracks_router
 from openclef.routers import share_requests as share_requests_router
 from openclef.routers import sharing as sharing_router
 from openclef.routers import users as users_router
+from openclef.services.errors import Refused
 from openclef.services.schema_guard import check_schema
 from openclef.storage import build_storage
 
@@ -113,6 +114,13 @@ class UploadSizeLimit:
 
 
 app.add_middleware(UploadSizeLimit, max_bytes=settings.max_upload_mb * 1024 * 1024)
+
+
+@app.exception_handler(Refused)
+async def refused(_request, exc: Refused) -> JSONResponse:
+    """A service turned the request down: answered like an HTTPException."""
+    return JSONResponse({"detail": exc.code}, status_code=exc.status)
+
 
 app.include_router(auth_router.router)
 app.include_router(oidc_router.router)
