@@ -13,7 +13,7 @@ the person who sent them hears once, when the batch's last lookup ends.
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import structlog
@@ -81,7 +81,7 @@ async def settle(
     """Close the piece's open suggestions: a work was chosen (`chosen`), or
     they were put away. Doesn't commit."""
     values: dict[str, Any] = (
-        {"selected_candidate_id": chosen} if chosen else {"dismissed_at": datetime.now(timezone.utc)}
+        {"selected_candidate_id": chosen} if chosen else {"dismissed_at": datetime.now(UTC)}
     )
     await db.execute(
         update(EnrichmentJob)
@@ -106,7 +106,7 @@ async def latest(db: AsyncSession, arrangement_id: uuid.UUID) -> EnrichmentJob |
         return None
     # A lookup that died without finishing (a worker lost for good) stops
     # showing as under way after a day; Find details still works.
-    fresh = job.created_at > datetime.now(timezone.utc) - STALE_AFTER
+    fresh = job.created_at > datetime.now(UTC) - STALE_AFTER
     waiting = job.status in (Status.PENDING, Status.RUNNING) and fresh
     open_ = job.status == Status.SUCCEEDED and job.selected_candidate_id is None and job.dismissed_at is None
     return job if waiting or open_ else None
@@ -233,7 +233,7 @@ async def _finish(
     person who uploaded. The batch must be locked (`_lock`). Commits."""
     job.status = status
     job.error_message = error
-    job.completed_at = datetime.now(timezone.utc)
+    job.completed_at = datetime.now(UTC)
     if all(j.status in FINISHED for j in batch) and job.requested_by is not None:
         await _notify_batch(db, job.requested_by, batch)
     await db.commit()

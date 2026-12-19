@@ -33,7 +33,7 @@ SIX_HOURS = timedelta(hours=6)
 
 
 def _due(**overrides):
-    args = dict(fingerprint=10, last_ok_fingerprint=5, last_attempt_at=NOW - SIX_HOURS, now=NOW, interval=SIX_HOURS)
+    args = {"fingerprint": 10, "last_ok_fingerprint": 5, "last_attempt_at": NOW - SIX_HOURS, "now": NOW, "interval": SIX_HOURS}
     return backup_due(**(args | overrides))
 
 

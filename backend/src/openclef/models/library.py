@@ -16,7 +16,18 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Index, SmallInteger, Text, Uuid, false, text
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Index,
+    SmallInteger,
+    Text,
+    Uuid,
+    false,
+    text,
+)
 from sqlalchemy.dialects.postgresql import ARRAY, CITEXT, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -88,10 +99,10 @@ class Arrangement(Base):
         DateTime(timezone=True), server_default=utcnow_aware(), onupdate=utcnow_aware(), nullable=False
     )
 
-    parts: Mapped[list["Part"]] = relationship(
+    parts: Mapped[list[Part]] = relationship(
         back_populates="arrangement", cascade="all, delete-orphan", lazy="raise"
     )
-    tags: Mapped[list["Tag"]] = relationship(
+    tags: Mapped[list[Tag]] = relationship(
         secondary="arrangement_tags", back_populates="arrangements", lazy="raise"
     )
 
@@ -188,4 +199,4 @@ class ArrangementTag(Base):
     # `secondary="arrangement_tags"` and treat this as a pure join table.
 
 
-__all__ = ["Arrangement", "Part", "Tag", "ArrangementTag"]
+__all__ = ["Arrangement", "ArrangementTag", "Part", "Tag"]

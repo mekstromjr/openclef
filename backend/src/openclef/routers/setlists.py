@@ -86,7 +86,7 @@ async def _owner_names(db: AsyncSession, owner_ids: set[uuid.UUID]) -> dict[uuid
     if not owner_ids:
         return {}
     rows = await db.execute(select(User.id, User.username).where(User.id.in_(owner_ids)))
-    return {user_id: username for user_id, username in rows}
+    return dict(rows.all())
 
 
 async def _detail(db: AsyncSession, setlist: Setlist, user: User) -> SetlistDetail:

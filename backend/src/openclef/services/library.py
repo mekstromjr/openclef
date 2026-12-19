@@ -20,7 +20,6 @@ from openclef.services.notifications import NotificationKind, notify
 from openclef.services.pdf_meta import PdfInfo
 from openclef.services.setlist_entries import mark_entries_deleted
 
-
 # --- Uploads ---------------------------------------------------------------
 
 

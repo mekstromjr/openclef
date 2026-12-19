@@ -25,7 +25,7 @@ class AccessReason(BaseModel):
 
 
 class AccessInfo(BaseModel):
-    owner: "Person"
+    owner: Person
     reasons: list[AccessReason]
 
 
@@ -40,8 +40,8 @@ class ShareRequestCreate(BaseModel):
 
 class ShareRequestRead(BaseModel):
     id: uuid.UUID
-    requester: "Person"
-    target: "Person"
+    requester: Person
+    target: Person
     created_at: datetime
 
 

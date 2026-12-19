@@ -8,8 +8,8 @@ import uuid
 from sqlalchemy import select
 
 from openclef.auth.hashing import hash_password
-from openclef.models.library import ArrangementTag, Tag
 from openclef.models.enums import UserRole
+from openclef.models.library import ArrangementTag, Tag
 from openclef.models.user import User
 from openclef.services.tags import normalize_tags
 from tests.pdf_fixtures import make_pdf

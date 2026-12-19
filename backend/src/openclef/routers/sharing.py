@@ -19,7 +19,6 @@ from openclef.db import get_session
 from openclef.models.setlist import Setlist
 from openclef.models.sharing import Group, GroupMember, SetlistShare
 from openclef.models.user import TOMBSTONE_USERNAME, User
-from openclef.services.notifications import NotificationKind, group_members, notify
 from openclef.schemas import (
     GroupCreate,
     GroupMemberCreate,
@@ -27,6 +26,7 @@ from openclef.schemas import (
     GroupUpdate,
     Person,
 )
+from openclef.services.notifications import NotificationKind, group_members, notify
 
 router = APIRouter(prefix="/api/v1", tags=["sharing"])
 

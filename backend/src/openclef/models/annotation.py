@@ -53,7 +53,7 @@ class Annotation(Base):
         DateTime(timezone=True), server_default=utcnow_aware(), onupdate=utcnow_aware(), nullable=False
     )
 
-    revisions: Mapped[list["AnnotationRevision"]] = relationship(
+    revisions: Mapped[list[AnnotationRevision]] = relationship(
         back_populates="annotation",
         cascade="all, delete-orphan",
         foreign_keys="AnnotationRevision.annotation_id",

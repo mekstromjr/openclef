@@ -99,7 +99,8 @@ async def test_tag_and_m2m(session):
 async def test_tag_name_is_case_insensitive_unique(session):
     await make_tag(session, name="Wedding")
     import pytest
-    with pytest.raises(Exception):
+    from sqlalchemy.exc import IntegrityError
+    with pytest.raises(IntegrityError):
         await make_tag(session, name="WEDDING")
         await session.flush()
 

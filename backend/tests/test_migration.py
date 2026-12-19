@@ -17,6 +17,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import create_engine, make_url, text
+
 from tests.unavailable import unavailable
 
 # DOCKER_HOST is patched in conftest._ensure_docker_host before this
@@ -208,7 +209,7 @@ def test_entry_ids_migration_backfills_and_downgrades(fresh_database_url):
         try:
             with conn.begin_nested():
                 conn.execute(text("UPDATE setlist_items SET arrangement_id = NULL WHERE position = 1"))
-        except Exception:  # noqa: BLE001 - the CHECK constraint
+        except Exception:
             failed = True
         assert failed
         conn.execute(
@@ -338,8 +339,7 @@ def test_practice_tracks_migration_hands_track_files_to_the_purge_list(fresh_dat
                 {"id": uuid.uuid4(), "a": piece, "p": pinned, "k": key},
             )
         # Formats outside the list are refused by the database too.
-        with pytest.raises(Exception, match="ck_tracks_format"):
-            with conn.begin_nested():
+        with pytest.raises(Exception, match="ck_tracks_format"), conn.begin_nested():
                 conn.execute(
                     text(
                         "INSERT INTO tracks (id, arrangement_id, label, format, file_size_bytes, file_hash_sha256, "

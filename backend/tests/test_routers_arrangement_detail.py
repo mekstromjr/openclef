@@ -1,10 +1,10 @@
 """GET/PATCH/DELETE /api/v1/arrangements/{id}."""
 from __future__ import annotations
 
-from sqlalchemy import select
-
 import json
 import uuid
+
+from sqlalchemy import select
 
 from openclef.auth.hashing import hash_password
 from openclef.models.enums import UserRole

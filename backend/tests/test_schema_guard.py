@@ -7,7 +7,13 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool
 
 from openclef.routers._restore import expected_revision
-from openclef.services.schema_guard import SchemaAhead, check_schema, database_revision, judge, known_revisions
+from openclef.services.schema_guard import (
+    SchemaAhead,
+    check_schema,
+    database_revision,
+    judge,
+    known_revisions,
+)
 from openclef.workers import housekeeping
 from openclef.workers.housekeeping import SchemaGuard, SchemaRefused
 

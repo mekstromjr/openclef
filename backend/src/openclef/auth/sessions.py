@@ -18,7 +18,7 @@ from __future__ import annotations
 import secrets
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import structlog
 from itsdangerous import BadSignature, URLSafeTimedSerializer
@@ -72,7 +72,7 @@ def issue_session(user_id: uuid.UUID) -> tuple[str, SessionPayload]:
     payload = SessionPayload(
         user_id=user_id,
         session_id=secrets.token_urlsafe(32),
-        issued_at=datetime.now(timezone.utc),
+        issued_at=datetime.now(UTC),
     )
     cookie = _serializer().dumps(
         {

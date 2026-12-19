@@ -15,8 +15,8 @@ from openclef.models.setlist import Setlist
 from openclef.models.sharing import SetlistShare
 from openclef.workers.tasks import generate_display_copy
 from tests.factories import purge_after_retention
-from tests.routes import api_routes
 from tests.pdf_fixtures import make_scan_pdf
+from tests.routes import api_routes
 from tests.sharing import share_setlist
 from tests.test_routers_setlists import BASE, _login, _piece, _setlist, _user
 

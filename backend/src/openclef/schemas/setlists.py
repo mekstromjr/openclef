@@ -148,8 +148,8 @@ class SetlistShareUpdate(BaseModel):
 
 class SetlistShareRead(BaseModel):
     id: uuid.UUID
-    user: "Person | None" = None
-    group: "GroupRef | None" = None
+    user: Person | None = None
+    group: GroupRef | None = None
     permission: SharePermission
 
 

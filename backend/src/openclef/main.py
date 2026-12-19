@@ -12,21 +12,21 @@ from sqlalchemy import text
 from openclef.auth.bootstrap import maybe_bootstrap_admin
 from openclef.config import get_settings
 from openclef.db import engine
+from openclef.routers import annotations as annotations_router
 from openclef.routers import arrangements as arrangements_router
 from openclef.routers import auth as auth_router
+from openclef.routers import flows as flows_router
+from openclef.routers import lookup as lookup_router
+from openclef.routers import notifications as notifications_router
 from openclef.routers import oidc as oidc_router
-from openclef.routers import annotations as annotations_router
+from openclef.routers import operations as operations_router
 from openclef.routers import parts as parts_router
+from openclef.routers import recently_deleted as recently_deleted_router
 from openclef.routers import setlists as setlists_router
 from openclef.routers import setup as setup_router
-from openclef.routers import flows as flows_router
-from openclef.routers import notifications as notifications_router
-from openclef.routers import lookup as lookup_router
-from openclef.routers import operations as operations_router
-from openclef.routers import recently_deleted as recently_deleted_router
-from openclef.routers import tracks as tracks_router
 from openclef.routers import share_requests as share_requests_router
 from openclef.routers import sharing as sharing_router
+from openclef.routers import tracks as tracks_router
 from openclef.routers import users as users_router
 from openclef.services.errors import Refused
 from openclef.services.schema_guard import check_schema

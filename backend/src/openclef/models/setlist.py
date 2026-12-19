@@ -12,7 +12,17 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, SmallInteger, Text, UniqueConstraint, Uuid, text
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    SmallInteger,
+    Text,
+    UniqueConstraint,
+    Uuid,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from openclef.db import Base
@@ -44,7 +54,7 @@ class Setlist(Base):
         Uuid(), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
 
-    items: Mapped[list["SetlistItem"]] = relationship(
+    items: Mapped[list[SetlistItem]] = relationship(
         back_populates="setlist",
         cascade="all, delete-orphan",
         order_by="SetlistItem.position",

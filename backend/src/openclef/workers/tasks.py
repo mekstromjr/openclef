@@ -19,7 +19,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
-from openclef import workers  # noqa: F401  (registers the broker first)
+from openclef import workers
 from openclef.config import get_settings
 from openclef.models.library import Part
 from openclef.services.display_copy import build_display_copy

@@ -13,9 +13,9 @@ from dataclasses import dataclass, field
 from sqlalchemy import Select, String, and_, cast, func, literal_column, select
 from sqlalchemy.sql.elements import ColumnElement
 
-from openclef.services.lookups import has_open_suggestion
 from openclef.models.enums import KeySignature, Period
 from openclef.models.library import Arrangement, ArrangementTag, Tag
+from openclef.services.lookups import has_open_suggestion
 
 SEARCH_VECTOR = literal_column("arrangements.search_vector")
 MAX_QUERY_WORDS = 8

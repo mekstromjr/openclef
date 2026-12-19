@@ -6,7 +6,12 @@ import io
 from PIL import Image
 from pypdf import PdfReader
 
-from openclef.services.display_copy import _filters, build_display_copy, shrink_bilevel, shrink_factor
+from openclef.services.display_copy import (
+    _filters,
+    build_display_copy,
+    shrink_bilevel,
+    shrink_factor,
+)
 from tests.pdf_fixtures import make_pdf, make_scan_pdf
 
 
@@ -117,7 +122,7 @@ def test_the_pixel_limit_is_put_back(tmp_path):
     source = tmp_path / "in.pdf"
     source.write_bytes(make_scan_pdf(1200))
     build_display_copy(str(source), str(tmp_path / "out.pdf"), max_dpi=300, max_pixels=10**9)
-    assert Image.MAX_IMAGE_PIXELS == before
+    assert before == Image.MAX_IMAGE_PIXELS
 
 
 def test_a_fax_image_past_the_worker_budget_is_left(tmp_path):

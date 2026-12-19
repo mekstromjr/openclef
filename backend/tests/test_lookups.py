@@ -4,7 +4,7 @@ from __future__ import annotations
 import asyncio
 import json
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
@@ -22,6 +22,7 @@ from openclef.workers.tasks import look_up_piece
 from tests.pdf_fixtures import make_pdf
 from tests.test_musicbrainz import MOONLIGHT, FakeMusicBrainz
 from tests.test_routers_lookup import _signed_in
+
 
 class NothingFound(FakeMusicBrainz):
     def __call__(self, request: httpx.Request) -> httpx.Response:
@@ -128,7 +129,7 @@ async def test_a_lookup_lost_for_a_day_stops_showing(app_kit):
     body = await _upload(app_kit, title="Moonlight Sonata")
     async with app_kit.sessionmaker() as s:
         await s.execute(
-            update(EnrichmentJob).values(created_at=datetime.now(timezone.utc) - timedelta(days=1, minutes=1))
+            update(EnrichmentJob).values(created_at=datetime.now(UTC) - timedelta(days=1, minutes=1))
         )
         await s.commit()
     detail = (await app_kit.client.get(f"/api/v1/arrangements/{body['arrangement']['id']}")).json()
@@ -227,7 +228,7 @@ async def test_a_deleted_piece_is_not_looked_up(app_kit, redis_client):
     await _signed_in(app_kit)
     body = await _upload(app_kit, title="Moonlight Sonata")
     async with app_kit.sessionmaker() as s:
-        await s.execute(update(Arrangement).values(deleted_at=datetime.now(timezone.utc)))
+        await s.execute(update(Arrangement).values(deleted_at=datetime.now(UTC)))
         await s.commit()
     fake = FakeMusicBrainz()
     assert await _run(app_kit, redis_client, body["enrichment_job_id"], fake) == Status.NO_MATCH

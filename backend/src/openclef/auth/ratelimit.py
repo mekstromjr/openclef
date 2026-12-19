@@ -20,7 +20,6 @@ from redis.asyncio import Redis
 
 from openclef.config import get_settings
 
-
 # KEYS[1] = bucket key, ARGV[1] = max tokens, ARGV[2] = refill seconds, ARGV[3] = now (unix seconds).
 # Returns: {tokens_remaining, retry_after_seconds_or_zero}.
 _LUA_TOKEN_BUCKET = """

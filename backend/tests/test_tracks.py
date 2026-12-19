@@ -53,13 +53,12 @@ MIDI = make_midi()
 
 
 async def _track(kit, piece, data=WAV, name="Accompaniment.wav", **form):
-    r = await kit.client.post(
+    return await kit.client.post(
         f"/api/v1/arrangements/{piece}/tracks",
         # The browser's type is ignored: the bytes decide.
         files={"file": (name, data, "application/octet-stream")},
         data={key: str(value) for key, value in form.items()},
     )
-    return r
 
 
 async def _member(kit, name="member"):

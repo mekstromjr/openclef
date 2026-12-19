@@ -17,6 +17,7 @@ Delete is best-effort (cache miss is fine).
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import hashlib
 import os
 import sqlite3
@@ -27,7 +28,6 @@ from pathlib import Path
 import aiofiles
 
 from openclef.storage._protocol import Storage, StorageMeta, prime, temp_beside
-
 
 THUMBNAIL_PREFIX = "thumbnails/"
 _CHUNK_SIZE = 64 * 1024
@@ -183,10 +183,8 @@ class ThumbnailCachedStorage:
 
     def _evict_one(self, key: str) -> None:
         path = _cache_path(self._cache_dir, key)
-        try:
+        with contextlib.suppress(FileNotFoundError):
             path.unlink()
-        except FileNotFoundError:
-            pass
         self._index_remove(_key_hash(key))
 
     def _enforce_cap(self) -> None:
@@ -196,7 +194,5 @@ class ThumbnailCachedStorage:
                 return
             key_hash, _ = evicted
             path = self._cache_dir / key_hash[:2] / key_hash[2:]
-            try:
+            with contextlib.suppress(FileNotFoundError):
                 path.unlink()
-            except FileNotFoundError:
-                pass

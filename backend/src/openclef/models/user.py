@@ -45,7 +45,7 @@ class User(Base):
         DateTime(timezone=True), server_default=utcnow_aware(), onupdate=utcnow_aware(), nullable=False
     )
 
-    settings: Mapped["UserSettings | None"] = relationship(
+    settings: Mapped[UserSettings | None] = relationship(
         back_populates="user", uselist=False, cascade="all, delete-orphan"
     )
 

@@ -26,7 +26,7 @@ down_revision: str | None = "0003_complete_key_signatures"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-_USER_FK = dict(ondelete="CASCADE")
+_USER_FK = {"ondelete": "CASCADE"}
 
 
 def upgrade() -> None:

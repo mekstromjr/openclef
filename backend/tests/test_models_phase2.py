@@ -13,9 +13,9 @@ from sqlalchemy.exc import IntegrityError
 from openclef.models.annotation import Annotation, AnnotationRevision
 from openclef.models.setlist import Setlist, SetlistItem
 from tests.factories import (
-    acreate,
     AnnotationRevisionFactory,
     SetlistItemFactory,
+    acreate,
     make_annotation,
     make_arrangement,
     make_part,

@@ -25,8 +25,8 @@ from sqlalchemy.pool import NullPool
 
 from openclef.config import get_settings
 from openclef.services.backup import backup_step
-from openclef.services.schema_guard import SchemaAhead, check_schema
 from openclef.services.recovery import purge_deleted
+from openclef.services.schema_guard import SchemaAhead, check_schema
 from openclef.storage import build_storage
 
 log = structlog.get_logger()
