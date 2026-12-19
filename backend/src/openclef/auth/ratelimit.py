@@ -9,8 +9,8 @@ Implemented as a single Redis Lua script so check + decrement is
 atomic — without that, two simultaneous failed logins for the same
 user could each see "5 tokens left" and both succeed.
 
-A successful login empties the record (`reset`), so earlier failures
-don't carry over into the next sign-in.
+A successful login deletes the bucket (`reset`), so the next attempt
+starts with a full one and earlier failures don't carry over.
 """
 from __future__ import annotations
 
