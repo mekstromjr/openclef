@@ -204,10 +204,21 @@ if STATIC_DIR.exists():
         # JSON 404, never the app's page: a client parsing JSON would choke.
         if full_path == "api" or full_path.startswith("api/"):
             raise HTTPException(status_code=404, detail="not_found")
-        candidate = STATIC_DIR / full_path
-        if full_path and candidate.is_file():
-            return static_file(candidate)
-        return static_file(STATIC_DIR / "index.html")
+        return static_file(frontend_file(STATIC_DIR, full_path))
+
+
+def frontend_file(root: Path, full_path: str) -> Path:
+    """The build file a request path names, or `index.html` for anything
+    else (client routes). The path is resolved first and must stay inside
+    `root`: the server has already decoded `%2e`/`%2f`, so `..` segments and
+    absolute paths (`//etc/passwd` joins to `/etc/passwd`) reach this point
+    and must not leave the build directory (openclef#98)."""
+    base = root.resolve()
+    if full_path:
+        candidate = (base / full_path).resolve()
+        if candidate.is_relative_to(base) and candidate.is_file():
+            return candidate
+    return base / "index.html"
 
 
 def static_file(path: Path) -> FileResponse:
