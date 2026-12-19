@@ -37,7 +37,11 @@ prints the one-time fix, which is
 
 ```bash
 docker compose run --rm --user root --entrypoint chown app -R 10001:10001 /app/data
+docker compose up -d
 ```
+
+The second command matters: the worker waits for a healthy app, so it stays
+stopped until the stack is started again.
 
 ```bash
 curl http://localhost:8000/health

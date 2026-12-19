@@ -16,6 +16,8 @@ if [ ! -w "$data_dir" ]; then
   echo "[entrypoint] $data_dir is not writable by uid $(id -u)." >&2
   echo "[entrypoint] A volume from a release before v0.45.1 belongs to root. Fix it once with:" >&2
   echo "[entrypoint]   docker compose run --rm --user root --entrypoint chown app -R 10001:10001 $data_dir" >&2
+  echo "[entrypoint] then start everything again (the worker waits for this app):" >&2
+  echo "[entrypoint]   docker compose up -d" >&2
   exit 1
 fi
 
