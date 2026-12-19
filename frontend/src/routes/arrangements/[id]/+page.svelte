@@ -427,8 +427,8 @@
         <!-- Practice tracks at a glance (openclef#95); the panel manages them. -->
         <ul class="flex flex-wrap items-center gap-2 text-xs" aria-label="Practice tracks" data-testid="track-chips">
           {#each arrangement.tracks as track (track.id)}
-            {@const sounding = isLoaded(track.id) && player.playing}
-            {@const part = pinnedTo(track, arrangement.parts)}
+            {const sounding = $derived(isLoaded(track.id) && player.playing)}
+            {const part = $derived(pinnedTo(track, arrangement.parts))}
             <li>
               <button
                 type="button"

@@ -85,7 +85,7 @@
     {:else}
       <ul class="max-h-80 overflow-y-auto divide-y divide-clef-graphite-500 rounded border border-clef-graphite-500">
         {#each results as piece (piece.id)}
-          {@const order = picked.findIndex((p) => p.id === piece.id)}
+          {const order = $derived(picked.findIndex((p) => p.id === piece.id))}
           <li>
             <label class="flex cursor-pointer items-center gap-3 px-3 py-2 hover:bg-clef-graphite-700">
               <input type="checkbox" checked={order >= 0} onchange={() => toggle(piece)} class="accent-clef-claret" />

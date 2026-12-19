@@ -81,7 +81,7 @@
 
         <ul class="max-h-[min(28rem,70vh)] overflow-y-auto">
           {#each inbox.items as item (item.id)}
-            {@const said = describe(item)}
+            {const said = $derived(describe(item))}
             <li class="group flex items-start gap-2 border-b border-clef-graphite-500/60 px-3 py-2.5 text-sm last:border-b-0" data-testid="notification">
               <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full {item.read ? 'bg-transparent' : 'bg-red-500'}" aria-hidden="true"></span>
               <div class="min-w-0 flex-1">

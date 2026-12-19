@@ -58,8 +58,8 @@
   {:else}
     <ul class="max-h-40 space-y-1 overflow-y-auto pr-1">
       {#each ordered as track (track.id)}
-        {@const sounding = isLoaded(track.id) && player.playing}
-        {@const part = pinnedTo(track, parts)}
+        {const sounding = $derived(isLoaded(track.id) && player.playing)}
+        {const part = $derived(pinnedTo(track, parts))}
         <li>
           <button
             type="button"

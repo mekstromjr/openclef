@@ -103,7 +103,7 @@
     {#if groups.length}
       <ul class="space-y-4">
         {#each groups as group (group.id)}
-          {@const owner = group.owner.id === me}
+          {const owner = $derived(group.owner.id === me)}
           <li class="space-y-2 rounded border border-clef-graphite-500 p-3" data-testid="group">
             <div class="flex flex-wrap items-center justify-between gap-2">
               {#if group.id in renaming}
