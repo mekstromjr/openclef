@@ -11,6 +11,7 @@
     type UploadMetadata
   } from '$lib/api';
   import type { Suggestions } from '$lib/pdf/inspect';
+  import type { PDFDocumentProxy } from 'pdfjs-dist';
   import { tick } from 'svelte';
   import TagInput from './TagInput.svelte';
   import WorkLookup from './WorkLookup.svelte';
@@ -52,6 +53,8 @@
   let previewUrl = $state<string | null>(null);
   let suggestions = $state<Suggestions>({});
   let previewedFile: File | null = null;
+  // pdf.js keeps a whole copy of the file in its worker until destroyed.
+  let previewDoc: PDFDocumentProxy | null = null;
 
   // MusicBrainz lookup (openclef#42): what it put in the form, and the
   // details the form has no field for, sent with the upload.
@@ -80,8 +83,13 @@
     if (!file) clearPreview();
   });
 
+  // Leaving the page with a preview open still releases it.
+  $effect(() => clearPreview);
+
   function clearPreview() {
     previewedFile = null;
+    void previewDoc?.loadingTask.destroy();
+    previewDoc = null;
     previewState = 'idle';
     suggestions = {};
     if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -96,6 +104,12 @@
     try {
       const { openPdf, renderFirstPage, suggestMetadata } = await import('$lib/pdf/inspect');
       const doc = await openPdf(file);
+      if (previewedFile !== file) {
+        // Another file (or none) replaced this one while it opened.
+        void doc.loadingTask.destroy();
+        return;
+      }
+      previewDoc = doc;
       await tick();
       if (previewedFile !== file || !previewCanvas) return;
       await renderFirstPage(doc, previewCanvas, 224);
@@ -178,12 +192,18 @@
     lookedUpBatch = false;
   }
 
-  function close() {
-    if (busy) return;
+  /** Every way out (the buttons, Escape, the page closing it) ends in
+   * the dialog's own close event, and so here: the library refreshes and
+   * the next opening starts empty (openclef#101). */
+  function closed() {
     const uploadedAny = queue.some((q) => q.status === 'done');
     open = false;
     reset();
     if (uploadedAny) onUploaded();
+  }
+
+  function close() {
+    if (!busy) dialog.close();
   }
 
   function addFiles(files: FileList | File[]) {
@@ -261,7 +281,7 @@
 
 <dialog
   bind:this={dialog}
-  onclose={() => (open = false)}
+  onclose={closed}
   oncancel={(e) => {
     if (busy) e.preventDefault();
   }}

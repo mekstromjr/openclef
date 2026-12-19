@@ -37,7 +37,7 @@ const NEXT = ['ArrowRight', 'ArrowDown', 'PageDown'];
 const PREVIOUS = ['ArrowLeft', 'ArrowUp', 'PageUp'];
 
 /** Keys the viewer already uses for something else. */
-const RESERVED = ['Escape', 'Home', 'End', 'Tab', 'f', 'F'];
+const RESERVED = ['Escape', 'Home', 'End', 'Tab', 'f', 'F', 'm', 'M'];
 const MODIFIERS = ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Fn', 'OS'];
 
 function matches(press: KeyPress, learned: LearnedKey | null): boolean {

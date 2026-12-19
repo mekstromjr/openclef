@@ -85,8 +85,10 @@ npm run build    # static SPA in build/
 
 `npm run dev` and `npm run build` first run `scripts/pdfjs-assets.mjs` and
 `scripts/midi-assets.mjs`, which put pdf.js's decoders and fonts in
-`static/pdfjs/` and the MIDI synthesizer and soundfont in `static/midi/`
-(both gitignored). The soundfont (about 8 MB) is downloaded on the first run
+`static/pdfjs/<pdf.js version>/` and the MIDI synthesizer and soundfont in
+`static/midi/` (both gitignored). The pdf.js folder is named after its
+version so that a service worker still running the previous release never
+answers the new pdf.js with the old one's files. The soundfont (about 8 MB) is downloaded on the first run
 from a pinned commit and checked against its SHA-256, then cached in
 `node_modules/.cache/`, so that first run needs network access.
 

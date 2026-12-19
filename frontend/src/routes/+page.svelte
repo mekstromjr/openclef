@@ -71,9 +71,14 @@
 
   let pollTimer: ReturnType<typeof setTimeout> | undefined;
   let pollsLeft = 0;
+  // Typing in the search box loads again every 250 ms: only the newest
+  // load may show its answer, or a slow older search would replace the
+  // results of a newer one (openclef#101).
+  let loads = 0;
 
   async function load(search: URLSearchParams, poll = false) {
     clearTimeout(pollTimer);
+    const mine = ++loads;
     if (!poll) {
       loading = true;
       pollsLeft = 10;
@@ -81,12 +86,15 @@
     const query = new URLSearchParams(search);
     query.set('page_size', String(PAGE_SIZE));
     try {
-      result = await api.get<ArrangementList>(`/api/v1/arrangements?${query}`);
+      const answer = await api.get<ArrangementList>(`/api/v1/arrangements?${query}`);
+      if (mine !== loads) return;
+      result = answer;
       error = null;
     } catch (e) {
+      if (mine !== loads) return;
       error = e instanceof Error ? e.message : String(e);
     } finally {
-      loading = false;
+      if (mine === loads) loading = false;
     }
     // New uploads get their cover from the worker a moment later: check back.
     const waitingForCovers = result?.items.some((i) => i.cover_part_id && !i.cover_thumbnail_ready);

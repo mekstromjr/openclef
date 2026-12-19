@@ -68,7 +68,7 @@ describe('learnable', () => {
     expect(learnable(press('Shift'))).toEqual({ refused: 'waiting' });
   });
   it("refuses the viewer's own keys and shortcuts", () => {
-    for (const key of ['f', 'Escape', 'Home', 'End', 'Tab']) {
+    for (const key of ['f', 'm', 'Escape', 'Home', 'End', 'Tab']) {
       expect(learnable(press(key))).toHaveProperty('refused');
     }
     expect(learnable(press('k', { metaKey: true }))).toHaveProperty('refused');

@@ -11,7 +11,12 @@
     { value: 'system', label: 'System' }
   ];
 
+  // A disclosure, not an ARIA menu: a button that shows and hides a
+  // panel of ordinary links and buttons, which Tab moves through
+  // (openclef#101).
   let open = $state(false);
+  let root = $state<HTMLElement>();
+  let trigger = $state<HTMLButtonElement>();
 
   async function doLogout() {
     open = false;
@@ -33,19 +38,30 @@
   function close() {
     open = false;
   }
+
+  function onWindowClick(event: MouseEvent) {
+    if (open && !(event.target instanceof Node && root?.contains(event.target))) close();
+  }
+
+  function onWindowKeydown(event: KeyboardEvent) {
+    if (!open || event.key !== 'Escape') return;
+    const inside = root?.contains(document.activeElement) ?? false;
+    close();
+    if (inside) trigger?.focus();
+  }
 </script>
 
-<svelte:window onclick={close} />
+<svelte:window onclick={onWindowClick} onkeydown={onWindowKeydown} />
 
 {#if authState.user}
-  <div class="relative">
+  <div class="relative" bind:this={root}>
     <button
       type="button"
+      bind:this={trigger}
+      aria-expanded={open}
+      aria-controls="account-menu"
       class="max-w-[9rem] sm:max-w-none truncate px-3 py-1.5 max-sm:min-h-11 rounded text-sm font-medium text-clef-ivory hover:bg-clef-graphite-700 transition"
-      onclick={(e) => {
-        e.stopPropagation();
-        open = !open;
-      }}
+      onclick={() => (open = !open)}
     >
       {authState.user.username}
       {#if authState.user.role === 'admin'}
@@ -56,10 +72,8 @@
 
     {#if open}
       <div
+        id="account-menu"
         class="absolute right-0 mt-1 w-52 rounded-md bg-clef-graphite-700 border border-clef-graphite-500 shadow-lg z-50"
-        onclick={(e) => e.stopPropagation()}
-        role="menu"
-        tabindex="-1"
       >
         {#if authState.user.role === 'admin'}
           <p class="sm:hidden px-3 pt-2 text-xs text-clef-stone-300/70">Signed in as an admin</p>

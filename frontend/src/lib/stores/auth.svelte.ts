@@ -119,12 +119,21 @@ export async function bootstrap(): Promise<void> {
   }
 }
 
+/** Everything that follows a sign-in, by password or by first-run setup.
+ * The server just answered, so this device is online now: an earlier
+ * offline start must not keep notes reading from the device (#101). */
+async function signedIn(user: User): Promise<void> {
+  authState.user = user;
+  authState.offline = false;
+  authState.setupComplete = true;
+  await claimOffline(user);
+  // Dark scores or not (openclef#41): the account's choice.
+  void loadTheme();
+}
+
 export async function login(username: string, password: string): Promise<void> {
   await finishSignOut();
-  authState.user = await api.post<User>('/api/v1/auth/login', { username, password });
-  await claimOffline(authState.user);
-  authState.setupComplete = true;
-  void loadTheme();
+  await signedIn(await api.post<User>('/api/v1/auth/login', { username, password }));
 }
 
 export async function logout(): Promise<void> {
@@ -151,10 +160,11 @@ export async function setup(
   password: string,
   email?: string
 ): Promise<void> {
-  authState.user = await api.post<User>('/api/v1/setup', {
-    username,
-    password,
-    email: email || null
-  });
-  authState.setupComplete = true;
+  await signedIn(
+    await api.post<User>('/api/v1/setup', {
+      username,
+      password,
+      email: email || null
+    })
+  );
 }

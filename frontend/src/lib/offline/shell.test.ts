@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inShell, shellRoute } from './shell';
+import { inShell, serverDown, shellRoute } from './shell';
 
 const origin = 'https://openclef.example';
 const assets = new Set(['/_app/immutable/entry/start.js', '/favicon.png', '/_app/version.json']);
@@ -38,8 +38,19 @@ describe('inShell', () => {
   });
 
   it('keeps everything else', () => {
-    expect(inShell('/pdfjs/wasm/openjpeg.wasm')).toBe(true);
+    expect(inShell('/pdfjs/6.4.299/wasm/openjpeg.wasm')).toBe(true);
     expect(inShell('/favicon.svg')).toBe(true);
     expect(inShell('/_app/immutable/entry/app.js')).toBe(true);
+  });
+});
+
+describe('serverDown', () => {
+  // openclef#101: the proxy's own error page reached the screen instead
+  // of the saved app while the server was down.
+  it('takes the proxy\'s gateway errors as the server being unreachable', () => {
+    expect([502, 503, 504].map(serverDown)).toEqual([true, true, true]);
+  });
+  it('lets every real answer through, errors included', () => {
+    expect([200, 304, 401, 404, 500].map(serverDown)).toEqual([false, false, false, false, false]);
   });
 });
