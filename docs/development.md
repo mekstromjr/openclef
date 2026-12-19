@@ -133,27 +133,40 @@ Pydantic Settings. Defaults live in `backend/src/openclef/config.py`;
 | `OPENCLEF_REDIS_URL` | `redis://localhost:6379/0` | session revocation, login rate limit, Dramatiq broker |
 | `OPENCLEF_ENV` | `dev` | `dev` / `staging` / `prod` |
 | `OPENCLEF_VERSION` | `dev` | exposed by `/api/v1/version`; CI sets it |
+| `OPENCLEF_APP_NAME` | `openclef` | the name `/api/v1/version` reports |
 | `OPENCLEF_AUTO_MIGRATE` | `true` | run `alembic upgrade head` from the entrypoint |
 | `OPENCLEF_PEPPER` | (none) | password-hash pepper; outside `dev` the app refuses to start without it |
 | `OPENCLEF_BIND` | `127.0.0.1` | Compose only: the address the app's port 8000 is published on. Set `0.0.0.0` to reach it from other machines, after setting a real `OPENCLEF_SECRET_KEY` |
 | `OPENCLEF_SECRET_KEY` | (none) | session-cookie signing key; outside `dev` the app refuses to start without it. Unset in `dev`, each process makes a random one, so sessions end on restart |
+| `OPENCLEF_SESSION_MAX_AGE_DAYS` | `30` | how long a sign-in lasts, from the moment of sign-in |
+| `OPENCLEF_LOGIN_RATE_LIMIT_MAX` / `_REFILL_SECONDS` | `5` / `180` | login attempts allowed per username, and the seconds until one more is allowed |
+| `OPENCLEF_ARGON2_TIME_COST`, `_MEMORY_COST`, `_PARALLELISM` | `3`, `65536` (KiB), `4` | password-hash cost; lower them on weak hardware. Existing hashes are redone at the next sign-in |
 | `OPENCLEF_ADMIN_USER` / `OPENCLEF_ADMIN_PASSWORD` | (none) | optional first-run admin bootstrap; set both or neither |
 | `OPENCLEF_STORAGE_BACKEND` | `local` | `local` or `s3` |
 | `OPENCLEF_DATA_DIR` | `/var/lib/openclef/data` | local storage root (`/app/data` in the image) |
 | `OPENCLEF_S3_BUCKET`, `_ENDPOINT`, `_REGION`, `_ACCESS_KEY`, `_SECRET_KEY`, `_PATH_STYLE` | | S3-compatible storage (Garage, MinIO, AWS, ...) |
 | `OPENCLEF_THUMBNAIL_CACHE_MB` | `500` | on-disk thumbnail cache, S3 backend only |
 | `OPENCLEF_MAX_UPLOAD_MB` | `100` | largest file accepted per upload (PDF, track or backup archive) |
+| `OPENCLEF_UPLOAD_CHUNK_BYTES` | `1048576` | read size while an upload is checked and stored |
+| `OPENCLEF_THUMBNAIL_WIDTH_PX` | `600` | width of the first-page thumbnail |
 | `OPENCLEF_OIDC_ISSUER`, `_CLIENT_ID`, `_CLIENT_SECRET`, `_REDIRECT_URI` | | enable "Sign in with ..." when all are set |
 | `OPENCLEF_OIDC_PROVIDER_NAME` | `SSO` | label on the sign-in button |
 | `OPENCLEF_OIDC_ADMIN_GROUP` | (none) | members of this `groups` claim value become admins |
-| `OPENCLEF_STATIC_DIR` | `/app/static` | where FastAPI finds the frontend build |
+| `OPENCLEF_OIDC_SCOPES` | `openid profile email` | scopes asked for at sign-in; add `groups` if your provider needs it for the admin group |
+| `OPENCLEF_STATIC_DIR` | `/app/static` | where FastAPI finds the frontend build (read at import, outside Pydantic Settings) |
 | `OPENCLEF_DELETED_RETENTION_DAYS` | `30` | how long Recently deleted keeps things |
 | `OPENCLEF_HOUSEKEEPING_INTERVAL_SECONDS` | `600` | how often the worker purges and checks for a backup; `0` turns the loop off |
 | `OPENCLEF_BACKUP_ENABLED` | `true` | built-in backups (database dump plus file manifest) |
 | `OPENCLEF_BACKUP_INTERVAL_HOURS` | `6` | minimum time between backups; none is written while nothing changed |
 | `OPENCLEF_BACKUP_RETENTION_DAYS` | `30` | how long backups are kept (the newest good one always stays) |
+| `OPENCLEF_BACKUP_DUMP_TIMEOUT_SECONDS` | `1800` | longest a backup's database dump may run |
+| `OPENCLEF_PG_DUMP_PATH`, `OPENCLEF_PG_RESTORE_PATH`, `OPENCLEF_PSQL_PATH` | `pg_dump`, `pg_restore`, `psql` | the Postgres client tools for backup and restore; their major version must match the server's (the image ships 16) |
 | `OPENCLEF_MUSICBRAINZ_URL` | `https://musicbrainz.org/ws/2` | where Find details looks pieces up |
+| `OPENCLEF_LOOKUP_TIMEOUT_SECONDS` | `12` | deadline for one Find details lookup, waiting for MusicBrainz's one-request-a-second slot included |
+| `OPENCLEF_BACKGROUND_LOOKUP_TIMEOUT_SECONDS` / `_ATTEMPTS` | `90` / `6` | the worker's lookups after a multi-file upload: deadline per try, and tries before it gives up |
 | `OPENCLEF_DISPLAY_MAX_DPI` | `300` | scans above this get a lighter viewing copy |
+| `OPENCLEF_DISPLAY_MAX_IMAGE_PIXELS` | `400000000` | fax-encoded scan images larger than this are left as they are, since decoding them takes about 1.4 bytes a pixel of worker memory |
+| `OPENCLEF_WORKER_BROKER` | `redis` | `stub` keeps jobs in memory, for tests only |
 
 For OIDC, register `https://<your host>/api/v1/auth/oidc/callback` as the
 redirect URI and make sure the provider has the authorization-code grant
