@@ -7,18 +7,20 @@
  * (openclef#57). Each release gets its own cache; the previous one is
  * deleted once this worker takes over. Saved setlists live in a separate
  * cache that the page manages, and are never touched here.
+ *
+ * A new release's worker installs alongside and waits: it takes over only
+ * once no tab runs the previous release. Taking over at once would delete
+ * the cached files those tabs still load their routes from, and offline
+ * they would break (openclef#101). Pages come from the server first, so a
+ * reload shows a new release straight away either way.
  */
 import { build, files, version } from '$service-worker';
-import { inShell, shellRoute } from '$lib/offline/shell';
+import { OFFLINE_TIMEOUT_MS, inShell, serverDown, shellRoute } from '$lib/offline/shell';
 
 const sw = self as unknown as ServiceWorkerGlobalScope;
 const SHELL = `openclef-shell-${version}`;
 const PAGE = '/';
 const ASSETS = new Set([...build, ...files].filter(inShell));
-// How long a page load waits for the server before using the saved shell.
-// A network that accepts connections but never answers (a weak venue
-// Wi-Fi) would otherwise hang the reload for a minute.
-const PAGE_TIMEOUT_MS = 4000;
 
 sw.addEventListener('install', (event) => {
   event.waitUntil(
@@ -28,7 +30,6 @@ sw.addEventListener('install', (event) => {
       // be the previous release's, naming scripts this cache doesn't hold,
       // and the app wouldn't open offline.
       await cache.addAll([...ASSETS, new Request(PAGE, { cache: 'reload' })]);
-      await sw.skipWaiting();
     })()
   );
 });
@@ -59,7 +60,10 @@ sw.addEventListener('fetch', (event) => {
       // Nothing to fall back to (the first visit): wait as long as it takes.
       if (!saved) return fetch(request);
       try {
-        return await fetch(request, { signal: AbortSignal.timeout(PAGE_TIMEOUT_MS) });
+        const response = await fetch(request, { signal: AbortSignal.timeout(OFFLINE_TIMEOUT_MS) });
+        // The proxy's error page when the server is down: the saved app
+        // is more use than that.
+        return serverDown(response.status) ? saved : response;
       } catch {
         return saved;
       }

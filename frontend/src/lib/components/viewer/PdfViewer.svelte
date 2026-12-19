@@ -52,7 +52,7 @@
    * and `onKey` sees every key first.
    */
   import type { PDFDocumentProxy } from 'pdfjs-dist';
-  import { onDestroy, untrack, type Snippet } from 'svelte';
+  import { onDestroy, tick, untrack, type Snippet } from 'svelte';
   import { DOCUMENT_OPTIONS, loadPdfjs } from '$lib/pdf/pdfjs';
   import { keepAwake, type WakeState } from '$lib/viewer/wake-lock';
   import { pageTurn } from '$lib/viewer/page-keys';
@@ -184,6 +184,9 @@
    * can take seconds to draw its first page. */
   let painted = $state(false);
   let menuOpen = $state(false);
+  let menuElement = $state<HTMLElement>();
+  // Where focus was before the keyboard opened the menu, to go back to.
+  let menuReturn: HTMLElement | null = null;
   /** The metronome, tuner and pitch pipe panel (openclef#80-#82). */
   let toolsOpen = $state(false);
   viewerMounted();
@@ -786,6 +789,24 @@
     void (gesture.x - box.left < box.width / 2 ? previous() : next());
   }
 
+  /** Open the menu from the keyboard (M, or the Menu button): focus moves
+   * into it, so its controls can be reached without a pointer, and comes
+   * back when it closes (openclef#101). A tap opens it without moving
+   * focus, which on an iPad would raise the on-screen keyboard. */
+  async function openMenuFromKeyboard() {
+    menuReturn = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    menuOpen = true;
+    await tick();
+    menuElement?.querySelector<HTMLElement>('button')?.focus();
+  }
+
+  function closeMenu() {
+    const hadFocus = menuElement?.contains(document.activeElement) ?? false;
+    menuOpen = false;
+    if (hadFocus && menuReturn?.isConnected) menuReturn.focus();
+    menuReturn = null;
+  }
+
   function onKeydown(event: KeyboardEvent) {
     const target = event.target instanceof Element ? event.target : null;
     if (target?.closest('input, textarea, select, [contenteditable]')) return;
@@ -815,7 +836,15 @@
       event.preventDefault();
       return;
     }
+    if (menuOpen && event.key === 'Escape') {
+      closeMenu();
+      event.preventDefault();
+      return;
+    }
     if ((menuOpen || exportOpen || flowOpen) && target?.closest('[data-viewer-menu]')) return;
+    // Enter or Space on the focused Menu button presses it, though pedals
+    // send Enter too: only someone who tabbed to it is there.
+    if (target?.closest('[data-viewer-menu-button]')) return;
     if (exportOpen && event.key === 'Escape') {
       exportOpen = false;
       event.preventDefault();
@@ -827,6 +856,10 @@
     else if (turn === 'held') {
       // A held pedal turns once; swallow the repeats.
     } else if (event.key === 'Home') void goStep(0);
+    else if (event.key === 'm' || event.key === 'M') {
+      if (menuOpen) closeMenu();
+      else void openMenuFromKeyboard();
+    }
     else if (event.key === 'End') void goStep(order.length - 1);
     else if (event.key === 'f' || event.key === 'F') {
       // F makes the score bigger: fill the window, or (already filling)
@@ -1049,8 +1082,20 @@
     />
   {/if}
 
+  {#if status === 'ready'}
+    <!-- Hidden until it has keyboard focus: the menu otherwise opens only
+         by tapping the top of the page (openclef#101). Kept while the menu
+         is open, so closing it can give focus back here. -->
+    <button
+      type="button"
+      onclick={openMenuFromKeyboard}
+      class="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-20 focus:rounded focus:bg-clef-charcoal focus:px-3 focus:py-1 focus:text-sm focus:text-clef-ivory"
+      data-viewer-menu-button
+      data-testid="viewer-menu-button"
+    >Menu (M)</button>
+  {/if}
   {#if menuOpen}
-    <div data-viewer-menu class="absolute top-3 left-1/2 -translate-x-1/2 flex flex-wrap items-center gap-2 rounded-lg border border-clef-graphite-500 bg-clef-charcoal/95 px-3 py-2 text-sm shadow-xl">
+    <div bind:this={menuElement} data-viewer-menu role="group" aria-label="Viewer menu" class="absolute top-3 left-1/2 -translate-x-1/2 flex flex-wrap items-center gap-2 rounded-lg border border-clef-graphite-500 bg-clef-charcoal/95 px-3 py-2 text-sm shadow-xl">
       <form onsubmit={jump} class="flex items-center gap-1">
         <label for="page-jump" class="text-clef-stone-300">Page</label>
         <input
@@ -1107,7 +1152,7 @@
       {#if partId && annotator.online}
         <button type="button" onclick={() => ((menuOpen = false), (exportOpen = true))} class="rounded px-2 py-1 hover:bg-clef-graphite-700" data-testid="download-with-notes">Download with notes</button>
       {/if}
-      <button type="button" onclick={() => (menuOpen = false)} class="rounded px-2 py-1 text-clef-stone-300 hover:bg-clef-graphite-700" aria-label="Close menu"><Icon name="close" /></button>
+      <button type="button" onclick={closeMenu} class="rounded px-2 py-1 text-clef-stone-300 hover:bg-clef-graphite-700" aria-label="Close menu"><Icon name="close" /></button>
       {#if partId && annotator.editable && !annotator.reachable}
         <p class="w-full text-xs text-clef-stone-300/70" data-testid="notes-offline">Offline: new notes are kept on this device and saved once the server can be reached.</p>
       {/if}

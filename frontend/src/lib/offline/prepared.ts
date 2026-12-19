@@ -10,6 +10,7 @@
  * prepared setlist needs it any more.
  */
 import { ApiError, playable, type SetlistDetail, type User } from '$lib/api';
+import { UNREACHABLE_STATUSES } from './shell';
 
 export interface PreparedSetlist {
   id: string;
@@ -158,14 +159,13 @@ export function totalBytes(manifest: Manifest): number {
  * waiting (a network that accepts but never answers) a TimeoutError or
  * AbortError; a proxy in front of a stopped server answers 502, 503 or 504. */
 export function isUnreachable(error: unknown): boolean {
-  if (error instanceof ApiError) return [502, 503, 504].includes(error.status);
+  if (error instanceof ApiError) return UNREACHABLE_STATUSES.includes(error.status);
   if (error instanceof DOMException) return error.name === 'TimeoutError' || error.name === 'AbortError';
   return error instanceof TypeError;
 }
 
-/** How long to wait for the server before using the copy saved on this
- * device. Long enough for a slow but working connection. */
-export const OFFLINE_TIMEOUT_MS = 4000;
+// One timeout for the app and the service worker (lib/offline/shell.ts).
+export { OFFLINE_TIMEOUT_MS } from './shell';
 
 /** "48 MB", "650 KB". */
 export function formatBytes(bytes: number): string {

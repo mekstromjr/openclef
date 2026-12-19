@@ -17,6 +17,23 @@ export function inShell(path: string): boolean {
   return !path.startsWith('/midi/');
 }
 
+/** Answers from the proxy in front of the server when the server itself
+ * isn't there (502, 503, 504). For the app and the service worker alike,
+ * these mean "unreachable": use what's saved on the device. */
+export const UNREACHABLE_STATUSES: readonly number[] = [502, 503, 504];
+
+/** How long to wait for the server before using the copy saved on this
+ * device. Long enough for a slow but working connection; a network that
+ * accepts connections but never answers (a weak venue Wi-Fi) would
+ * otherwise hang for a minute. */
+export const OFFLINE_TIMEOUT_MS = 4000;
+
+/** Whether an answer only says the server can't be reached, so a page
+ * load should get the saved shell instead (openclef#101). */
+export function serverDown(status: number): boolean {
+  return UNREACHABLE_STATUSES.includes(status);
+}
+
 export function shellRoute(url: URL, origin: string, mode: RequestMode, method: string, assets: ReadonlySet<string>): ShellRoute {
   if (method !== 'GET' || url.origin !== origin) return 'network';
   if (url.pathname.startsWith('/api/') || url.pathname === '/health') return 'network';

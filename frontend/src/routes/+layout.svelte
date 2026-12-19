@@ -8,6 +8,7 @@
   import OpenClefWordmark from '$lib/components/OpenClefWordmark.svelte';
   import UndoNotice from '$lib/components/UndoNotice.svelte';
   import MiniPlayer from '$lib/components/tracks/MiniPlayer.svelte';
+  import { loginPath, safeNext } from '$lib/navigation/next';
   import { authState, bootstrap } from '$lib/stores/auth.svelte';
   import { reconnected, refreshWaiting, saveAllWaiting } from '$lib/annotations/waiting.svelte';
   import { loadTheme } from '$lib/viewer/score-theme.svelte';
@@ -53,12 +54,14 @@
       return;
     }
     if (!authState.user && !isPublic(path)) {
-      goto('/login');
+      // Back here after signing in, a bookmarked setlist say (openclef#101).
+      goto(loginPath(page.url));
       return;
     }
-    // Authed user shouldn't see /login or /setup
+    // Signed in on /login or /setup: on to where sign-in was for. (Signing
+    // in triggers this too, so it must agree with the login page.)
     if (authState.user && (path === '/login' || path === '/setup')) {
-      goto('/');
+      goto(safeNext(page.url.searchParams.get('next'), page.url.origin));
     }
   }
 </script>

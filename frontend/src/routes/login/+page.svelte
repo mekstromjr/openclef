@@ -4,9 +4,10 @@
   import { page } from '$app/state';
   import { ApiError, api, ssoErrorMessage, startSso, type OidcConfig } from '$lib/api';
   import { finishSignOut, login } from '$lib/stores/auth.svelte';
+  import { safeNext } from '$lib/navigation/next';
 
   let sso = $state<OidcConfig | null>(null);
-  const next = $derived(page.url.searchParams.get('next') || '/');
+  const next = $derived(safeNext(page.url.searchParams.get('next'), page.url.origin));
 
   onMount(async () => {
     const code = page.url.searchParams.get('sso_error');
@@ -32,7 +33,7 @@
     submitting = true;
     try {
       await login(username, password);
-      await goto(next.startsWith('/') && !next.startsWith('//') ? next : '/');
+      await goto(next);
     } catch (e) {
       if (e instanceof ApiError) {
         if (e.status === 429) {
