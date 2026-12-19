@@ -26,12 +26,10 @@ than renumbering them in place, which would collide on the primary key.
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Response
-from sqlalchemy import delete as sql_delete
-from sqlalchemy import func, insert, select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -42,17 +40,13 @@ from openclef.models.library import Arrangement, Part
 from openclef.models.setlist import Setlist, SetlistItem
 from openclef.models.sharing import Group, GroupMember, SetlistShare
 from openclef.models.user import TOMBSTONE_USERNAME, User
-from openclef.services.access_reasons import setlist_access
-from openclef.services.notifications import NotificationKind, group_members, notify
 from openclef.schemas import (
-    SETLIST_MAX_ITEMS,
     AccessInfo,
     GroupRef,
     Person,
     SetlistCreate,
     SetlistDetail,
     SetlistEntry,
-    SetlistItemKeep,
     SetlistItemsReplace,
     SetlistItemWrite,
     SetlistShareCheck,
@@ -68,69 +62,24 @@ from openclef.services.access import (
     visible_parts,
     visible_setlists,
 )
+from openclef.services.access_reasons import setlist_access
+from openclef.services.notifications import NotificationKind, group_members, notify
+from openclef.services.setlists import (
+    append_entry,
+    can_contribute,
+    can_manage,
+    commit_entries,
+    is_shared,
+    load_for_change,
+    load_setlist,
+    save_order,
+    touch,
+)
 
 router = APIRouter(prefix="/api/v1/setlists", tags=["setlists"])
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
 DbSession = Annotated[AsyncSession, Depends(get_session)]
-
-
-def _can_manage(setlist: Setlist, user: User) -> bool:
-    return setlist.owner_id == user.id
-
-
-async def _can_contribute(db: AsyncSession, setlist: Setlist, user: User) -> bool:
-    if _can_manage(setlist, user):
-        return True
-    query = contributable_setlists(user).where(Setlist.id == setlist.id)
-    return (await db.execute(query)).first() is not None
-
-
-async def _is_shared(db: AsyncSession, setlist_id: uuid.UUID) -> bool:
-    query = select(SetlistShare.id).where(SetlistShare.setlist_id == setlist_id).limit(1)
-    return (await db.execute(query)).first() is not None
-
-
-async def _get(
-    db: AsyncSession, setlist_id: uuid.UUID, user: User, *, for_update: bool = False
-) -> Setlist:
-    """The setlist, if `user` can see it (hidden is a 404, not a 403)."""
-    query = select(Setlist).where(Setlist.id == setlist_id, visible_setlists(user))
-    if for_update:
-        query = query.with_for_update()
-    setlist = (await db.execute(query)).scalar_one_or_none()
-    if setlist is None:
-        raise HTTPException(status_code=404, detail="setlist_not_found")
-    return setlist
-
-
-async def _get_for_change(
-    db: AsyncSession,
-    setlist_id: uuid.UUID,
-    user: User,
-    expected: datetime | None,
-    *,
-    manage: bool = False,
-) -> Setlist:
-    """The setlist, locked, if `user` may change it: `manage` for rename and
-    delete, otherwise contribute (add, reorder)."""
-    setlist = await _get(db, setlist_id, user, for_update=True)
-    if manage and not _can_manage(setlist, user):
-        raise HTTPException(status_code=403, detail="not_setlist_owner")
-    if not manage and not await _can_contribute(db, setlist, user):
-        raise HTTPException(status_code=403, detail="cannot_contribute")
-    if expected is not None and expected != setlist.updated_at:
-        raise HTTPException(status_code=409, detail="setlist_changed")
-    return setlist
-
-
-async def _touch(db: AsyncSession, setlist: Setlist) -> None:
-    """Stamp updated_at with the wall clock at write time. Not now(): that is
-    the transaction's START, so a save that waited on the row lock would
-    record a time older than the edit it waited for, and the stale-version
-    check would stop working. Also bumps it when only the items changed."""
-    setlist.updated_at = func.clock_timestamp()
-    await db.flush()
 
 
 async def _owner_names(db: AsyncSession, owner_ids: set[uuid.UUID]) -> dict[uuid.UUID, str]:
@@ -220,54 +169,15 @@ async def _detail(db: AsyncSession, setlist: Setlist, user: User) -> SetlistDeta
         item_count=len(entries),
         created_at=setlist.created_at,
         updated_at=setlist.updated_at,
-        can_edit=await _can_contribute(db, setlist, user),
-        can_manage=_can_manage(setlist, user),
-        shared=await _is_shared(db, setlist.id),
+        can_edit=await can_contribute(db, setlist, user),
+        can_manage=can_manage(setlist, user),
+        shared=await is_shared(db, setlist.id),
         items=entries,
     )
 
 
-async def _check_items(db: AsyncSession, items: list[SetlistItemWrite], user: User) -> None:
-    """Every arrangement must exist and be visible to the person adding it
-    (a hidden one is reported as not found), and every chosen part must
-    belong to its arrangement."""
-    arrangement_ids = {item.arrangement_id for item in items}
-    if not arrangement_ids:
-        return
-    found = set(
-        (
-            await db.execute(
-                select(Arrangement.id).where(Arrangement.id.in_(arrangement_ids), visible_arrangements(user))
-            )
-        ).scalars()
-    )
-    if found != arrangement_ids:
-        raise HTTPException(status_code=422, detail="arrangement_not_found")
-    part_ids = {item.part_id for item in items if item.part_id is not None}
-    if part_ids:
-        owner_of = dict(
-            (
-                await db.execute(
-                    select(Part.id, Part.arrangement_id).where(Part.id.in_(part_ids), visible_parts(user))
-                )
-            ).all()
-        )
-        for item in items:
-            if item.part_id is not None and owner_of.get(item.part_id) != item.arrangement_id:
-                raise HTTPException(status_code=422, detail="part_not_in_arrangement")
-
-
-async def _commit(db: AsyncSession) -> None:
-    try:
-        await db.commit()
-    except IntegrityError:
-        # An arrangement or part was deleted between the check and the write.
-        await db.rollback()
-        raise HTTPException(status_code=409, detail="arrangement_not_found") from None
-
-
 async def _reload(db: AsyncSession, setlist_id: uuid.UUID, user: User) -> SetlistDetail:
-    setlist = await _get(db, setlist_id, user)
+    setlist = await load_setlist(db, setlist_id, user)
     await db.refresh(setlist)
     return await _detail(db, setlist, user)
 
@@ -306,7 +216,7 @@ async def list_setlists(user: CurrentUser, db: DbSession) -> list[SetlistSummary
             created_at=setlist.created_at,
             updated_at=setlist.updated_at,
             can_edit=setlist.id in contributable,
-            can_manage=_can_manage(setlist, user),
+            can_manage=can_manage(setlist, user),
             shared=setlist.id in shared,
         )
         for setlist, item_count in rows
@@ -323,16 +233,16 @@ async def create_setlist(payload: SetlistCreate, user: CurrentUser, db: DbSessio
 
 @router.get("/{setlist_id}", response_model=SetlistDetail)
 async def get_setlist(setlist_id: uuid.UUID, user: CurrentUser, db: DbSession) -> SetlistDetail:
-    return await _detail(db, await _get(db, setlist_id, user), user)
+    return await _detail(db, await load_setlist(db, setlist_id, user), user)
 
 
 @router.patch("/{setlist_id}", response_model=SetlistDetail)
 async def rename_setlist(
     setlist_id: uuid.UUID, payload: SetlistUpdate, user: CurrentUser, db: DbSession
 ) -> SetlistDetail:
-    setlist = await _get_for_change(db, setlist_id, user, payload.expected_updated_at, manage=True)
+    setlist = await load_for_change(db, setlist_id, user, payload.expected_updated_at, manage=True)
     setlist.name = payload.name.strip() or payload.name
-    await _touch(db, setlist)
+    await touch(db, setlist)
     await db.commit()
     return await _reload(db, setlist_id, user)
 
@@ -342,10 +252,10 @@ async def delete_setlist(setlist_id: uuid.UUID, user: CurrentUser, db: DbSession
     """Delete a setlist: owner only. It's hidden, with its entries and
     shares, and its owner may restore it from Recently deleted until the
     worker purges it (services.recovery)."""
-    setlist = await _get_for_change(db, setlist_id, user, None, manage=True)
+    setlist = await load_for_change(db, setlist_id, user, None, manage=True)
     setlist.deleted_at = func.now()
     setlist.deleted_by = user.id
-    await _touch(db, setlist)
+    await touch(db, setlist)
     await db.commit()
     return Response(status_code=204)
 
@@ -360,85 +270,10 @@ async def replace_items(
     (and, on an entry that still opens, the part); an entry for a deleted
     piece survives untouched. New pieces are credited to the editor.
     Entries left out are removed."""
-    setlist = await _get_for_change(db, setlist_id, user, payload.expected_updated_at)
-    current = {
-        row["id"]: dict(row)
-        for row in (
-            await db.execute(select(SetlistItem.__table__).where(SetlistItem.setlist_id == setlist_id))
-        ).mappings()
-    }
-    kept = [entry for entry in payload.entries if isinstance(entry, SetlistItemKeep)]
-    if any(entry.id not in current for entry in kept):
-        raise HTTPException(status_code=422, detail="item_not_found")
-    if len({entry.id for entry in kept}) != len(kept):
-        raise HTTPException(status_code=422, detail="duplicate_item")
-    # A contributor removes only what they added; the owner removes anything.
-    if not _can_manage(setlist, user):
-        removed = current.keys() - {entry.id for entry in kept}
-        if any(current[item_id]["added_by"] != user.id for item_id in removed):
-            raise HTTPException(status_code=403, detail="not_your_entry")
-
-    # A part change is only allowed where the editor can see the piece.
-    # Sending back the part the entry already holds isn't a change, even
-    # when that part is deleted and waiting: the choice is kept for a restore.
-    repartitioned = [
-        entry
-        for entry in kept
-        if "part_id" in entry.model_fields_set and entry.part_id != current[entry.id]["part_id"]
-    ]
-    if repartitioned:
-        pieces = {current[entry.id]["arrangement_id"] for entry in repartitioned}
-        visible = set(
-            (
-                await db.execute(
-                    select(Arrangement.id).where(
-                        Arrangement.id.in_({piece for piece in pieces if piece is not None}),
-                        visible_arrangements(user),
-                    )
-                )
-            ).scalars()
-        )
-        if any(piece not in visible for piece in pieces):
-            raise HTTPException(status_code=422, detail="item_hidden")
-    new = [entry for entry in payload.entries if isinstance(entry, SetlistItemWrite)]
-    await _check_items(
-        db,
-        new
-        + [
-            SetlistItemWrite(arrangement_id=current[entry.id]["arrangement_id"], part_id=entry.part_id)
-            for entry in repartitioned
-        ],
-        user,
-    )
-
-    rows = []
-    for position, entry in enumerate(payload.entries):
-        if isinstance(entry, SetlistItemKeep):
-            row = {**current[entry.id], "position": position}
-            if entry.id in {moved.id for moved in repartitioned}:
-                row["part_id"] = entry.part_id
-        else:
-            row = {
-                "id": uuid.uuid4(),
-                "setlist_id": setlist_id,
-                "position": position,
-                "arrangement_id": entry.arrangement_id,
-                "part_id": entry.part_id,
-                "added_by": user.id,
-                # One bulk insert needs the same keys on every row.
-                "title_snapshot": None,
-                "deleted_by": None,
-                "deleted_at": None,
-                "piece_owner_id": None,
-                "removed_arrangement_id": None,
-                "removed_part_id": None,
-            }
-        rows.append(row)
-    await db.execute(sql_delete(SetlistItem).where(SetlistItem.setlist_id == setlist_id))
-    if rows:
-        await db.execute(insert(SetlistItem.__table__), rows)
-    await _touch(db, setlist)
-    await _commit(db)
+    setlist = await load_for_change(db, setlist_id, user, payload.expected_updated_at)
+    await save_order(db, setlist, payload, user)
+    await touch(db, setlist)
+    await commit_entries(db)
     return await _reload(db, setlist_id, user)
 
 
@@ -447,26 +282,10 @@ async def append_item(
     setlist_id: uuid.UUID, payload: SetlistItemWrite, user: CurrentUser, db: DbSession
 ) -> SetlistDetail:
     """Add one piece to the end (the "Add to setlist" action)."""
-    setlist = await _get_for_change(db, setlist_id, user, None)
-    await _check_items(db, [payload], user)
-    last = (
-        await db.execute(
-            select(func.max(SetlistItem.position), func.count()).where(SetlistItem.setlist_id == setlist_id)
-        )
-    ).one()
-    if last[1] >= SETLIST_MAX_ITEMS:
-        raise HTTPException(status_code=422, detail="setlist_full")
-    db.add(
-        SetlistItem(
-            setlist_id=setlist_id,
-            position=0 if last[0] is None else last[0] + 1,
-            arrangement_id=payload.arrangement_id,
-            part_id=payload.part_id,
-            added_by=user.id,
-        )
-    )
-    await _touch(db, setlist)
-    await _commit(db)
+    setlist = await load_for_change(db, setlist_id, user, None)
+    await append_entry(db, setlist, payload, user)
+    await touch(db, setlist)
+    await commit_entries(db)
     return await _reload(db, setlist_id, user)
 
 
@@ -479,7 +298,7 @@ async def append_item(
 async def _owned(db: AsyncSession, setlist_id: uuid.UUID, user: User) -> Setlist:
     """The setlist, locked, if `user` owns it. Anyone who can't see it gets
     404; anyone else 403."""
-    setlist = await _get(db, setlist_id, user, for_update=True)
+    setlist = await load_setlist(db, setlist_id, user, for_update=True)
     if setlist.owner_id != user.id:
         raise HTTPException(status_code=403, detail="not_setlist_owner")
     return setlist
@@ -604,7 +423,7 @@ async def _notify_audience(
 async def get_access(setlist_id: uuid.UUID, user: CurrentUser, db: DbSession) -> AccessInfo:
     """How the viewer has access (openclef#84): the owner and the viewer's
     own routes to it. Never who else has it."""
-    return await setlist_access(db, await _get(db, setlist_id, user), user)
+    return await setlist_access(db, await load_setlist(db, setlist_id, user), user)
 
 
 async def _share(db: AsyncSession, setlist_id: uuid.UUID, share_id: uuid.UUID) -> SetlistShare:

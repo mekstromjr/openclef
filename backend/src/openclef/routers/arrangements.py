@@ -6,16 +6,14 @@ an upload returns as soon as the file is safely stored.
 """
 from __future__ import annotations
 
-import json
 import uuid
 from enum import Enum
-from pathlib import Path
 from typing import Annotated, Literal
 
 import structlog
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile
 from pydantic import ValidationError
-from sqlalchemy import and_, func, select, update
+from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
@@ -45,7 +43,7 @@ from openclef.schemas import (
     SetlistRef,
     UploadResponse,
 )
-from openclef.services import lookups, work_match
+from openclef.services import lookups
 from openclef.services.access import (
     can_delete_piece,
     live_tracks,
@@ -54,6 +52,7 @@ from openclef.services.access import (
     visible_setlists,
     visible_tracks,
 )
+from openclef.services.library import apply_work, delete_piece, upload_fields
 from openclef.services.library_search import (
     FACETS,
     LibraryFilters,
@@ -61,9 +60,7 @@ from openclef.services.library_search import (
     facet_query,
     order_by,
 )
-from openclef.services.notifications import NotificationKind, notify
 from openclef.services.pdf_meta import InvalidPdfError
-from openclef.services.setlist_entries import mark_entries_deleted
 from openclef.services.tags import set_tags, tag_suggestions
 from openclef.services.uploads import (
     CheckedUpload,
@@ -290,23 +287,6 @@ async def list_tags(
     return [FacetCount(value=value, count=count) for value, count in rows]
 
 
-_NOT_TYPED = {"musicbrainz_work_id", "external_links_jsonb"}
-
-
-def _origin_hints(raw: str | None) -> list[str]:
-    """Field names from the upload's `origins` hint; anything malformed is
-    ignored (it only labels where a value came from)."""
-    if not raw:
-        return []
-    try:
-        names = json.loads(raw)
-    except ValueError:
-        return []
-    if not isinstance(names, list):
-        return []
-    return [n for n in names if isinstance(n, str) and n in work_match.FILLABLE]
-
-
 @router.post("/upload", response_model=UploadResponse, status_code=201)
 async def upload_arrangement(
     user: CurrentUser,
@@ -337,24 +317,7 @@ async def upload_arrangement(
         raise HTTPException(status_code=422, detail=exc.errors(include_url=False)) from None
     checked = await _checked(file)
 
-    fields = meta.model_dump(exclude_unset=True)
-    # Tags are rows of their own, not an Arrangement column.
-    tags = fields.pop("tags", [])
-    # The work id and its links aren't values anyone fills in by hand.
-    origins = {name: "user" for name in fields if name not in _NOT_TYPED}
-    # The dialog says which values it took from a MusicBrainz lookup
-    # (openclef#42), so a later lookup may still replace them.
-    for name in _origin_hints(origins_hint):
-        if name in fields:
-            origins[name] = "musicbrainz"
-    if not fields.get("title"):
-        if checked.pdf.title:
-            fields["title"], origins["title"] = checked.pdf.title, "pdf"
-        else:
-            fields["title"] = Path(file.filename or "").stem or "Untitled"
-            origins["title"] = "filename"
-    if not fields.get("composer") and checked.pdf.author:
-        fields["composer"], origins["composer"] = [checked.pdf.author], "pdf"
+    fields, tags, origins = upload_fields(meta, origins_hint, checked.pdf, file.filename)
 
     arrangement_id, part_id = uuid.uuid4(), uuid.uuid4()
     key = score_key(arrangement_id, part_id)
@@ -618,32 +581,6 @@ async def update_arrangement(
     return await _detail(db, arrangement, user)
 
 
-async def _notify_setlist_owners(
-    db: AsyncSession, arrangement: Arrangement, user: User, setlist_ids: set[uuid.UUID]
-) -> None:
-    """Tell the owners of setlists holding a piece being deleted."""
-    if not setlist_ids:
-        return
-    rows = (
-        await db.execute(
-            select(Setlist.id, Setlist.name, Setlist.owner_id)
-            # A deleted setlist's entry is still marked (it may come back),
-            # but its owner isn't told about something they can't see.
-            .where(Setlist.id.in_(setlist_ids), Setlist.owner_id != user.id, Setlist.deleted_at.is_(None))
-            .order_by(Setlist.id)
-        )
-    ).all()
-    for setlist_id, name, owner_id in rows:
-        notify(
-            db, [owner_id], NotificationKind.SETLIST_PIECE_DELETED,
-            actor=user, arrangement=(arrangement.id, arrangement.title), setlist=(setlist_id, name),
-        )
-
-
-def _empty(value: object) -> bool:
-    return value is None or value == "" or value == []
-
-
 @router.post("/{arrangement_id}/musicbrainz", response_model=ArrangementDetail)
 async def apply_musicbrainz(
     arrangement_id: uuid.UUID,
@@ -658,22 +595,7 @@ async def apply_musicbrainz(
     a value is never overwritten. The work's id and links are always kept."""
     arrangement = await _load_arrangement(db, arrangement_id, user)
     found = await work_proposal(musicbrainz, payload.work_id)
-    origins = dict(arrangement.field_origins_jsonb or {})
-    for name in payload.fields:
-        # The proposal only ever holds fields a lookup may fill.
-        if name not in found.fields:
-            continue
-        current = getattr(arrangement, name)
-        if origins.get(name) == "user" and not _empty(current):
-            continue
-        value = found.fields[name]
-        if name == "key_signature":
-            value = KeySignature(value)
-        setattr(arrangement, name, value)
-        origins[name] = "musicbrainz"
-    arrangement.field_origins_jsonb = origins
-    arrangement.musicbrainz_work_id = uuid.UUID(found.work_id)
-    arrangement.external_links_jsonb = work_match.merge_links(arrangement.external_links_jsonb, found.links)
+    apply_work(arrangement, found, payload.fields)
     # Whichever work was chosen, a waiting suggestion is answered.
     await lookups.settle(db, arrangement.id, chosen=found.work_id)
     await db.commit()
@@ -698,42 +620,12 @@ async def delete_arrangement(arrangement_id: uuid.UUID, user: CurrentUser, db: D
 
     The piece is hidden, not erased: it keeps its parts, files, tags and
     notes until the worker purges it `deleted_retention_days` later, and any
-    member can restore it from Recently deleted until then (openclef#45). Setlist entries for it
-    show as deleted with the title it had (openclef#64), and come back if
-    it is restored."""
+    member can restore it from Recently deleted until then (openclef#45).
+    Setlist entries for it show as deleted with the title it had
+    (openclef#64), and come back if it is restored."""
     arrangement = await _load_arrangement(db, arrangement_id, user)
     if not can_delete_piece(user):
         raise HTTPException(status_code=403, detail="admin_required")
-    # Locks in the order saves and appends take them, setlist then piece, so
-    # a delete racing a save waits instead of deadlocking. First the setlists
-    # holding the piece (by id, so two deletes agree on the order).
-    holding = select(SetlistItem.setlist_id).where(SetlistItem.arrangement_id == arrangement_id)
-    locked = set(
-        (
-            await db.execute(
-                select(Setlist.id).where(Setlist.id.in_(holding)).order_by(Setlist.id).with_for_update()
-            )
-        ).scalars()
-    )
-    # Then the piece, so an add can't land between marking its entries and
-    # hiding it: the add waits on this lock, then finds the piece hidden
-    # (409 arrangement_not_found) instead of adding an entry to it.
-    still_there = (
-        await db.execute(
-            select(Arrangement.id)
-            .where(Arrangement.id == arrangement_id, Arrangement.deleted_at.is_(None))
-            .with_for_update()
-        )
-    ).first()
-    if still_there is None:  # another admin deleted it while we waited
-        raise HTTPException(status_code=404, detail="arrangement_not_found")
-    await _notify_setlist_owners(db, arrangement, user, locked)
-    await mark_entries_deleted(db, [arrangement_id], deleted_by=user.id, locked_setlists=locked)
-    await db.execute(
-        update(Arrangement)
-        .where(Arrangement.id == arrangement_id)
-        .values(deleted_at=func.now(), deleted_by=user.id)
-        .execution_options(synchronize_session=False)
-    )
+    await delete_piece(db, arrangement, user)
     await db.commit()
     return Response(status_code=204)
