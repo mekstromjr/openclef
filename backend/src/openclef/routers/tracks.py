@@ -13,7 +13,6 @@ server that can't send part of a file.
 from __future__ import annotations
 
 import uuid
-from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Annotated
 
@@ -45,7 +44,7 @@ from openclef.services.tracks import (
 )
 from openclef.services.uploads import store_upload
 from openclef.storage import Storage
-from openclef.storage._protocol import KeyNotFoundError
+from openclef.storage import KeyNotFoundError
 
 log = structlog.get_logger()
 router = APIRouter(prefix="/api/v1", tags=["tracks"])
@@ -164,23 +163,6 @@ async def add_track(
     return track_read(track)
 
 
-async def _primed(body: AsyncIterator[bytes]) -> AsyncIterator[bytes]:
-    """Read the first chunk now, so a missing file is a 404 rather than a
-    response cut off after its headers (S3 only fails once read)."""
-    try:
-        first = await anext(body)
-    except StopAsyncIteration:
-        first = b""
-
-    async def rest() -> AsyncIterator[bytes]:
-        if first:
-            yield first
-        async for chunk in body:
-            yield chunk
-
-    return rest()
-
-
 @router.get("/tracks/{track_id}/file")
 async def get_track_file(
     track_id: uuid.UUID,
@@ -208,9 +190,9 @@ async def get_track_file(
         return Response(status_code=416, headers={**headers, "Content-Range": f"bytes */{size}"})
     try:
         if wanted is None:
-            body = await _primed(await storage.get(track.storage_key))
+            body = await storage.get(track.storage_key)
         else:
-            body = await _primed(await storage.get_range(track.storage_key, *wanted))
+            body = await storage.get_range(track.storage_key, *wanted)
     except KeyNotFoundError:
         raise HTTPException(status_code=404, detail="file_missing") from None
     if wanted is None:

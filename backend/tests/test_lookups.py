@@ -366,3 +366,48 @@ def test_the_worker_retries_busy_lookups_and_a_few_other_failures():
     assert retry_when(9, TryLater("x")) is True
     assert retry_when(2, RuntimeError("db restarting")) is True
     assert retry_when(3, RuntimeError("db restarting")) is False
+
+
+# --- Retries running out (openclef#100) -------------------------------------
+
+
+def test_lookup_retries_follow_one_rule_and_end_in_giving_up():
+    from openclef.workers.tasks import _retry_lookup
+
+    options = look_up_piece.options
+    # Dramatiq ignores max_retries once retry_when is set: don't pretend.
+    assert "max_retries" not in options
+    assert options["on_retry_exhausted"] == "lookup_gave_up"
+    assert broker.get_actor("lookup_gave_up") is not None
+    assert _retry_lookup(50, TryLater("busy")) is True
+    assert [_retry_lookup(n, RuntimeError("db down")) for n in range(5)] == [True, True, True, False, False]
+
+
+async def test_a_lookup_that_ran_out_of_retries_fails_and_its_batch_is_reported(app_kit, redis_client):
+    from openclef.services.lookups import give_up
+
+    await _signed_in(app_kit)
+    batch = uuid.uuid4()
+    first = await _upload(app_kit, batch=batch, title="Moonlight Sonata", composer=["Beethoven"])
+    second = await _upload(app_kit, batch=batch, title="My Own Tune")
+    await _run(app_kit, redis_client, first["enrichment_job_id"])
+    # The second's worker crashed mid-run and Dramatiq gave up: it was left
+    # RUNNING, and the batch never reported.
+    async with app_kit.sessionmaker() as s:
+        await s.execute(
+            update(EnrichmentJob)
+            .where(EnrichmentJob.id == uuid.UUID(second["enrichment_job_id"]))
+            .values(status=Status.RUNNING, attempts=1)
+        )
+        await s.commit()
+    assert await _notifications(app_kit) == []
+
+    async with app_kit.sessionmaker() as s:
+        assert await give_up(s, uuid.UUID(second["enrichment_job_id"]), error="kept failing") == Status.FAILED
+    job = await _job(app_kit, second["enrichment_job_id"])
+    assert (job.status, job.error_message) == (Status.FAILED, "kept failing")
+    (note,) = await _notifications(app_kit)
+    assert note.data["total"] == 2 and note.data["failed"] == 1
+
+    async with app_kit.sessionmaker() as s:  # once only
+        assert await give_up(s, uuid.UUID(second["enrichment_job_id"]), error="again") is None

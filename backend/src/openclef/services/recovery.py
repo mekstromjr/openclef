@@ -55,7 +55,10 @@ class PurgeResult:
     tracks: int = 0
     setlists: int = 0
     files: int = 0
+    # Files whose delete failed: orphans, or kept in storage_purges to retry.
     failed: int = 0
+    # Items that raised and were rolled back, left for the next run.
+    skipped: int = 0
 
 
 def _part_keys(storage_key: str, part_id: uuid.UUID, thumb: str | None, display: str | None) -> list[str]:
@@ -81,139 +84,158 @@ async def _piece_keys(db: AsyncSession, arrangement_id: uuid.UUID) -> list[str]:
 
 
 async def purge_deleted(db: AsyncSession, storage: Storage, *, now: datetime | None = None) -> PurgeResult:
-    """Erase pieces deleted longer ago than the retention, and files whose
-    purge time has passed. One piece per transaction, so a restore never
-    waits long and a failure leaves the rest for the next run."""
+    """Erase pieces, parts, tracks and setlists deleted longer ago than the
+    retention, and files whose purge time has passed. One item per
+    transaction, so a restore never waits long. An item that fails is
+    rolled back, logged and left for the next run; the rest still go, and
+    so does the backup after them (openclef#100)."""
     result = PurgeResult()
     clock = now or (await db.execute(select(func.now()))).scalar_one()
     cutoff = clock - retention()
-    due = (
-        await db.execute(
-            select(Arrangement.id)
-            .where(Arrangement.deleted_at.is_not(None), Arrangement.deleted_at < cutoff)
-            .order_by(Arrangement.deleted_at)
-        )
-    ).scalars().all()
-    for arrangement_id in due:
-        # Re-checked under the lock: a restore may have won meanwhile.
-        locked = (
-            await db.execute(
-                select(Arrangement.id)
-                .where(
-                    Arrangement.id == arrangement_id,
-                    Arrangement.deleted_at.is_not(None),
-                    Arrangement.deleted_at < cutoff,
-                )
-                .with_for_update(skip_locked=True)
-            )
-        ).first()
-        if locked is None:
-            await db.rollback()
-            continue
-        keys = await _piece_keys(db, arrangement_id)
-        # Entries can't come back now; they stay as deleted entries.
-        await db.execute(
-            update(SetlistItem)
-            .where(SetlistItem.removed_arrangement_id == arrangement_id)
-            .values(removed_arrangement_id=None, removed_part_id=None)
-            .execution_options(synchronize_session=False)
-        )
-        # The foreign keys cascade parts, tags, flows and notes.
-        await db.execute(delete(Arrangement).where(Arrangement.id == arrangement_id))
-        await db.commit()
-        result.pieces += 1
-        for key in keys:
-            result.failed += not await _erase(storage, key)
-        log.info("openclef.recovery.piece_purged", arrangement_id=str(arrangement_id), files=len(keys))
 
-    for part_id in (
-        await db.execute(
-            select(Part.id)
-            .where(Part.deleted_at.is_not(None), Part.deleted_at < cutoff)
-            .order_by(Part.deleted_at)
-        )
-    ).scalars().all():
-        row = (
-            await db.execute(
-                select(Part.storage_key, Part.id, Part.thumbnail_storage_key, Part.display_storage_key)
-                .where(Part.id == part_id, Part.deleted_at.is_not(None), Part.deleted_at < cutoff)
-                .with_for_update(skip_locked=True)
-            )
-        ).first()
-        if row is None:  # restored meanwhile, or purged with its piece
-            await db.rollback()
-            continue
-        # Tracks pinned to it cascade with it; their files don't.
-        pinned = (await db.execute(select(Track.storage_key).where(Track.part_id == part_id))).scalars().all()
-        keys = list(dict.fromkeys([*_part_keys(*row), *pinned]))
-        # Notes, the page flow and pinned tracks cascade; entries that chose
-        # it lose the choice (SET NULL) and keep playing the first part.
-        await db.execute(delete(Part).where(Part.id == part_id))
-        await db.commit()
-        result.parts += 1
-        for key in keys:
-            result.failed += not await _erase(storage, key)
-        log.info("openclef.recovery.part_purged", part_id=str(part_id), files=len(keys))
+    async def each(kind: str, ids, purge) -> None:
+        for item_id in ids:
+            try:
+                await purge(db, storage, item_id, cutoff, result)
+            except Exception:
+                await db.rollback()
+                result.skipped += 1
+                log.exception("openclef.recovery.purge_failed", kind=kind, id=str(item_id))
 
-    for track_id in (
-        await db.execute(
-            select(Track.id)
-            .where(Track.deleted_at.is_not(None), Track.deleted_at < cutoff)
-            .order_by(Track.deleted_at)
+    def due(model):
+        return (
+            select(model.id)
+            .where(model.deleted_at.is_not(None), model.deleted_at < cutoff)
+            .order_by(model.deleted_at)
         )
-    ).scalars().all():
-        key = (
-            await db.execute(
-                select(Track.storage_key)
-                .where(Track.id == track_id, Track.deleted_at.is_not(None), Track.deleted_at < cutoff)
-                .with_for_update(skip_locked=True)
-            )
-        ).scalar_one_or_none()
-        if key is None:  # restored meanwhile, or purged with its part or piece
-            await db.rollback()
-            continue
-        await db.execute(delete(Track).where(Track.id == track_id))
-        await db.commit()
-        result.tracks += 1
-        result.failed += not await _erase(storage, key)
-        log.info("openclef.recovery.track_purged", track_id=str(track_id))
 
-    for setlist_id in (
-        await db.execute(
-            select(Setlist.id)
-            .where(Setlist.deleted_at.is_not(None), Setlist.deleted_at < cutoff)
-            .order_by(Setlist.deleted_at)
-        )
-    ).scalars().all():
-        locked = (
-            await db.execute(
-                select(Setlist.id)
-                .where(Setlist.id == setlist_id, Setlist.deleted_at.is_not(None), Setlist.deleted_at < cutoff)
-                .with_for_update(skip_locked=True)
-            )
-        ).first()
-        if locked is None:
-            await db.rollback()
-            continue
-        # Entries and shares cascade.
-        await db.execute(delete(Setlist).where(Setlist.id == setlist_id))
-        await db.commit()
-        result.setlists += 1
-        log.info("openclef.recovery.setlist_purged", setlist_id=str(setlist_id))
-
+    await each("piece", (await db.execute(due(Arrangement))).scalars().all(), _purge_piece)
+    await each("part", (await db.execute(due(Part))).scalars().all(), _purge_part)
+    await each("track", (await db.execute(due(Track))).scalars().all(), _purge_track)
+    await each("setlist", (await db.execute(due(Setlist))).scalars().all(), _purge_setlist)
     files = (
         await db.execute(
             select(StoragePurge.key).where(StoragePurge.purge_after <= clock).order_by(StoragePurge.purge_after)
         )
     ).scalars().all()
-    for key in files:
-        if await _erase(storage, key):
-            await db.execute(delete(StoragePurge).where(StoragePurge.key == key))
-            await db.commit()
-            result.files += 1
-        else:
-            result.failed += 1  # kept, so the next run tries again
+    await each("file", files, _purge_file)
     return result
+
+
+# Each purges one item in its own transaction. The row is re-checked under
+# its lock (skip_locked: a restore holding it wins, and the next run tries
+# again); rows go first and files after the commit.
+
+
+async def _purge_piece(
+    db: AsyncSession, storage: Storage, arrangement_id: uuid.UUID, cutoff: datetime, result: PurgeResult
+) -> None:
+    locked = (
+        await db.execute(
+            select(Arrangement.id)
+            .where(
+                Arrangement.id == arrangement_id,
+                Arrangement.deleted_at.is_not(None),
+                Arrangement.deleted_at < cutoff,
+            )
+            .with_for_update(skip_locked=True)
+        )
+    ).first()
+    if locked is None:
+        await db.rollback()
+        return
+    keys = await _piece_keys(db, arrangement_id)
+    # Entries can't come back now; they stay as deleted entries.
+    await db.execute(
+        update(SetlistItem)
+        .where(SetlistItem.removed_arrangement_id == arrangement_id)
+        .values(removed_arrangement_id=None, removed_part_id=None)
+        .execution_options(synchronize_session=False)
+    )
+    # The foreign keys cascade parts, tags, flows and notes.
+    await db.execute(delete(Arrangement).where(Arrangement.id == arrangement_id))
+    await db.commit()
+    result.pieces += 1
+    for key in keys:
+        result.failed += not await _erase(storage, key)
+    log.info("openclef.recovery.piece_purged", arrangement_id=str(arrangement_id), files=len(keys))
+
+
+async def _purge_part(
+    db: AsyncSession, storage: Storage, part_id: uuid.UUID, cutoff: datetime, result: PurgeResult
+) -> None:
+    row = (
+        await db.execute(
+            select(Part.storage_key, Part.id, Part.thumbnail_storage_key, Part.display_storage_key)
+            .where(Part.id == part_id, Part.deleted_at.is_not(None), Part.deleted_at < cutoff)
+            .with_for_update(skip_locked=True)
+        )
+    ).first()
+    if row is None:  # restored meanwhile, or purged with its piece
+        await db.rollback()
+        return
+    # Tracks pinned to it cascade with it; their files don't.
+    pinned = (await db.execute(select(Track.storage_key).where(Track.part_id == part_id))).scalars().all()
+    keys = list(dict.fromkeys([*_part_keys(*row), *pinned]))
+    # Notes, the page flow and pinned tracks cascade; entries that chose
+    # it lose the choice (SET NULL) and keep playing the first part.
+    await db.execute(delete(Part).where(Part.id == part_id))
+    await db.commit()
+    result.parts += 1
+    for key in keys:
+        result.failed += not await _erase(storage, key)
+    log.info("openclef.recovery.part_purged", part_id=str(part_id), files=len(keys))
+
+
+async def _purge_track(
+    db: AsyncSession, storage: Storage, track_id: uuid.UUID, cutoff: datetime, result: PurgeResult
+) -> None:
+    key = (
+        await db.execute(
+            select(Track.storage_key)
+            .where(Track.id == track_id, Track.deleted_at.is_not(None), Track.deleted_at < cutoff)
+            .with_for_update(skip_locked=True)
+        )
+    ).scalar_one_or_none()
+    if key is None:  # restored meanwhile, or purged with its part or piece
+        await db.rollback()
+        return
+    await db.execute(delete(Track).where(Track.id == track_id))
+    await db.commit()
+    result.tracks += 1
+    result.failed += not await _erase(storage, key)
+    log.info("openclef.recovery.track_purged", track_id=str(track_id))
+
+
+async def _purge_setlist(
+    db: AsyncSession, storage: Storage, setlist_id: uuid.UUID, cutoff: datetime, result: PurgeResult
+) -> None:
+    locked = (
+        await db.execute(
+            select(Setlist.id)
+            .where(Setlist.id == setlist_id, Setlist.deleted_at.is_not(None), Setlist.deleted_at < cutoff)
+            .with_for_update(skip_locked=True)
+        )
+    ).first()
+    if locked is None:
+        await db.rollback()
+        return
+    # Entries and shares cascade.
+    await db.execute(delete(Setlist).where(Setlist.id == setlist_id))
+    await db.commit()
+    result.setlists += 1
+    log.info("openclef.recovery.setlist_purged", setlist_id=str(setlist_id))
+
+
+async def _purge_file(
+    db: AsyncSession, storage: Storage, key: str, cutoff: datetime, result: PurgeResult
+) -> None:
+    if not await _erase(storage, key):
+        result.failed += 1  # kept, so the next run tries again
+        return
+    await db.execute(delete(StoragePurge).where(StoragePurge.key == key))
+    await db.commit()
+    result.files += 1
 
 
 async def _erase(storage: Storage, key: str) -> bool:

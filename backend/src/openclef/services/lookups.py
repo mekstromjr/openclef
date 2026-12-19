@@ -180,6 +180,19 @@ async def run_lookup(
     return await _finish(db, job, batch, Status.SUCCEEDED if ranked.worth_suggesting else Status.NO_MATCH)
 
 
+async def give_up(db: AsyncSession, job_id: uuid.UUID, *, error: str) -> Status | None:
+    """Finish a job its worker could not run (an error MusicBrainz's
+    busy signal doesn't cover, retried until Dramatiq gave up), so it
+    doesn't wait forever and its batch is still reported (openclef#100).
+    None when it had already finished, or is gone."""
+    job, batch = await _lock(db, job_id)
+    if job is None or job.status in FINISHED:
+        await db.rollback()
+        return None
+    log.warning("openclef.lookup.gave_up", job_id=str(job_id), attempts=job.attempts, error=error)
+    return await _finish(db, job, batch, Status.FAILED, error=error)
+
+
 async def _lock(
     db: AsyncSession, job_id: uuid.UUID
 ) -> tuple[EnrichmentJob | None, list[EnrichmentJob]]:

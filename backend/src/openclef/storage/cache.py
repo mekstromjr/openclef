@@ -26,7 +26,7 @@ from pathlib import Path
 
 import aiofiles
 
-from openclef.storage._protocol import Storage, StorageMeta
+from openclef.storage._protocol import Storage, StorageMeta, prime, temp_beside
 
 
 THUMBNAIL_PREFIX = "thumbnails/"
@@ -124,7 +124,7 @@ class ThumbnailCachedStorage:
     async def get(self, key: str) -> AsyncIterator[bytes]:
         if not key.startswith(THUMBNAIL_PREFIX):
             return await self._upstream.get(key)
-        return self._cached_get(key)
+        return await prime(self._cached_get(key))
 
     async def get_range(self, key: str, start: int, end: int) -> AsyncIterator[bytes]:
         # Only whole thumbnails are cached; ranges always go upstream.
@@ -140,14 +140,20 @@ class ThumbnailCachedStorage:
 
         # Miss — fetch from upstream, tee into cache, yield to caller.
         path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(".tmp")
+        tmp = temp_beside(path)
         size = 0
-        async with aiofiles.open(tmp, "wb") as f:
-            async for chunk in await self._upstream.get(key):
-                size += len(chunk)
-                await f.write(chunk)
-                yield chunk
-        await asyncio.to_thread(os.replace, tmp, path)
+        try:
+            async with aiofiles.open(tmp, "wb") as f:
+                async for chunk in await self._upstream.get(key):
+                    size += len(chunk)
+                    await f.write(chunk)
+                    yield chunk
+            await asyncio.to_thread(os.replace, tmp, path)
+        except BaseException:
+            # A failed or abandoned download (the client hung up) leaves
+            # nothing behind, and nothing half-written in the cache.
+            tmp.unlink(missing_ok=True)
+            raise
         await asyncio.to_thread(self._index_record, _key_hash(key), size)
         await asyncio.to_thread(self._enforce_cap)
 

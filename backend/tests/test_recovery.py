@@ -155,3 +155,51 @@ async def test_housekeeping_skips_while_another_pass_holds_the_lock(app_kit, dat
         assert await asyncio.wait_for(run_once(), 30) is True
     finally:
         await engine.dispose()
+
+
+# --- One failure doesn't stop the rest (openclef#100) -------------------
+
+
+async def test_a_piece_that_fails_to_purge_leaves_the_others_to_go(app_kit, monkeypatch):
+    from openclef.services import recovery
+
+    await _user(app_kit, "boss", role=UserRole.ADMIN)
+    await _login(app_kit, "boss")
+    stuck, _ = await _piece(app_kit, "Stuck")
+    fine, _ = await _piece(app_kit, "Fine")
+    # Deleted first, so it comes first on every run: it used to stop them all.
+    assert (await app_kit.client.delete(f"/api/v1/arrangements/{stuck}")).status_code == 204
+    assert (await app_kit.client.delete(f"/api/v1/arrangements/{fine}")).status_code == 204
+
+    real_keys = recovery._piece_keys
+
+    async def keys(db, arrangement_id):
+        if str(arrangement_id) == stuck:
+            raise RuntimeError("simulated failure")
+        return await real_keys(db, arrangement_id)
+
+    monkeypatch.setattr(recovery, "_piece_keys", keys)
+    result = await purge_after_retention(app_kit)
+    assert (result.pieces, result.skipped) == (1, 1)
+    left = [p["id"] for p in (await app_kit.client.get(LIST)).json()["pieces"]]
+    assert left == [stuck]
+
+    monkeypatch.setattr(recovery, "_piece_keys", real_keys)
+    assert (await purge_after_retention(app_kit)).pieces == 1  # the next run takes it
+
+
+async def test_a_failing_purge_still_lets_the_backup_run(app_kit, monkeypatch):
+    from openclef.workers import housekeeping
+
+    async def broken(*args, **kwargs):
+        raise RuntimeError("simulated failure")
+
+    backups = []
+
+    async def backup_step(session, storage, *, requested):
+        backups.append(requested)
+
+    monkeypatch.setattr(housekeeping, "purge_deleted", broken)
+    monkeypatch.setattr(housekeeping, "backup_step", backup_step)
+    assert await asyncio.wait_for(housekeeping.run_once(requested_backup=True), 30) is True
+    assert backups == [True]

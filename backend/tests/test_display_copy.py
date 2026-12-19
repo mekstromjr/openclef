@@ -127,3 +127,16 @@ def test_a_fax_image_past_the_worker_budget_is_left(tmp_path):
     assert result.shrunk == 0 and result.skipped == {"too_large": 1}
     assert not target.exists()
     assert build_display_copy(str(source), str(target), max_dpi=300, max_pixels=1200 * 1200).shrunk == 1
+
+
+def test_a_jpeg_is_capped_by_the_size_it_really_decodes_at(tmp_path):
+    # openclef#100: the JPEG branch had no cap. A 1200 x 1200 px JPEG
+    # shrinking 4x decodes at 1/4 (300 x 300 = 90,000 px) thanks to
+    # draft(): that, not the full size, is what the budget measures.
+    source, target = tmp_path / "in.pdf", tmp_path / "out.pdf"
+    source.write_bytes(make_scan_pdf(1200, mode="RGB", line_px=8))
+    result = build_display_copy(str(source), str(target), max_dpi=300, max_pixels=300 * 300 - 1)
+    assert result.shrunk == 0 and result.skipped == {"too_large": 1}
+    assert not target.exists()
+    assert build_display_copy(str(source), str(target), max_dpi=300, max_pixels=300 * 300).shrunk == 1
+

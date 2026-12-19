@@ -24,6 +24,7 @@ import json
 import os
 import re
 import tarfile
+import tempfile
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -35,7 +36,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from openclef.config import Settings, get_settings
 from openclef.services.backup import DUMP_NAME, FORMAT_VERSION, MANIFEST_NAME
-from openclef.storage import Storage
+from openclef.storage import Storage, StorageError
 
 log = structlog.get_logger()
 
@@ -105,9 +106,13 @@ class Checked:
 def read_archive(path: Path, folder: Path, *, expected_revision: str) -> Archive:
     """Take the manifest and dump out of an uploaded archive into `folder`
     and check they are an OpenClef backup this build can restore. Only
-    those two members are read, by name; nothing else is extracted."""
+    those two members are read, by name; nothing else is extracted.
+
+    Plain tar only, as `write_backup` writes it: a compressed archive would
+    be decompressed whole before any size check (openclef#100). Blocking
+    file work: call it from a thread."""
     try:
-        with tarfile.open(path, mode="r:*") as archive:
+        with tarfile.open(path, mode="r:") as archive:
             members = {m.name: m for m in archive.getmembers()}
             manifest_member = members.get(MANIFEST_NAME)
             dump_member = members.get(DUMP_NAME)
@@ -118,14 +123,16 @@ def read_archive(path: Path, folder: Path, *, expected_revision: str) -> Archive
             if manifest_member.size > MAX_MANIFEST_BYTES or dump_member.size > MAX_DUMP_BYTES:
                 raise RestoreRefused("not_a_backup", "a member is too large")
             source = archive.extractfile(manifest_member)
-            assert source is not None
+            if source is None:
+                raise RestoreRefused("not_a_backup", "manifest.json can't be read")
             try:
                 manifest = json.loads(source.read())
             except ValueError:
                 raise RestoreRefused("not_a_backup", "manifest.json isn't JSON") from None
             dump = folder / DUMP_NAME
             source = archive.extractfile(dump_member)
-            assert source is not None
+            if source is None:
+                raise RestoreRefused("not_a_backup", "openclef.dump can't be read")
             with open(dump, "wb") as out:
                 while chunk := source.read(1024 * 1024):
                     out.write(chunk)
@@ -154,7 +161,13 @@ async def check_files(storage: Storage, archive: Archive) -> Checked:
     missing: list[str] = []
     found = 0
     for key in keys:
-        if await storage.exists(key):
+        try:
+            present = await storage.exists(key)
+        except StorageError:
+            # Not a key this app writes (`../`, an absolute path): the
+            # manifest wasn't made by a backup (openclef#100).
+            raise RestoreRefused("not_a_backup", f"manifest.json names an invalid file: {key!r}") from None
+        if present:
             found += 1
         else:
             missing.append(key)
@@ -337,15 +350,17 @@ async def restore_upload(
     """Check an uploaded archive and, unless `dry_run`, restore it. The
     caller's session is ended before the load, so it holds no locks the
     guard would wait for."""
-    import tempfile
-
     busy = await rows_in_the_way(db, allowed_user)
     await db.rollback()
     if busy:
         raise RestoreRefused("not_empty", ", ".join(busy))
     with tempfile.TemporaryDirectory(prefix="openclef-restore-") as tmp:
         folder = Path(tmp)
-        archive = read_archive(upload_path, folder, expected_revision=expected_revision)
+        # Up to 2 GiB of tar reading and writing: off the event loop, so
+        # every other request keeps being answered meanwhile.
+        archive = await asyncio.to_thread(
+            read_archive, upload_path, folder, expected_revision=expected_revision
+        )
         checked = await check_files(storage, archive)
         if not dry_run:
             await load_dump(archive, folder, allowed_user=allowed_user, settings=settings)

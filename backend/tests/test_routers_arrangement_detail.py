@@ -111,6 +111,34 @@ async def test_patch_can_clear_an_optional_field(app_kit):
     assert r.json()["difficulty"] is None
 
 
+async def test_patch_refuses_null_for_a_list_and_clears_it_with_empty(app_kit):
+    # openclef#100: null for a NOT NULL list reached the database (a 500).
+    await _user(app_kit, "member")
+    await _login(app_kit, "member")
+    arrangement_id = (await _upload(app_kit, composer=["Fauré"]))["arrangement"]["id"]
+    url = f"/api/v1/arrangements/{arrangement_id}"
+    for field in ("composer", "arranger", "lyricist", "instrumentation", "alternative_titles", "language"):
+        r = await app_kit.client.patch(url, json={field: None})
+        assert (r.status_code, r.json()["detail"]) == (422, f"{field}_cannot_be_null"), r.text
+    r = await app_kit.client.patch(url, json={"composer": []})
+    assert r.status_code == 200 and r.json()["composer"] == []
+
+
+async def test_patch_sets_and_clears_the_musicbrainz_work(app_kit):
+    # openclef#100: strict mode refused the id as a JSON string.
+    await _user(app_kit, "member")
+    await _login(app_kit, "member")
+    arrangement_id = (await _upload(app_kit))["arrangement"]["id"]
+    url = f"/api/v1/arrangements/{arrangement_id}"
+    work = "5f2b9d3e-1c1a-4f3e-9b6a-0c8e2b7d4a11"
+    r = await app_kit.client.patch(url, json={"musicbrainz_work_id": work})
+    assert r.status_code == 200, r.text
+    assert r.json()["musicbrainz_work_id"] == work
+    r = await app_kit.client.patch(url, json={"musicbrainz_work_id": None})
+    assert r.status_code == 200 and r.json()["musicbrainz_work_id"] is None
+    assert (await app_kit.client.patch(url, json={"musicbrainz_work_id": "not-a-uuid"})).status_code == 422
+
+
 async def test_delete_by_an_admin_hides_the_piece_until_the_purge(app_kit):
     """A deleted piece is gone for everyone at once, but its rows and files
     wait for the purge after the retention (openclef#45)."""

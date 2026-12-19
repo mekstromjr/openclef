@@ -17,7 +17,7 @@ import aioboto3
 from botocore.config import Config
 from botocore.exceptions import ClientError
 
-from openclef.storage._protocol import KeyNotFoundError, StorageError, StorageMeta
+from openclef.storage._protocol import KeyNotFoundError, StorageError, StorageMeta, prime
 
 
 class S3Storage:
@@ -66,11 +66,12 @@ class S3Storage:
 
     async def get(self, key: str) -> AsyncIterator[bytes]:
         # The aioboto3 client + body must stay open for the duration of
-        # the iterator, so the generator owns the context lifetime.
-        return self._stream(key)
+        # the iterator, so the generator owns the context lifetime. Primed,
+        # so a missing key raises here rather than once the body is read.
+        return await prime(self._stream(key))
 
     async def get_range(self, key: str, start: int, end: int) -> AsyncIterator[bytes]:
-        return self._stream(key, f"bytes={start}-{end}")
+        return await prime(self._stream(key, f"bytes={start}-{end}"))
 
     async def _stream(self, key: str, byte_range: str | None = None) -> AsyncIterator[bytes]:
         extra = {"Range": byte_range} if byte_range else {}

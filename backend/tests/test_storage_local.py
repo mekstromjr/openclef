@@ -112,3 +112,25 @@ async def test_get_range_returns_the_inclusive_slice(storage):
 async def test_get_range_missing_raises(storage):
     with pytest.raises(KeyNotFoundError):
         await storage.get_range("tracks/none.mp3", 0, 1)
+
+
+async def test_a_failed_write_leaves_neither_file_nor_temp(storage, tmp_path):
+    # openclef#100: the temp file used to stay behind (and was shared by
+    # two writers of one key).
+    async def broken() -> AsyncIterator[bytes]:
+        yield b"half a score"
+        raise RuntimeError("the upload stopped")
+
+    with pytest.raises(RuntimeError):
+        await storage.put("scores/a/b.pdf", broken())
+    assert list((tmp_path / "data" / "scores" / "a").iterdir()) == []
+
+
+async def test_written_files_keep_the_usual_permissions(storage, tmp_path):
+    import os
+    import stat
+
+    await storage.put("scores/a/b.pdf", _stream(b"%PDF"))
+    umask = os.umask(0)
+    os.umask(umask)
+    assert stat.S_IMODE(os.stat(tmp_path / "data" / "scores" / "a" / "b.pdf").st_mode) == 0o666 & ~umask

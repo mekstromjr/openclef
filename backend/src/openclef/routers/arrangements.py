@@ -585,6 +585,15 @@ async def update_arrangement(
     changes = payload.model_dump(exclude_unset=True)
     if "title" in changes and not changes["title"]:
         raise HTTPException(status_code=422, detail="title_required")
+    # Null means "no value" only where the column allows it. A list such
+    # as `composer` is cleared with [], never null (openclef#100).
+    columns = Arrangement.__table__.columns
+    not_nullable = sorted(
+        name for name, value in changes.items()
+        if value is None and name in columns and not columns[name].nullable
+    )
+    if not_nullable:
+        raise HTTPException(status_code=422, detail=f"{not_nullable[0]}_cannot_be_null")
     # Tags are rows of their own: set them apart from the columns. None
     # (or leaving them out) keeps the piece's tags as they are.
     tags = changes.pop("tags", None)

@@ -131,24 +131,44 @@ async def update_user(
 async def _check_demotion(db: AsyncSession, user: User, admin: User) -> None:
     """Refuse a demotion that could leave nobody able to manage the install
     (openclef#99), with the same guards as deletion: not yourself, not the
-    break-glass account, and never the last admin.
-
-    The admin rows are locked first. Two admins demoting each other at
-    once would otherwise each see one admin left, and both succeed; with
-    the lock the second waits, then finds its own row already demoted."""
+    break-glass account, and never the last admin."""
     if user.id == admin.id:
         raise HTTPException(status_code=409, detail="cannot_demote_self")
     if user.username == get_settings().admin_user:
         raise HTTPException(status_code=409, detail="cannot_demote_break_glass")
-    admins = (
-        await db.execute(
-            select(User.id).where(User.role == UserRole.ADMIN).with_for_update()
-        )
-    ).scalars().all()
+    await _keep_an_admin(db, user, admin)
+
+
+async def _keep_an_admin(db: AsyncSession, losing: User, admin: User) -> None:
+    """Before `losing` stops being an admin (demoted or deleted): lock the
+    admin rows, then require that the caller still is one and that another
+    admin remains (openclef#99, #100).
+
+    Two admins demoting or deleting each other at once would otherwise each
+    see one admin left, and both succeed. With the lock the second waits,
+    then finds its own row already gone. The rows are taken in id order, as
+    every caller takes them, so two requests wait for each other and never
+    deadlock.
+
+    NO KEY UPDATE (`key_share=True`), not FOR UPDATE: it still makes two of
+    these wait for each other, but lets foreign-key checks through. A
+    setlist save by the admin being deleted inserts rows naming them, and
+    that check takes KEY SHARE on their row while the save holds the
+    setlist the deletion wants next: FOR UPDATE here would deadlock it."""
+    admins = set(
+        (
+            await db.execute(
+                select(User.id)
+                .where(User.role == UserRole.ADMIN)
+                .order_by(User.id)
+                .with_for_update(key_share=True)
+            )
+        ).scalars()
+    )
     if admin.id not in admins:
-        # Demoted by another admin while this request waited for the lock.
+        # Demoted or deleted by another admin while this request waited.
         raise HTTPException(status_code=403, detail="admin_required")
-    if not set(admins) - {user.id}:
+    if not admins - {losing.id}:
         raise HTTPException(status_code=409, detail="last_admin")
 
 
@@ -213,6 +233,8 @@ async def delete_user(
     in the deletion plan, or the suggested one; the rest are deleted.
     `arrangements` in the body is ignored."""
     user = await _deletable(db, user_id, admin)
+    if user.role == UserRole.ADMIN:
+        await _keep_an_admin(db, user, admin)
     body = body or UserDeletion()
     try:
         keys = await delete_account(
