@@ -66,6 +66,7 @@
     <div class="space-y-3">
       <label class="block text-sm">
         <span class="text-clef-stone-300">Username</span>
+        <!-- svelte-ignore a11y_autofocus -->
         <input
           type="text"
           bind:value={username}

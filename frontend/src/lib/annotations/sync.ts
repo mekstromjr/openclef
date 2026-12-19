@@ -29,7 +29,7 @@ export interface Server<L extends SavedLayer = SavedLayer> {
 
 export const layerKey = (page: number, visibility: Visibility) => `${page}:${visibility}`;
 
-export function parseKey(at: string): [number, Visibility] {
+function parseKey(at: string): [number, Visibility] {
   const [page, visibility] = at.split(':');
   return [Number(page), visibility as Visibility];
 }

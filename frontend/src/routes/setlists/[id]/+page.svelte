@@ -373,8 +373,8 @@
     {:else}
       <ol bind:this={list} class="space-y-2 {drag ? 'select-none' : ''}">
         {#each entries as entry, index (`${index}:${entry.id ?? entry.arrangement_id}`)}
-          {@const parts = partsByArrangement[entry.arrangement_id ?? ''] ?? []}
-          {@const label = entry.title ?? 'a piece not shared with you'}
+          {const parts = $derived(partsByArrangement[entry.arrangement_id ?? ''] ?? [])}
+          {const label = $derived(entry.title ?? 'a piece not shared with you')}
           <li
             style={rowStyle(index)}
             class="flex items-center gap-3 rounded-lg border bg-clef-charcoal px-3 py-2 {drag?.from === index

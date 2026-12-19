@@ -2,8 +2,7 @@
 
 `User.username` is `citext` so case-insensitive uniqueness comes "for
 free" from the citext extension's index behavior. `password_hash` is
-nullable because OIDC-only users have no local password (auth landing
-in ticket 0136 fills this in; the column shape is locked here).
+nullable because OIDC-only users have no local password.
 """
 from __future__ import annotations
 
@@ -18,6 +17,11 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from openclef.db import Base
 from openclef.models._types import pg_enum, utcnow_aware
 from openclef.models.enums import Theme, UserRole
+
+# Reserved: versions before the shared library gave a deleted account's
+# pieces to a placeholder user of this name. Such a row may still exist on
+# an older install, so it is kept out of people lists and can't be created.
+TOMBSTONE_USERNAME = "__deleted__"
 
 if TYPE_CHECKING:
     pass

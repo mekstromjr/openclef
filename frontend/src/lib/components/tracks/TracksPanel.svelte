@@ -105,7 +105,7 @@
   {#if tracks.length}
     <ul class="divide-y divide-clef-graphite-500/60">
       {#each tracks as track (track.id)}
-        {@const sounding = isLoaded(track.id) && player.playing}
+        {const sounding = $derived(isLoaded(track.id) && player.playing)}
         <li class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2" data-testid="track-row">
           <button
             type="button"

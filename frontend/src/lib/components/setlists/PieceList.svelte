@@ -63,7 +63,7 @@
     {#each rows as row (row.id)}
       <li>
         {#if row.playIndex !== null}
-          {@const playIndex = row.playIndex}
+          {const playIndex = $derived(row.playIndex)}
           <button
             type="button"
             onclick={() => onChoose(playIndex)}

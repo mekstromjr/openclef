@@ -179,7 +179,7 @@
       {:else if tools.tab === 'pipe'}
         <div class="grid grid-cols-4 gap-1.5" data-testid="pipe-notes">
           {#each NOTE_NAMES as name, index (name)}
-            {@const midi = midiOf(index, tools.octave)}
+            {const midi = $derived(midiOf(index, tools.octave))}
             <button
               type="button"
               onclick={() => tools.play(midi)}

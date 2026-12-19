@@ -51,8 +51,8 @@ export function midiOf(nameIndex: number, octave: number): number {
 /** The lowest and highest pitches the tuner listens for: a cello's or
  * bass voice's low C (about 65 Hz) with room below, and well above a
  * violin's E string. */
-export const LOWEST_HZ = 50;
-export const HIGHEST_HZ = 1500;
+const LOWEST_HZ = 50;
+const HIGHEST_HZ = 1500;
 
 /**
  * YIN's absolute threshold (de Cheveigné and Kawahara, 2002, section

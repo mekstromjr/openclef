@@ -22,11 +22,11 @@ from openclef.auth.deps import get_current_user
 from openclef.db import get_session
 from openclef.models.setlist import Setlist
 from openclef.models.sharing import ShareRequest
-from openclef.models.user import User
+from openclef.models.user import TOMBSTONE_USERNAME, User
 from openclef.schemas import Person, ShareRequestApprove, ShareRequestCreate, ShareRequestRead
 from openclef.services.access import visible_setlists
 from openclef.services.notifications import NotificationKind, notify
-from openclef.services.share_ops import TOMBSTONE_USERNAME, share_setlist_with
+from openclef.services.share_ops import share_setlist_with
 
 router = APIRouter(prefix="/api/v1/share-requests", tags=["sharing"])
 
@@ -81,7 +81,7 @@ async def pending(
     """Pending requests for one setlist, for its owner (others get 403)."""
     item = await _setlist(db, user, setlist_id)
     if item.owner_id != user.id:
-        raise HTTPException(status_code=403, detail="not_owner")
+        raise HTTPException(status_code=403, detail="not_setlist_owner")
     requester, target = aliased(User), aliased(User)
     rows = await db.execute(
         select(ShareRequest, requester, target)
@@ -111,7 +111,7 @@ async def _owned_request(db: AsyncSession, request_id: uuid.UUID, user: User):
     item = await _setlist(db, user, request.setlist_id, lock=True)
     # Checked now, not when asked: an account deletion may have moved it.
     if item.owner_id != user.id:
-        raise HTTPException(status_code=403, detail="not_owner")
+        raise HTTPException(status_code=403, detail="not_setlist_owner")
     return request, item
 
 

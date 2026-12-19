@@ -79,20 +79,20 @@ class SetlistItem(Base):
     part_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(), ForeignKey("parts.id", ondelete="SET NULL"), nullable=True
     )
-    # Who put the piece here. A shared setlist passes a piece on to its
-    # audience only when the person who added it owns it (openclef#60).
+    # Who put the piece here. Contributors may remove only their own entries.
     added_by: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
 
-    # Set together when the piece is deleted: its title then, who deleted it
-    # and when, and whose piece it was (that decides who may still see the
-    # title, see routers.setlists).
+    # Set together when the piece is deleted: its title then, and who
+    # deleted it and when. Everyone who sees the setlist sees that title.
     title_snapshot: Mapped[str | None] = mapped_column(Text(), nullable=True)
     deleted_by: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Who added the deleted piece to the library. Recorded, not read since
+    # the library became shared (openclef#85); kept to avoid a migration.
     piece_owner_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )

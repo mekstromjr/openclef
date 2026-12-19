@@ -7,7 +7,7 @@ from openclef.config import get_settings
 
 
 class Base(DeclarativeBase):
-    """Declarative base for ORM models. Real models land in ticket 0135."""
+    """Declarative base for the ORM models in `openclef.models`."""
 
 
 _settings = get_settings()

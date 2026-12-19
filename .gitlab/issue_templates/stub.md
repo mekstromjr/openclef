@@ -1,4 +1,4 @@
-<!-- Stub: a half-formed idea. Required: title + one paragraph. Promoted to a ticket later via /promote-stub. -->
+<!-- Stub: a half-formed idea. Required: title + one paragraph. Filled out into a full issue (the ticket template) once it's worth doing. -->
 ## Idea
 <one paragraph: what is the thing>
 

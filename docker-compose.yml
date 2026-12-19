@@ -1,9 +1,7 @@
-# OpenClef Compose stack — Phase 1 deployment-spine baseline (ticket 0134).
-# Purpose: prove the integrated path (FastAPI + Postgres + Redis + SvelteKit
-# build) works from a fresh checkout. Real prod runs in K3s via Flux; this
-# file is for local dev and OSS users who want a one-command stack.
+# OpenClef Compose stack: the app, its worker, Postgres and Redis in one
+# command, for local development and for self-hosting.
 #
-# Versions per CLAUDE.md design principle 6: pin image minor/patch.
+# Image versions are pinned to a minor/patch release, never `latest`.
 
 x-openclef-env: &openclef-env
   OPENCLEF_DATABASE_URL: postgresql+asyncpg://openclef:openclef@postgres:5432/openclef

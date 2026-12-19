@@ -18,8 +18,7 @@ from openclef.auth.deps import get_current_user
 from openclef.db import get_session
 from openclef.models.setlist import Setlist
 from openclef.models.sharing import Group, GroupMember, SetlistShare
-from openclef.models.user import User
-from openclef.routers.users import TOMBSTONE_USERNAME
+from openclef.models.user import TOMBSTONE_USERNAME, User
 from openclef.services.notifications import NotificationKind, group_members, notify
 from openclef.schemas import (
     GroupCreate,
@@ -149,7 +148,7 @@ async def rename_group(
 @router.delete("/groups/{group_id}", status_code=204)
 async def delete_group(group_id: uuid.UUID, user: CurrentUser, db: DbSession) -> Response:
     """Delete the group. Its members and shares go with it (foreign-key
-    cascades); the pieces stay with their owners."""
+    cascades); setlists shared with it stay with their owners."""
     group = await _owned_group(db, group_id, user)
     notify(
         db, await group_members(db, group.id), NotificationKind.GROUP_DELETED,

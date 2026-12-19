@@ -3,11 +3,9 @@
 A layer is one user's strokes on one page, private or general:
 
 - **Private** layers are seen only by their author, admins included.
-- **General** layers are seen by everyone who can open the part, for as
-  long as their author can open it too. An author who loses the piece
-  (unshared, or off the setlist that gave it to them) stops passing their
-  notes on, like contributors to a shared setlist (openclef#64). Deleting
-  an account deletes its layers (FK cascade).
+- **General** layers are seen by everyone who can open the part, which
+  in the shared library is every member. Deleting an account deletes its
+  layers (FK cascade).
 
 Every save is a new revision; the layer points at the latest. A save
 names the revision it was based on, so a second device editing the same
@@ -21,7 +19,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from starlette.concurrency import run_in_threadpool
-from sqlalchemy import delete, exists, or_, select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -29,7 +27,6 @@ from openclef.auth.deps import get_current_user
 from openclef.db import get_session
 from openclef.models.annotation import Annotation, AnnotationRevision
 from openclef.models.enums import AnnotationVisibility
-from openclef.models.library import Part
 from openclef.models.user import User
 from openclef.routers._deps import get_storage
 from openclef.routers.parts import _load_part, content_disposition
@@ -38,7 +35,6 @@ from openclef.schemas import (
     AnnotationLayerRead,
     AnnotationLayerWrite,
 )
-from openclef.services.access import visible_parts
 from openclef.services.pdf_export import ExportError, draw_notes
 from openclef.storage import KeyNotFoundError, Storage
 
@@ -62,22 +58,11 @@ def _read(layer: Annotation, author: User, strokes: list, user: User) -> Annotat
     )
 
 
-async def _can_open(db: AsyncSession, part_id: uuid.UUID, user: User) -> bool:
-    return bool(
-        await db.scalar(
-            select(
-                exists().where(Part.id == part_id, visible_parts(user))
-            )
-        )
-    )
-
-
 async def visible_layers(
     db: AsyncSession, part_id: uuid.UUID, user: User
 ) -> list[tuple[Annotation, User, list]]:
     """The layers `user` may see on this part, with their author and
-    strokes: all of their own, and everyone else's general ones whose author
-    can still open it. The caller has checked that `user` can open it. Used
+    strokes: all of their own, and everyone else's general ones. The caller has checked that `user` can open it. Used
     by the list below and by the export (openclef#67), so both follow the
     same rule."""
     rows = (
@@ -95,22 +80,13 @@ async def visible_layers(
             .order_by(Annotation.page_number, Annotation.created_at)
         )
     ).all()
-    # Whether each other author can still open the part. Few authors write
-    # on one part, so one check each is cheap.
-    allowed: dict[uuid.UUID, bool] = {user.id: True}
-    layers = []
-    for layer, author, payload in rows:
-        if author.id not in allowed:
-            allowed[author.id] = await _can_open(db, part_id, author)
-        if allowed[author.id]:
-            layers.append((layer, author, (payload or {}).get("strokes", [])))
-    return layers
+    return [(layer, author, (payload or {}).get("strokes", [])) for layer, author, payload in rows]
 
 
 @router.get("/{part_id}/annotations", response_model=list[AnnotationLayerRead])
 async def list_annotations(part_id: uuid.UUID, user: CurrentUser, db: DbSession) -> list[AnnotationLayerRead]:
     """The current user's layers on this part, and everyone else's general
-    ones whose author can still open it."""
+    ones."""
     await _load_part(db, part_id, user)
     return [_read(layer, author, strokes, user) for layer, author, strokes in await visible_layers(db, part_id, user)]
 

@@ -1,5 +1,5 @@
 /**
- * Sidebar nav for the in-app docs (ticket 0153).
+ * Sidebar nav for the in-app docs.
  *
  * Hand-maintained for now — keep it terse. When more guides/reference
  * content lands, consider auto-deriving from the route tree, but at

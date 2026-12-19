@@ -114,7 +114,8 @@ async def test_ask_approve_flow_for_a_setlist(app_kit):
     _ok(await app_kit.client.post("/api/v1/share-requests", json=ask), 202)
     _ok(await app_kit.client.post("/api/v1/share-requests", json=ask), 202)  # once is enough
     # Only the owner sees requests.
-    assert (await app_kit.client.get("/api/v1/share-requests", params={"setlist_id": setlist})).status_code == 403
+    r = await app_kit.client.get("/api/v1/share-requests", params={"setlist_id": setlist})
+    assert (r.status_code, r.json()["detail"]) == (403, "not_setlist_owner")
 
     await _as(app_kit, "target")
     assert await _kinds(app_kit) == []  # nothing until approved
@@ -147,7 +148,8 @@ async def test_decline_and_setlist_permission(app_kit):
     [request] = _ok(await app_kit.client.get("/api/v1/share-requests", params={"setlist_id": setlist}))
     # Someone else can't answer it.
     await _as(app_kit, "asker")
-    assert (await app_kit.client.post(f"/api/v1/share-requests/{request['id']}/decline")).status_code == 403
+    r = await app_kit.client.post(f"/api/v1/share-requests/{request['id']}/decline")
+    assert (r.status_code, r.json()["detail"]) == (403, "not_setlist_owner")
     await _as(app_kit, "owner")
     _ok(await app_kit.client.post(
         f"/api/v1/share-requests/{request['id']}/approve", json={"permission": "contribute"}

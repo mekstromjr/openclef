@@ -38,8 +38,8 @@
       </div>
       <ul class="max-h-48 space-y-1 overflow-y-auto pr-1" data-testid="voices">
         {#each player.voices as voice (voice.channel)}
-          {@const muted = player.mix.muted.includes(voice.channel)}
-          {@const solo = player.mix.solo.includes(voice.channel)}
+          {const muted = $derived(player.mix.muted.includes(voice.channel))}
+          {const solo = $derived(player.mix.solo.includes(voice.channel))}
           <li class="flex items-center gap-1.5" data-testid="voice">
             <span class="min-w-0 flex-1 truncate {audible(voice.channel, player.mix) ? '' : 'text-clef-stone-300/50 line-through'}">{voice.name}</span>
             <button

@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 #
 # OpenClef docs site — Astro Starlight static build served by nginx.
-# Versions pinned per CLAUDE.md design principle 6.
+# Image versions are pinned to a minor/patch release, never `latest`.
 #
 # Build:    docker build -t openclef-docs .
 # Run:      docker run --rm -p 8080:80 openclef-docs

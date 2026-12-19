@@ -5,7 +5,7 @@
   headings 2×, body 1×.
 
   Distinct from the eventual ⌘K score search (a feature of the running
-  library, not the docs). Ticket 0153.
+  library, not the docs).
 -->
 <script lang="ts">
   import { goto } from '$app/navigation';

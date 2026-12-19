@@ -184,11 +184,11 @@
   {/if}
 
   {#each SECTIONS as section (section.name)}
-    {@const entries = fullLists[section.name] ?? facets?.[section.name] ?? []}
-    {@const open = !folded.has(section.name)}
-    {@const all = expanded.has(section.name)}
-    {@const shown = shownValues(entries, params.getAll(section.name), all)}
-    {@const more = entries.length - shown.length}
+    {const entries = $derived(fullLists[section.name] ?? facets?.[section.name] ?? [])}
+    {const open = $derived(!folded.has(section.name))}
+    {const all = $derived(expanded.has(section.name))}
+    {const shown = $derived(shownValues(entries, params.getAll(section.name), all))}
+    {const more = $derived(entries.length - shown.length)}
     {#if entries.length}
       <section data-facet={section.name}>
         <h2>
@@ -213,7 +213,7 @@
         {#if open}
           <ul id="{idPrefix}-{section.name}" class="space-y-0.5 mt-1">
             {#each shown as entry (entry.value)}
-              {@const active = isActive(section.name, entry.value)}
+              {const active = $derived(isActive(section.name, entry.value))}
               <li>
                 <button
                   type="button"
@@ -261,7 +261,7 @@
       {#if found.length}
         <ul class="space-y-0.5" aria-label="Matching filters" data-testid="filter-matches">
           {#each found as match (`${match.facet}:${match.value}`)}
-            {@const active = isActive(match.facet, match.value)}
+            {const active = $derived(isActive(match.facet, match.value))}
             <li>
               <button
                 type="button"

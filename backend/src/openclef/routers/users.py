@@ -14,7 +14,6 @@ from __future__ import annotations
 import uuid
 from typing import Annotated
 
-import structlog
 from fastapi import APIRouter, Body, Depends, HTTPException, Response
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -25,8 +24,7 @@ from openclef.auth.hashing import hash_password
 from openclef.config import get_settings
 from openclef.db import get_session
 from openclef.models.enums import UserRole
-from openclef.models.user import User, UserSettings
-from openclef.routers._deps import get_storage
+from openclef.models.user import TOMBSTONE_USERNAME, User, UserSettings
 from openclef.schemas import (
     DeletionCounts,
     DeletionPlan,
@@ -41,16 +39,8 @@ from openclef.schemas import (
     UserUpdate,
 )
 from openclef.services.account_deletion import DeletionError, build_plan, delete_account
-from openclef.storage import Storage
-
-log = structlog.get_logger()
 
 router = APIRouter(prefix="/api/v1/users", tags=["users"])
-
-
-# Reserved: older versions gave a deleted account's pieces to a placeholder
-# user of this name.
-TOMBSTONE_USERNAME = "__deleted__"
 
 
 # --- Admin CRUD --------------------------------------------------------
@@ -225,7 +215,6 @@ async def delete_user(
     user_id: str,
     admin: Annotated[User, Depends(require_admin)],
     db: Annotated[AsyncSession, Depends(get_session)],
-    storage: Annotated[Storage, Depends(get_storage)],
     body: Annotated[UserDeletion | None, Body()] = None,
 ):
     """Delete an account (openclef#65, #85). Its pieces stay in the shared
@@ -237,7 +226,7 @@ async def delete_user(
         await _keep_an_admin(db, user, admin)
     body = body or UserDeletion()
     try:
-        keys = await delete_account(
+        await delete_account(
             db,
             user,
             admin,
@@ -254,11 +243,6 @@ async def delete_user(
         # setlist, a part uploaded). Nothing was deleted; try again.
         await db.rollback()
         raise HTTPException(status_code=409, detail="deletion_conflict") from None
-    for key in keys:
-        try:
-            await storage.delete(key)
-        except Exception as exc:  # an orphaned blob is harmless
-            log.warning("openclef.storage.delete_failed", key=key, error=str(exc))
     return Response(status_code=204)
 
 

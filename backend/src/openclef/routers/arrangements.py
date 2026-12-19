@@ -693,13 +693,13 @@ async def delete_arrangement(arrangement_id: uuid.UUID, user: CurrentUser, db: D
     """Delete a piece. Admins only: it's gone for everyone (openclef#85).
 
     The piece is hidden, not erased: it keeps its parts, files, tags and
-    notes until the worker purges it `deleted_retention_days` later, and an
-    admin can restore it until then (openclef#45). Setlist entries for it
+    notes until the worker purges it `deleted_retention_days` later, and any
+    member can restore it from Recently deleted until then (openclef#45). Setlist entries for it
     show as deleted with the title it had (openclef#64), and come back if
     it is restored."""
     arrangement = await _load_arrangement(db, arrangement_id, user)
     if not can_delete_piece(user):
-        raise HTTPException(status_code=403, detail="admins_only")
+        raise HTTPException(status_code=403, detail="admin_required")
     # Locks in the order saves and appends take them, setlist then piece, so
     # a delete racing a save waits instead of deadlocking. First the setlists
     # holding the piece (by id, so two deletes agree on the order).

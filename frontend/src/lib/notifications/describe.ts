@@ -48,7 +48,7 @@ export function itemsList(data: Record<string, unknown> | null): string {
 }
 
 /** Background MusicBrainz lookups after an upload ended (openclef#42). */
-export function lookupsFinished(n: Notification): Described {
+function lookupsFinished(n: Notification): Described {
   const count = (key: string) => (typeof n.data?.[key] === 'number' ? (n.data[key] as number) : 0);
   const total = count('total');
   const suggested = count('suggested');

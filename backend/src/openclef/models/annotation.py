@@ -1,9 +1,4 @@
-"""Annotations + revision history (Phase 2 schema, locked in Phase 1).
-
-The schema lives in this migration so the eventual Phase 2 UI rollout
-doesn't require a destructive ALTER on a populated table to add
-`user_id` (per-user annotation scope) or `current_revision_id`
-(undo/redo history).
+"""Annotations and their revision history.
 
 Storage shape: one `annotations` row per (user, part, page, visibility),
 a "layer"; one `annotation_revisions` row per save-point. Visibility was

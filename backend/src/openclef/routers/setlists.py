@@ -41,10 +41,9 @@ from openclef.models.enums import SharePermission
 from openclef.models.library import Arrangement, Part
 from openclef.models.setlist import Setlist, SetlistItem
 from openclef.models.sharing import Group, GroupMember, SetlistShare
-from openclef.models.user import User
+from openclef.models.user import TOMBSTONE_USERNAME, User
 from openclef.services.access_reasons import setlist_access
 from openclef.services.notifications import NotificationKind, group_members, notify
-from openclef.routers.users import TOMBSTONE_USERNAME
 from openclef.schemas import (
     SETLIST_MAX_ITEMS,
     AccessInfo,
@@ -632,8 +631,8 @@ async def update_share(
 
 @router.delete("/{setlist_id}/shares/{share_id}", status_code=204)
 async def remove_share(setlist_id: uuid.UUID, share_id: uuid.UUID, user: CurrentUser, db: DbSession) -> Response:
-    """Stop sharing. The people it reached lose the setlist, and pieces they
-    added stop passing on to anyone else (access rule 4)."""
+    """Stop sharing. The people it reached lose the setlist; entries they
+    added stay on it."""
     setlist = await _owned(db, setlist_id, user)
     share = await _share(db, setlist_id, share_id)
     await _notify_audience(db, setlist, share.user_id, share.group_id, NotificationKind.SETLIST_UNSHARED, user, None)

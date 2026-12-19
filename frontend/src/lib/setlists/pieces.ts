@@ -63,7 +63,7 @@ export function setPosition(entries: readonly Pick<SetlistEntry, 'available'>[],
 }
 
 /** The key that opens and closes the list. */
-export const PIECES_KEY = 'p';
+const PIECES_KEY = 'p';
 
 type Pressed = Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'altKey'>;
 

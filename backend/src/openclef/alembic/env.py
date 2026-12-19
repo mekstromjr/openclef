@@ -1,8 +1,7 @@
 """Alembic environment.
 
-The Phase 1 baseline migration is intentionally empty — it just establishes
-the `alembic_version` table so subsequent tickets (starting with 0135) can
-add real schema on top of a known revision.
+Runs the migrations in `versions/` with the async engine, against the
+configured database or a URL the caller set on the Config.
 """
 from __future__ import annotations
 
