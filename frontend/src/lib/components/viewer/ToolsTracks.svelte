@@ -54,7 +54,9 @@
   {:else if tracks === null}
     <p class="text-xs text-clef-stone-300">Loading tracks…</p>
   {:else if !ordered.length}
-    <p class="text-xs text-clef-stone-300">This piece has no practice tracks. Add them from the piece's page, under Tracks.</p>
+    <p class="text-xs text-clef-stone-300">
+      This piece has no practice tracks. Add them from the piece's page, under Tracks.
+    </p>
   {:else}
     <ul class="max-h-40 space-y-1 overflow-y-auto pr-1">
       {#each ordered as track (track.id)}
@@ -65,12 +67,20 @@
             type="button"
             onclick={() => listen(listening(track, piece))}
             aria-label={sounding ? `Pause ${track.label}` : `Play ${track.label}`}
-            class="flex min-h-11 w-full items-center gap-2 rounded px-2 text-left hover:bg-clef-graphite-700 {isLoaded(track.id) ? 'bg-clef-graphite-700' : ''}"
+            class="flex min-h-11 w-full items-center gap-2 rounded px-2 text-left hover:bg-clef-graphite-700 {isLoaded(
+              track.id
+            )
+              ? 'bg-clef-graphite-700'
+              : ''}"
             data-testid="tools-track"
           >
             <Icon name={sounding ? 'pause' : 'play'} class="h-4 w-4 shrink-0" />
-            <span class="min-w-0 flex-1 truncate">{track.label}{#if part}<span class="text-clef-stone-300/70">{` · ${part}`}</span>{/if}</span>
-            <span class="shrink-0 text-xs text-clef-stone-300/70">{track.format === 'midi' ? 'MIDI' : trackLength(track)}</span>
+            <span class="min-w-0 flex-1 truncate">
+              {track.label}{#if part}<span class="text-clef-stone-300/70">{` · ${part}`}</span>{/if}
+            </span>
+            <span class="shrink-0 text-xs text-clef-stone-300/70">
+              {track.format === 'midi' ? 'MIDI' : trackLength(track)}
+            </span>
           </button>
         </li>
       {/each}
@@ -80,7 +90,9 @@
   {#if player.now}
     <div class="space-y-2 border-t border-clef-graphite-500 pt-2">
       {#if !fromHere}
-        <p class="truncate text-xs text-clef-stone-300">Playing: {player.now.piece}{player.now.label ? ` · ${player.now.label}` : ''}</p>
+        <p class="truncate text-xs text-clef-stone-300">
+          Playing: {player.now.piece}{player.now.label ? ` · ${player.now.label}` : ''}
+        </p>
       {/if}
       <TrackTransport pedalSafe />
       <TrackExtras />

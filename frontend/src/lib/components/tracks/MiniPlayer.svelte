@@ -20,7 +20,9 @@
 
 {#if now && !dock.count}
   <div
-    class="fixed inset-x-0 z-40 flex justify-center px-3 pointer-events-none transition-[bottom] {raised ? 'bottom-20' : 'bottom-3'}"
+    class="fixed inset-x-0 z-40 flex justify-center px-3 pointer-events-none transition-[bottom] {raised
+      ? 'bottom-20'
+      : 'bottom-3'}"
     data-testid="mini-player"
   >
     <div
@@ -45,10 +47,14 @@
           type="button"
           onclick={() => (practice = !practice)}
           aria-expanded={practice}
-          class="h-9 shrink-0 rounded border px-2 text-xs {practice || busy ? 'border-clef-claret text-clef-ivory' : 'border-clef-graphite-500 text-clef-stone-300 hover:text-clef-ivory'}"
+          class="h-9 shrink-0 rounded border px-2 text-xs {practice || busy
+            ? 'border-clef-claret text-clef-ivory'
+            : 'border-clef-graphite-500 text-clef-stone-300 hover:text-clef-ivory'}"
           title="Loop a passage{player.voices.length ? ', mute or solo voices' : ''}"
           data-testid="mini-player-practice"
-        >Practice</button>
+        >
+          Practice
+        </button>
         <button
           type="button"
           onclick={stopListening}

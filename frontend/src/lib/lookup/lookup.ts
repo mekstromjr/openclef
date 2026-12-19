@@ -148,7 +148,8 @@ export function candidateLine(candidate: Candidate): string {
 }
 
 export function lookupError(error: unknown): string {
-  if (error instanceof ApiError && error.status === 503) return "Couldn't reach MusicBrainz. Try again, or fill the details in yourself.";
+  if (error instanceof ApiError && error.status === 503)
+    return "Couldn't reach MusicBrainz. Try again, or fill the details in yourself.";
   if (error instanceof ApiError && error.status === 404) return 'MusicBrainz no longer has that work.';
   return 'The lookup failed. Try again.';
 }

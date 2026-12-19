@@ -61,7 +61,11 @@ export async function saveLayer<L extends SavedLayer>(
   );
   const merged = rebased(base.strokes, strokes, there?.strokes ?? []);
   // A second conflict this soon is passed on: the next attempt merges again.
-  return { layer: await server.put(partId, page, visibility, there?.revision_id ?? null, merged), strokes: merged, merged: true };
+  return {
+    layer: await server.put(partId, page, visibility, there?.revision_id ?? null, merged),
+    strokes: merged,
+    merged: true
+  };
 }
 
 /** Why a save failed, and so what happens to the notes. */

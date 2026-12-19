@@ -8,10 +8,7 @@
   import { api, type ArrangementList, type ArrangementSummary } from '$lib/api';
   import Modal from '$lib/components/Modal.svelte';
 
-  let {
-    open = $bindable(false),
-    onAdd
-  }: { open?: boolean; onAdd: (pieces: ArrangementSummary[]) => void } = $props();
+  let { open = $bindable(false), onAdd }: { open?: boolean; onAdd: (pieces: ArrangementSummary[]) => void } = $props();
 
   let query = $state('');
   let results = $state<ArrangementSummary[]>([]);
@@ -72,7 +69,13 @@
     <label class="block">
       <span class="sr-only">Search the library</span>
       <!-- svelte-ignore a11y_autofocus -->
-      <input bind:value={query} type="search" placeholder="Search title, composer, instrument…" autofocus class="oc-field" />
+      <input
+        bind:value={query}
+        type="search"
+        placeholder="Search title, composer, instrument…"
+        autofocus
+        class="oc-field"
+      />
     </label>
 
     {#if error}
@@ -92,7 +95,9 @@
             </label>
           </li>
         {:else}
-          <li class="px-3 py-6 text-center text-clef-stone-300/70">{query.trim() ? 'No matches.' : 'The library is empty.'}</li>
+          <li class="px-3 py-6 text-center text-clef-stone-300/70">
+            {query.trim() ? 'No matches.' : 'The library is empty.'}
+          </li>
         {/each}
       </ul>
       {#if total > results.length}
@@ -101,8 +106,18 @@
     {/if}
 
     <div class="flex justify-end gap-2">
-      <button type="button" onclick={() => (open = false)} class="px-4 py-2 rounded text-clef-stone-300 hover:text-clef-ivory">Cancel</button>
-      <button type="submit" disabled={!picked.length} class="px-4 py-2 rounded bg-clef-claret text-clef-ivory font-medium hover:bg-clef-claret/90 disabled:opacity-50">
+      <button
+        type="button"
+        onclick={() => (open = false)}
+        class="px-4 py-2 rounded text-clef-stone-300 hover:text-clef-ivory"
+      >
+        Cancel
+      </button>
+      <button
+        type="submit"
+        disabled={!picked.length}
+        class="px-4 py-2 rounded bg-clef-claret text-clef-ivory font-medium hover:bg-clef-claret/90 disabled:opacity-50"
+      >
         {picked.length ? `Add ${picked.length}` : 'Add'}
       </button>
     </div>

@@ -34,7 +34,13 @@ export function serverDown(status: number): boolean {
   return UNREACHABLE_STATUSES.includes(status);
 }
 
-export function shellRoute(url: URL, origin: string, mode: RequestMode, method: string, assets: ReadonlySet<string>): ShellRoute {
+export function shellRoute(
+  url: URL,
+  origin: string,
+  mode: RequestMode,
+  method: string,
+  assets: ReadonlySet<string>
+): ShellRoute {
   if (method !== 'GET' || url.origin !== origin) return 'network';
   if (url.pathname.startsWith('/api/') || url.pathname === '/health') return 'network';
   // Which release the server runs (openclef#83): from the cache it would

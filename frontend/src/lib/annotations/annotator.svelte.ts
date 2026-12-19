@@ -17,12 +17,39 @@
  */
 import { api } from '$lib/api';
 import { isUnreachable } from '$lib/offline/prepared';
-import { annotationsUrl, fallbackTimeout, hasSavedPdf, keepAnnotations, savedAnnotations } from '$lib/offline/store.svelte';
+import {
+  annotationsUrl,
+  fallbackTimeout,
+  hasSavedPdf,
+  keepAnnotations,
+  savedAnnotations
+} from '$lib/offline/store.svelte';
 import { authState } from '$lib/stores/auth.svelte';
 import { putLayer, readPart, refusePart, savedLayer, type Base } from './pending';
-import { changed, history, rebased, redo, undo, type Color, type History, type Stroke, type Tool, type Visibility } from './strokes';
+import {
+  changed,
+  history,
+  rebased,
+  redo,
+  undo,
+  type Color,
+  type History,
+  type Stroke,
+  type Tool,
+  type Visibility
+} from './strokes';
 import { failure, layerKey as key, saveLayer } from './sync';
-import { hidden, refreshWaiting, saveAllWaiting, server, serverAnswered, setServerAnswered, settled, showing, waiting } from './waiting.svelte';
+import {
+  hidden,
+  refreshWaiting,
+  saveAllWaiting,
+  server,
+  serverAnswered,
+  setServerAnswered,
+  settled,
+  showing,
+  waiting
+} from './waiting.svelte';
 
 export interface Layer {
   id: string;
@@ -51,7 +78,13 @@ const PREFERENCES_KEY = 'openclef.annotations';
 const SAVE_DELAY_MS = 1500;
 
 function readPreferences(): Preferences {
-  const defaults: Preferences = { visible: true, layer: 'private', tool: 'pen', penColor: 'black', highlighterColor: 'yellow' };
+  const defaults: Preferences = {
+    visible: true,
+    layer: 'private',
+    tool: 'pen',
+    penColor: 'black',
+    highlighterColor: 'yellow'
+  };
   try {
     const raw = typeof localStorage === 'undefined' ? null : localStorage.getItem(PREFERENCES_KEY);
     return raw ? { ...defaults, ...JSON.parse(raw) } : defaults;
@@ -59,7 +92,6 @@ function readPreferences(): Preferences {
     return defaults;
   }
 }
-
 
 /** Saved: the server has every change. Unsaved: about to be sent. Device:
  * kept on this device until the server can be reached. Failed: the server
@@ -72,7 +104,8 @@ const STORAGE_FULL =
   "This device's storage is full, so your latest notes are kept only while this tab stays open. They're saved once the server can be reached.";
 const REFUSED =
   "The server won't take your notes on this piece: it may have been removed, or is no longer shared with you. They're kept on this device.";
-const SIGNED_OUT = "You've been signed out, so your notes can't be saved yet. They're kept on this device: reload OpenClef and sign in to save them.";
+const SIGNED_OUT =
+  "You've been signed out, so your notes can't be saved yet. They're kept on this device: reload OpenClef and sign in to save them.";
 
 export class Annotator {
   partId = $state<string | null>(null);
@@ -176,7 +209,11 @@ export class Annotator {
       // changes go to it.
       this.reachable = !fromDevice;
       for (const layer of layers) {
-        if (layer.mine) this.#base.set(key(layer.page_number, layer.visibility), { revision: layer.revision_id, strokes: layer.strokes });
+        if (layer.mine)
+          this.#base.set(key(layer.page_number, layer.visibility), {
+            revision: layer.revision_id,
+            strokes: layer.strokes
+          });
       }
       this.status = 'ready';
       this.#restore(partId);
@@ -246,7 +283,10 @@ export class Annotator {
   own(page: number, visibility: Visibility): Stroke[] {
     const edited = this.edits[key(page, visibility)];
     if (edited) return edited.present;
-    return this.layers.find((layer) => layer.mine && layer.page_number === page && layer.visibility === visibility)?.strokes ?? [];
+    return (
+      this.layers.find((layer) => layer.mine && layer.page_number === page && layer.visibility === visibility)
+        ?.strokes ?? []
+    );
   }
 
   /** Everyone else's general layers on a page. */
@@ -369,7 +409,9 @@ export class Annotator {
         this.reachable = false;
         this.saveState = 'device';
         if (why === 'signed-out') this.notice = SIGNED_OUT;
-        else if (!this.fromDevice) this.notice = "Couldn't reach the server. Your notes are kept on this device and saved once it answers again.";
+        else if (!this.fromDevice)
+          this.notice =
+            "Couldn't reach the server. Your notes are kept on this device and saved once it answers again.";
       } else if (why === 'refused') {
         refusePart(partId);
         this.#refused = true;
@@ -377,7 +419,8 @@ export class Annotator {
         this.notice = REFUSED;
       } else {
         this.saveState = 'failed';
-        this.notice = "Couldn't save your notes. They're kept on this device, and OpenClef tries again with your next change.";
+        this.notice =
+          "Couldn't save your notes. They're kept on this device, and OpenClef tries again with your next change.";
       }
     }
   }

@@ -11,7 +11,9 @@ const libVersion: string = JSON.parse(
 
 describe('MIDI file addresses', () => {
   it('name the installed synthesizer version', () => {
-    expect(PROCESSOR_URL).toMatch(new RegExp(`^/midi/${libVersion.replaceAll('.', '\\.')}-[0-9a-f]{12}/spessasynth_processor\\.min\\.js$`));
+    expect(PROCESSOR_URL).toMatch(
+      new RegExp(`^/midi/${libVersion.replaceAll('.', '\\.')}-[0-9a-f]{12}/spessasynth_processor\\.min\\.js$`)
+    );
   });
 
   it('keep the sounds beside the worklet', () => {

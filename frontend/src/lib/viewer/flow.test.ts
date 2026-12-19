@@ -20,7 +20,11 @@ import {
 
 const always = () => true;
 const never = () => false;
-const dcAlCoda: Segment[] = [[1, 4], [1, 2], [5, 8]];
+const dcAlCoda: Segment[] = [
+  [1, 4],
+  [1, 2],
+  [5, 8]
+];
 
 describe('sequence', () => {
   it('is every page with no flow', () => {
@@ -29,14 +33,30 @@ describe('sequence', () => {
 
   it('plays the ranges in order', () => {
     expect(sequence(dcAlCoda, 8)).toEqual([1, 2, 3, 4, 1, 2, 5, 6, 7, 8]);
-    expect(sequence([[1, 3], [2, 3], [2, 3], [4, 4]], 4)).toEqual([1, 2, 3, 2, 3, 2, 3, 4]);
+    expect(
+      sequence(
+        [
+          [1, 3],
+          [2, 3],
+          [2, 3],
+          [4, 4]
+        ],
+        4
+      )
+    ).toEqual([1, 2, 3, 2, 3, 2, 3, 4]);
   });
 });
 
 describe('parseFlow and formatFlow', () => {
   it('reads ranges and single pages, with commas or spaces', () => {
     expect(parseFlow('1-4, 1-2, 5-8', 8)).toEqual({ segments: dcAlCoda });
-    expect(parseFlow(' 1-3 2–3 ;4 ', 4)).toEqual({ segments: [[1, 3], [2, 3], [4, 4]] });
+    expect(parseFlow(' 1-3 2–3 ;4 ', 4)).toEqual({
+      segments: [
+        [1, 3],
+        [2, 3],
+        [4, 4]
+      ]
+    });
     expect(parseFlow('', 4)).toEqual({ segments: [] });
   });
 
@@ -49,12 +69,25 @@ describe('parseFlow and formatFlow', () => {
 
   it('writes it back the way it reads', () => {
     expect(formatFlow(dcAlCoda)).toBe('1-4, 1-2, 5-8');
-    expect(formatFlow([[3, 3], [5, 6]])).toBe('3, 5-6');
+    expect(
+      formatFlow([
+        [3, 3],
+        [5, 6]
+      ])
+    ).toBe('3, 5-6');
   });
 
   it('knows an order that is just every page', () => {
     expect(isPlain([[1, 8]], 8)).toBe(true);
-    expect(isPlain([[1, 4], [5, 8]], 8)).toBe(true);
+    expect(
+      isPlain(
+        [
+          [1, 4],
+          [5, 8]
+        ],
+        8
+      )
+    ).toBe(true);
     expect(isPlain(dcAlCoda, 8)).toBe(false);
     expect(isPlain([[1, 7]], 8)).toBe(false);
   });
@@ -116,27 +149,67 @@ describe('stepOf', () => {
     expect(stepOf(pages, 2)).toBe(1);
     expect(stepOf(pages, 2, 3)).toBe(5);
     expect(stepOf(pages, 3, 6)).toBe(2);
-    expect(stepOf(sequence([[1, 2], [5, 8]], 8), 3)).toBe(1);
+    expect(
+      stepOf(
+        sequence(
+          [
+            [1, 2],
+            [5, 8]
+          ],
+          8
+        ),
+        3
+      )
+    ).toBe(1);
   });
 });
 
 describe('helpers', () => {
   it('repeat a range, skip a range, go back with or without a coda', () => {
-    expect(repeatOrder(4, 2, 3, 3)).toEqual([[1, 1], [2, 3], [2, 3], [2, 3], [4, 4]]);
-    expect(repeatOrder(3, 1, 3, 2)).toEqual([[1, 3], [1, 3]]);
-    expect(skipOrder(262, 21, 22)).toEqual([[1, 20], [23, 262]]);
+    expect(repeatOrder(4, 2, 3, 3)).toEqual([
+      [1, 1],
+      [2, 3],
+      [2, 3],
+      [2, 3],
+      [4, 4]
+    ]);
+    expect(repeatOrder(3, 1, 3, 2)).toEqual([
+      [1, 3],
+      [1, 3]
+    ]);
+    expect(skipOrder(262, 21, 22)).toEqual([
+      [1, 20],
+      [23, 262]
+    ]);
     expect(skipOrder(8, 1, 2)).toEqual([[3, 8]]);
-    expect(backToOrder(8, 4, 1)).toEqual([[1, 4], [1, 8]]);
+    expect(backToOrder(8, 4, 1)).toEqual([
+      [1, 4],
+      [1, 8]
+    ]);
     expect(backToOrder(8, 4, 1, 2, 5)).toEqual(dcAlCoda);
   });
 
   it('writes ordinals', () => {
-    expect([1, 2, 3, 4, 11, 12, 13, 21, 22].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd']);
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22].map(ordinal)).toEqual([
+      '1st',
+      '2nd',
+      '3rd',
+      '4th',
+      '11th',
+      '12th',
+      '13th',
+      '21st',
+      '22nd'
+    ]);
   });
 });
 
 describe('switching a flow off (openclef#88)', () => {
-  const flow: [number, number][] = [[1, 4], [1, 2], [5, 8]];
+  const flow: [number, number][] = [
+    [1, 4],
+    [1, 2],
+    [5, 8]
+  ];
   it('plays the flow while on, page order while off, and keeps it', () => {
     expect(playing({ segments: flow, enabled: true })).toEqual(flow);
     expect(playing({ segments: flow, enabled: false })).toEqual([]);

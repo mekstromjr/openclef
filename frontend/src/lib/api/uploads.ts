@@ -103,7 +103,12 @@ export function uploadPart(
 export function uploadTrack(
   arrangementId: string,
   file: File,
-  options: { label?: string; partId?: string | null; durationMs?: number | null; onProgress?: (fraction: number) => void }
+  options: {
+    label?: string;
+    partId?: string | null;
+    durationMs?: number | null;
+    onProgress?: (fraction: number) => void;
+  }
 ): Promise<Track> {
   const form = new FormData();
   form.append('file', file);

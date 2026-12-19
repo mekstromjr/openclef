@@ -69,11 +69,16 @@ describe('channelUses', () => {
 });
 
 describe('voices', () => {
-  const use = (channel: number, trackNames: string[], program: number | null): ChannelUse => ({ channel, trackNames, program });
+  const use = (channel: number, trackNames: string[], program: number | null): ChannelUse => ({
+    channel,
+    trackNames,
+    program
+  });
 
   it("uses the track's name, else the instrument's, else the channel", () => {
-    const list = voices([use(0, ['Soprano'], 52), use(1, [], 42), use(2, [], null), use(9, [], 0), use(3, [], 7)], (p) =>
-      p === 7 ? null : gmInstrument(p)
+    const list = voices(
+      [use(0, ['Soprano'], 52), use(1, [], 42), use(2, [], null), use(9, [], 0), use(3, [], 7)],
+      (p) => (p === 7 ? null : gmInstrument(p))
     );
     expect(list).toEqual([
       { channel: 0, name: 'Soprano' },

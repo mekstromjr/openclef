@@ -75,7 +75,12 @@ describe('restoreError', () => {
     expect(restoreError('part_deleted', 'Slow')).toBe('Slow is on a deleted part. Restore the part first.');
   });
   it('explains something already gone', () => {
-    for (const code of ['deleted_piece_not_found', 'deleted_part_not_found', 'deleted_track_not_found', 'deleted_setlist_not_found']) {
+    for (const code of [
+      'deleted_piece_not_found',
+      'deleted_part_not_found',
+      'deleted_track_not_found',
+      'deleted_setlist_not_found'
+    ]) {
       expect(restoreError(code, 'X')).toBe("X can't be restored any more: it was restored already, or erased.");
     }
   });

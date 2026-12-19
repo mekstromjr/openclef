@@ -30,6 +30,8 @@ describe('pieces held open (openclef#90)', () => {
 
   it('tells repeats of one part apart by their fragment', () => {
     // The same part twice in a row: the next is a different url.
-    expect(shouldPrepare({ url: '/api/v1/parts/a/file#1', partId: 'a' }, [], null, '/api/v1/parts/a/file#0')).toBe(true);
+    expect(shouldPrepare({ url: '/api/v1/parts/a/file#1', partId: 'a' }, [], null, '/api/v1/parts/a/file#0')).toBe(
+      true
+    );
   });
 });

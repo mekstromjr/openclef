@@ -41,7 +41,9 @@ describe('choicesWithNotes', () => {
 
 describe('exportUrl', () => {
   it('asks for the chosen layers only, in a fixed order', () => {
-    expect(exportUrl('p1', new Set(['others', 'minePrivate']))).toBe('/api/v1/parts/p1/export?mine_private=true&others=true');
+    expect(exportUrl('p1', new Set(['others', 'minePrivate']))).toBe(
+      '/api/v1/parts/p1/export?mine_private=true&others=true'
+    );
     expect(exportUrl('p1', new Set(['mineGeneral']))).toBe('/api/v1/parts/p1/export?mine_general=true');
     expect(exportUrl('p1', new Set())).toBe('/api/v1/parts/p1/export');
   });

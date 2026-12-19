@@ -94,8 +94,19 @@
     {/if}
     {#if error}<p class="text-clef-claret">{error}</p>{/if}
     <div class="flex justify-end gap-2 pt-1">
-      <button type="button" onclick={() => (open = false)} disabled={busy} class="px-4 py-2 rounded text-clef-stone-300 hover:text-clef-ivory disabled:opacity-40">Cancel</button>
-      <button type="submit" disabled={busy || !file} class="px-4 py-2 rounded bg-clef-claret text-clef-ivory font-medium hover:bg-clef-claret/90 disabled:opacity-50">
+      <button
+        type="button"
+        onclick={() => (open = false)}
+        disabled={busy}
+        class="px-4 py-2 rounded text-clef-stone-300 hover:text-clef-ivory disabled:opacity-40"
+      >
+        Cancel
+      </button>
+      <button
+        type="submit"
+        disabled={busy || !file}
+        class="px-4 py-2 rounded bg-clef-claret text-clef-ivory font-medium hover:bg-clef-claret/90 disabled:opacity-50"
+      >
         {busy ? 'Uploading…' : 'Add part'}
       </button>
     </div>

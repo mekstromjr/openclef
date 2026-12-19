@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError, type DeletionPlan } from '$lib/api';
-import { deletionBody, deletionErrorMessage, groupOwner, keepPicks, noPicks, reloadsPlan, setlistOwner } from './deletion';
+import {
+  deletionBody,
+  deletionErrorMessage,
+  groupOwner,
+  keepPicks,
+  noPicks,
+  reloadsPlan,
+  setlistOwner
+} from './deletion';
 
 const person = (id: string) => ({ id, username: id });
 
@@ -35,7 +43,10 @@ describe('owners', () => {
 describe('deletionBody', () => {
   it('is empty with no picks, or picks equal to the suggestions', () => {
     expect(deletionBody(plan(), noPicks())).toEqual({ setlists: {}, groups: {} });
-    expect(deletionBody(plan(), { setlists: { s1: 'alex' }, groups: { g1: 'alex' } })).toEqual({ setlists: {}, groups: {} });
+    expect(deletionBody(plan(), { setlists: { s1: 'alex' }, groups: { g1: 'alex' } })).toEqual({
+      setlists: {},
+      groups: {}
+    });
   });
 
   it('sends only picks that differ', () => {

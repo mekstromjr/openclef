@@ -63,7 +63,12 @@ function recital(): SetlistDetail {
 }
 
 function concert(): SetlistDetail {
-  return { ...recital(), id: 'concert', name: 'Concert', items: [entry('hymn', 'p-hymn'), entry('lullaby', 'p-lullaby')] };
+  return {
+    ...recital(),
+    id: 'concert',
+    name: 'Concert',
+    items: [entry('hymn', 'p-hymn'), entry('lullaby', 'p-lullaby')]
+  };
 }
 
 describe('partsOf', () => {
@@ -86,7 +91,12 @@ describe('offlineStatus', () => {
   });
   it('is ready once every part is saved', () => {
     const { manifest } = withPrepared(emptyManifest(), recital(), alice, { 'p-anthem': 100, 'p-hymn': 50 }, now);
-    expect(offlineStatus(manifest, recital(), true)).toMatchObject({ prepared: true, saved: 2, ready: true, bytes: 150 });
+    expect(offlineStatus(manifest, recital(), true)).toMatchObject({
+      prepared: true,
+      saved: 2,
+      ready: true,
+      bytes: 150
+    });
   });
   it("is not ready when the app itself can't open offline", () => {
     const { manifest } = withPrepared(emptyManifest(), recital(), alice, { 'p-anthem': 100, 'p-hymn': 50 }, now);
@@ -94,7 +104,12 @@ describe('offlineStatus', () => {
   });
   it('is not ready when a part failed to save', () => {
     const { manifest } = withPrepared(emptyManifest(), recital(), alice, { 'p-anthem': 100 }, now);
-    expect(offlineStatus(manifest, recital(), true)).toMatchObject({ prepared: true, saved: 1, ready: false, changed: false });
+    expect(offlineStatus(manifest, recital(), true)).toMatchObject({
+      prepared: true,
+      saved: 1,
+      ready: false,
+      changed: false
+    });
   });
   it('notices a change to the pieces, their order, parts or names', () => {
     const { manifest } = withPrepared(emptyManifest(), recital(), alice, { 'p-anthem': 100, 'p-hymn': 50 }, now);
@@ -124,7 +139,11 @@ describe('withPrepared', () => {
   it('records the account, so another one is never shown it', () => {
     const { manifest } = withPrepared(emptyManifest(), recital(), alice, {}, now);
     expect(manifest.user?.id).toBe('alice');
-    expect(manifest.setlists.recital).toMatchObject({ name: 'Recital', parts: ['p-anthem', 'p-hymn'], preparedAt: now.toISOString() });
+    expect(manifest.setlists.recital).toMatchObject({
+      name: 'Recital',
+      parts: ['p-anthem', 'p-hymn'],
+      preparedAt: now.toISOString()
+    });
   });
   it('frees a part the setlist dropped that no other setlist needs', () => {
     let { manifest } = withPrepared(emptyManifest(), recital(), alice, { 'p-anthem': 100, 'p-hymn': 50 }, now);

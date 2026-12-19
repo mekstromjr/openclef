@@ -80,13 +80,20 @@
           role="tab"
           aria-selected={tools.tab === tab.id}
           onclick={() => tools.setTab(tab.id)}
-          class="whitespace-nowrap rounded px-2 py-1 {tools.tab === tab.id ? 'bg-clef-graphite-700 text-clef-ivory' : 'text-clef-stone-300 hover:text-clef-ivory'}"
+          class="whitespace-nowrap rounded px-2 py-1 {tools.tab === tab.id
+            ? 'bg-clef-graphite-700 text-clef-ivory'
+            : 'text-clef-stone-300 hover:text-clef-ivory'}"
           data-testid="tools-tab-{tab.id}"
         >
           {tab.label}
         </button>
       {/each}
-      <button type="button" onclick={close} class="ml-auto rounded p-1 text-clef-stone-300 hover:bg-clef-graphite-700" aria-label="Close tools">
+      <button
+        type="button"
+        onclick={close}
+        class="ml-auto rounded p-1 text-clef-stone-300 hover:bg-clef-graphite-700"
+        aria-label="Close tools"
+      >
         <Icon name="close" />
       </button>
     </div>
@@ -94,12 +101,26 @@
     <div class="p-3 space-y-3" role="tabpanel">
       {#if tools.tab === 'metronome'}
         <div class="flex items-center justify-between gap-2">
-          <button type="button" onclick={() => tools.setTempo(tools.bpm - 1)} class="h-9 w-9 rounded border border-clef-graphite-500 text-lg hover:border-clef-claret" aria-label="Slower">−</button>
+          <button
+            type="button"
+            onclick={() => tools.setTempo(tools.bpm - 1)}
+            class="h-9 w-9 rounded border border-clef-graphite-500 text-lg hover:border-clef-claret"
+            aria-label="Slower"
+          >
+            −
+          </button>
           <p class="text-center leading-none">
             <span class="block font-serif text-3xl tabular-nums" data-testid="tempo">{tools.bpm}</span>
             <span class="text-xs text-clef-stone-300/70">beats a minute</span>
           </p>
-          <button type="button" onclick={() => tools.setTempo(tools.bpm + 1)} class="h-9 w-9 rounded border border-clef-graphite-500 text-lg hover:border-clef-claret" aria-label="Faster">+</button>
+          <button
+            type="button"
+            onclick={() => tools.setTempo(tools.bpm + 1)}
+            class="h-9 w-9 rounded border border-clef-graphite-500 text-lg hover:border-clef-claret"
+            aria-label="Faster"
+          >
+            +
+          </button>
         </div>
         <input
           type="range"
@@ -111,7 +132,14 @@
           class="w-full accent-clef-claret"
         />
         <div class="flex items-center gap-2">
-          <button type="button" onclick={() => tools.tap()} class="flex-1 rounded border border-clef-graphite-500 py-1.5 hover:border-clef-claret" data-testid="tap-tempo">Tap tempo</button>
+          <button
+            type="button"
+            onclick={() => tools.tap()}
+            class="flex-1 rounded border border-clef-graphite-500 py-1.5 hover:border-clef-claret"
+            data-testid="tap-tempo"
+          >
+            Tap tempo
+          </button>
           <label class="flex items-center gap-1.5 text-clef-stone-300">
             Beats
             <select
@@ -126,13 +154,19 @@
             </select>
           </label>
         </div>
-        <div class="flex rounded border border-clef-graphite-500 overflow-hidden" role="group" aria-label="Metronome shows">
+        <div
+          class="flex rounded border border-clef-graphite-500 overflow-hidden"
+          role="group"
+          aria-label="Metronome shows"
+        >
           {#each MODES as mode (mode.id)}
             <button
               type="button"
               onclick={() => tools.setMode(mode.id)}
               aria-pressed={tools.mode === mode.id}
-              class="flex-1 py-1.5 {tools.mode === mode.id ? 'bg-clef-graphite-700 text-clef-ivory' : 'text-clef-stone-300'}"
+              class="flex-1 py-1.5 {tools.mode === mode.id
+                ? 'bg-clef-graphite-700 text-clef-ivory'
+                : 'text-clef-stone-300'}"
               data-testid="mode-{mode.id}"
             >
               {mode.label}
@@ -142,7 +176,9 @@
         <button
           type="button"
           onclick={() => tools.toggle()}
-          class="w-full rounded py-2 font-medium {tools.running ? 'border border-clef-claret text-clef-ivory' : 'bg-clef-claret text-clef-ivory hover:bg-clef-claret/90'}"
+          class="w-full rounded py-2 font-medium {tools.running
+            ? 'border border-clef-claret text-clef-ivory'
+            : 'bg-clef-claret text-clef-ivory hover:bg-clef-claret/90'}"
           data-testid="metronome-toggle"
         >
           {tools.running ? 'Stop' : 'Start'}
@@ -163,16 +199,33 @@
                 ></div>
               </div>
               <p class="text-xs tabular-nums text-clef-stone-300" data-testid="tuner-cents">
-                {reading.cents === 0 ? 'In tune' : reading.cents > 0 ? `${reading.cents} cents sharp` : `${-reading.cents} cents flat`}
+                {reading.cents === 0
+                  ? 'In tune'
+                  : reading.cents > 0
+                    ? `${reading.cents} cents sharp`
+                    : `${-reading.cents} cents flat`}
                 · {tools.heard?.toFixed(1)} Hz
               </p>
             {:else}
               <p class="py-4 text-clef-stone-300/70">Play or sing a note.</p>
             {/if}
-            <button type="button" onclick={() => tools.stopListening()} class="w-full rounded border border-clef-claret py-2">Stop listening</button>
+            <button
+              type="button"
+              onclick={() => tools.stopListening()}
+              class="w-full rounded border border-clef-claret py-2"
+            >
+              Stop listening
+            </button>
           {:else}
             <p class="text-xs text-clef-stone-300/80">The tuner listens through the microphone only while it's on.</p>
-            <button type="button" onclick={() => tools.listen()} class="w-full rounded bg-clef-claret py-2 font-medium text-clef-ivory hover:bg-clef-claret/90" data-testid="tuner-start">Start listening</button>
+            <button
+              type="button"
+              onclick={() => tools.listen()}
+              class="w-full rounded bg-clef-claret py-2 font-medium text-clef-ivory hover:bg-clef-claret/90"
+              data-testid="tuner-start"
+            >
+              Start listening
+            </button>
           {/if}
           {#if tools.micError}<p class="text-xs text-clef-claret" data-testid="tuner-error">{tools.micError}</p>{/if}
         </div>
@@ -184,7 +237,9 @@
               type="button"
               onclick={() => tools.play(midi)}
               aria-pressed={tools.sounding === midi}
-              class="rounded border py-2 {tools.sounding === midi ? 'border-clef-claret bg-clef-claret/20 text-clef-ivory' : 'border-clef-graphite-500 hover:border-clef-claret'}"
+              class="rounded border py-2 {tools.sounding === midi
+                ? 'border-clef-claret bg-clef-claret/20 text-clef-ivory'
+                : 'border-clef-graphite-500 hover:border-clef-claret'}"
             >
               {name}
             </button>
@@ -210,7 +265,9 @@
       {/if}
 
       {#if tools.tab === 'tuner' || tools.tab === 'pipe'}
-        <label class="flex items-center justify-between gap-2 border-t border-clef-graphite-500 pt-2 text-xs text-clef-stone-300">
+        <label
+          class="flex items-center justify-between gap-2 border-t border-clef-graphite-500 pt-2 text-xs text-clef-stone-300"
+        >
           Reference pitch: A =
           <span class="flex items-center gap-1">
             <input

@@ -61,7 +61,11 @@ export function defaultTurn(press: Pick<KeyPress, 'key' | 'shiftKey'>): Turn | n
  */
 export function pageTurn(press: KeyPress, learned: PedalKeys): Turn | 'held' | null {
   if (press.metaKey || press.ctrlKey || press.altKey) return null;
-  const turn = matches(press, learned.next) ? 'next' : matches(press, learned.previous) ? 'previous' : defaultTurn(press);
+  const turn = matches(press, learned.next)
+    ? 'next'
+    : matches(press, learned.previous)
+      ? 'previous'
+      : defaultTurn(press);
   if (turn && press.repeat) return 'held';
   return turn;
 }
@@ -69,7 +73,8 @@ export function pageTurn(press: KeyPress, learned: PedalKeys): Turn | 'held' | n
 /** Why a key can't be learned, or the key to store. */
 export function learnable(press: KeyPress): { key: LearnedKey } | { refused: string } {
   if (MODIFIERS.includes(press.key)) return { refused: 'waiting' };
-  if (press.metaKey || press.ctrlKey || press.altKey) return { refused: 'That key works with Command, Control or Option held. Use a pedal key on its own.' };
+  if (press.metaKey || press.ctrlKey || press.altKey)
+    return { refused: 'That key works with Command, Control or Option held. Use a pedal key on its own.' };
   if (RESERVED.includes(press.key)) return { refused: `${keyName(press.key)} is already used by the viewer.` };
   return { key: { code: press.code, key: press.key, shift: press.shiftKey } };
 }

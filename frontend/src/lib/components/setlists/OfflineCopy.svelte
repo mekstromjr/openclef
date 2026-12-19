@@ -56,25 +56,33 @@
 </script>
 
 {#if offlineSupported && status.needed > 0}
-  <section class="rounded-lg border border-clef-graphite-500 px-4 py-3 text-sm space-y-2" data-testid="offline-copy" aria-label="Offline copy">
+  <section
+    class="rounded-lg border border-clef-graphite-500 px-4 py-3 text-sm space-y-2"
+    data-testid="offline-copy"
+    aria-label="Offline copy"
+  >
     <div class="flex flex-wrap items-center gap-3">
       <p class="flex-1 min-w-48" role="status">
         {#if progress}
           Saving {progress.done} of {progress.total}…
         {:else if status.ready}
           <span class="text-clef-ivory">Ready offline</span>
-          <span class="text-clef-stone-300/70">· {pieces(status.needed)} · {formatBytes(status.bytes)} on this device</span>
+          <span class="text-clef-stone-300/70">
+            · {pieces(status.needed)} · {formatBytes(status.bytes)} on this device
+          </span>
         {:else if noShell}
           <span class="text-clef-gold">
-            The pieces are saved, but this browser can't open OpenClef without a network. Use a normal
-            browser window rather than a private one, then reload this page.
+            The pieces are saved, but this browser can't open OpenClef without a network. Use a normal browser window
+            rather than a private one, then reload this page.
           </span>
         {:else if status.changed}
           <span class="text-clef-gold">Changed since it was saved on this device.</span>
         {:else if status.prepared}
           <span class="text-clef-gold">{status.saved} of {pieces(status.needed)} saved on this device.</span>
         {:else}
-          <span class="text-clef-stone-300">Save every piece on this device, so the setlist plays without a network.</span>
+          <span class="text-clef-stone-300">
+            Save every piece on this device, so the setlist plays without a network.
+          </span>
         {/if}
       </p>
       {#if !progress}
@@ -90,7 +98,9 @@
           </button>
         {/if}
         {#if status.prepared}
-          <button type="button" onclick={remove} class="px-3 py-1.5 rounded text-clef-stone-300 hover:text-clef-ivory">Remove from this device</button>
+          <button type="button" onclick={remove} class="px-3 py-1.5 rounded text-clef-stone-300 hover:text-clef-ivory">
+            Remove from this device
+          </button>
         {/if}
       {/if}
     </div>
@@ -100,7 +110,8 @@
     {#if error}<p class="text-clef-claret">{error}</p>{/if}
     {#if deviceSetlists}
       <p class="text-xs text-clef-stone-300/70">
-        This device holds {formatBytes(deviceBytes)} for {deviceSetlists} {deviceSetlists === 1 ? 'setlist' : 'setlists'}. Signing out removes it.
+        This device holds {formatBytes(deviceBytes)} for {deviceSetlists}
+        {deviceSetlists === 1 ? 'setlist' : 'setlists'}. Signing out removes it.
       </p>
     {/if}
   </section>

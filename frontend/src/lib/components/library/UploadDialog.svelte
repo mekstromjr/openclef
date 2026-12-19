@@ -15,7 +15,15 @@
   import { tick } from 'svelte';
   import TagInput from './TagInput.svelte';
   import WorkLookup from './WorkLookup.svelte';
-  import { FIELD_LABELS, lookupHints, sameValue, showValue, type Field, type FieldValue, type WorkProposal } from '$lib/lookup/lookup';
+  import {
+    FIELD_LABELS,
+    lookupHints,
+    sameValue,
+    showValue,
+    type Field,
+    type FieldValue,
+    type WorkProposal
+  } from '$lib/lookup/lookup';
   import Modal from '$lib/components/Modal.svelte';
 
   let {
@@ -147,7 +155,8 @@
     const origins: Record<string, string> = {};
     for (const field of ['title', 'composer', 'arranger', 'key_signature'] as Field[]) {
       if (!raw[field]?.trim()) continue;
-      if (lookedUp && field in lookedUp.filled && sameValue(lookedUp.filled[field], now[field])) origins[field] = 'musicbrainz';
+      if (lookedUp && field in lookedUp.filled && sameValue(lookedUp.filled[field], now[field]))
+        origins[field] = 'musicbrainz';
       else origins[field] = raw[field] === pdf[field] ? 'pdf' : 'user';
     }
     return origins;
@@ -167,7 +176,9 @@
     }
     lookedUp = { proposal, filled, extra };
     lookupOpen = false;
-    const shown = Object.entries(extra).map(([field, value]) => `${FIELD_LABELS[field as Field]} ${showValue(field as Field, value)}`);
+    const shown = Object.entries(extra).map(
+      ([field, value]) => `${FIELD_LABELS[field as Field]} ${showValue(field as Field, value)}`
+    );
     lookupNotice = shown.length ? `Also added from MusicBrainz: ${shown.join(' · ')}.` : 'Linked to MusicBrainz.';
   }
 
@@ -203,16 +214,17 @@
   }
 
   function addFiles(files: FileList | File[]) {
-    const pdfs = Array.from(files).filter(
-      (f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')
-    );
+    const pdfs = Array.from(files).filter((f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
     queue = [...queue, ...pdfs.map((file) => ({ file, status: 'queued' as Status, progress: 0 }))];
   }
 
   // Names are "Last, First", so people lists split on semicolons;
   // instrument names never contain commas, so those split on commas.
   function list(value: string, separator: ',' | ';'): string[] | undefined {
-    const items = value.split(separator).map((s) => s.trim()).filter(Boolean);
+    const items = value
+      .split(separator)
+      .map((s) => s.trim())
+      .filter(Boolean);
     return items.length ? items : undefined;
   }
 
@@ -290,7 +302,15 @@
           One PDF per piece. Titles and composers are read from the PDF when it has them.
         </p>
       </div>
-      <button type="button" onclick={close} disabled={busy} class="text-clef-stone-300 hover:text-clef-ivory disabled:opacity-40" aria-label="Close">✕</button>
+      <button
+        type="button"
+        onclick={close}
+        disabled={busy}
+        class="text-clef-stone-300 hover:text-clef-ivory disabled:opacity-40"
+        aria-label="Close"
+      >
+        ✕
+      </button>
     </header>
 
     <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -339,7 +359,9 @@
             <div class="flex items-center justify-between gap-3">
               <span class="truncate">{item.file.name}</span>
               <span class="shrink-0 text-xs {item.status === 'failed' ? 'text-clef-claret' : 'text-clef-stone-300/70'}">
-                {#if item.status === 'done'}Added{:else if item.status === 'failed'}Failed{:else if item.status === 'uploading'}{Math.round(item.progress * 100)}%{:else}{formatSize(item.file.size)}{/if}
+                {#if item.status === 'done'}Added{:else if item.status === 'failed'}Failed{:else if item.status === 'uploading'}{Math.round(
+                    item.progress * 100
+                  )}%{:else}{formatSize(item.file.size)}{/if}
               </span>
             </div>
             {#if item.status === 'uploading' || item.status === 'done'}
@@ -357,101 +379,123 @@
 
     {#if single && !finished}
       <div class="grid grid-cols-1 sm:grid-cols-[14rem_1fr] gap-5 items-start">
-      <figure class="space-y-1">
-        <div class="relative w-56 max-w-full min-h-72 rounded bg-clef-ivory/95 overflow-hidden flex items-center justify-center">
-          <canvas bind:this={previewCanvas} class="block {previewState === 'ready' ? '' : 'hidden'}"></canvas>
-          {#if previewState === 'loading'}
-            <span class="text-clef-stone-600 text-sm">Rendering…</span>
-          {:else if previewState === 'failed'}
-            <span class="text-clef-stone-600 text-sm px-3 text-center">No preview for this file.</span>
+        <figure class="space-y-1">
+          <div
+            class="relative w-56 max-w-full min-h-72 rounded bg-clef-ivory/95 overflow-hidden flex items-center justify-center"
+          >
+            <canvas bind:this={previewCanvas} class="block {previewState === 'ready' ? '' : 'hidden'}"></canvas>
+            {#if previewState === 'loading'}
+              <span class="text-clef-stone-600 text-sm">Rendering…</span>
+            {:else if previewState === 'failed'}
+              <span class="text-clef-stone-600 text-sm px-3 text-center">No preview for this file.</span>
+            {/if}
+          </div>
+          {#if previewUrl}
+            <figcaption class="text-xs">
+              <a href={previewUrl} target="_blank" rel="noopener" class="text-clef-stone-300/70 hover:text-clef-ivory">
+                Open full size
+              </a>
+            </figcaption>
           {/if}
-        </div>
-        {#if previewUrl}
-          <figcaption class="text-xs">
-            <a href={previewUrl} target="_blank" rel="noopener" class="text-clef-stone-300/70 hover:text-clef-ivory">Open full size</a>
-          </figcaption>
-        {/if}
-      </figure>
-      <fieldset class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm" disabled={busy}>
-        <legend class="sr-only">Details (optional)</legend>
-        <label class="sm:col-span-2">
-          <span class="text-clef-stone-300">Title</span>{#if suggestions.title && title === suggestions.title.value}<span class="tag">from PDF</span>{/if}
-          <input bind:value={title} placeholder="From the PDF or file name" class="field" />
-        </label>
-        <label>
-          <span class="text-clef-stone-300">Composer</span>{#if suggestions.composer && composer === suggestions.composer.value}<span class="tag">from PDF</span>{/if}
-          <input bind:value={composer} placeholder="Last, First; separate several with ;" class="field" />
-        </label>
-        <label>
-          <span class="text-clef-stone-300">Arranger</span>{#if suggestions.arranger && arranger === suggestions.arranger.value}<span class="tag">from PDF</span>{/if}
-          <input bind:value={arranger} placeholder="Last, First; separate several with ;" class="field" />
-        </label>
-        <label class="sm:col-span-2">
-          <span class="text-clef-stone-300">Instruments</span>
-          <input bind:value={instruments} list="known-instruments" placeholder="e.g. Piano, Cello" class="field" />
-          <datalist id="known-instruments">
-            {#each knownInstruments as name (name)}<option value={name}></option>{/each}
-          </datalist>
-        </label>
-        <label>
-          <span class="text-clef-stone-300">Key</span>{#if suggestions.key && keySignature === suggestions.key.value}<span class="tag">from PDF</span>{/if}
-          <select bind:value={keySignature} class="field">
-            <option value="">—</option>
-            <optgroup label="Major">
-              {#each MAJOR_KEYS as key (key)}<option value={key}>{formatKey(key)}</option>{/each}
-            </optgroup>
-            <optgroup label="Minor">
-              {#each MINOR_KEYS as key (key)}<option value={key}>{formatKey(key)}</option>{/each}
-            </optgroup>
-            <optgroup label="Other">
-              {#each OTHER_KEYS as key (key)}<option value={key}>{key}</option>{/each}
-            </optgroup>
-          </select>
-        </label>
-        <label>
-          <span class="text-clef-stone-300">Difficulty</span>
-          <select bind:value={difficulty} class="field">
-            <option value="">—</option>
-            {#each [1, 2, 3, 4, 5] as level (level)}<option value={String(level)}>{'★'.repeat(level)}</option>{/each}
-          </select>
-        </label>
-        {#if previewState === 'ready' && !suggestions.title && !suggestions.composer}
-          <p class="sm:col-span-2 text-xs text-clef-stone-300/60">
-            Nothing to read automatically (likely a scan). Use the preview to fill in the details.
-          </p>
-        {/if}
-        <div class="sm:col-span-2 space-y-2">
-          {#if lookupOpen}
-            <WorkLookup
-              query={{ title, composer: list(composer, ';') ?? [], arranger: list(arranger, ';') ?? [] }}
-              current={formFields()}
-              origins={formOrigins()}
-              applyLabel="Fill in these details"
-              onApply={useLookup}
-              onClose={(message) => {
-                lookupOpen = false;
-                lookupNotice = message ?? lookupNotice;
-              }}
-            />
-          {:else}
-            <button
-              type="button"
-              onclick={() => (lookupOpen = true)}
-              disabled={!title.trim()}
-              class="text-sm underline text-clef-stone-300 hover:text-clef-ivory disabled:no-underline disabled:opacity-50"
-              data-testid="upload-find-details"
-            >
-              Find details on MusicBrainz
-            </button>
-          {/if}
-          {#if lookupNotice}
-            <p class="text-xs text-clef-gold" role="status">
-              {lookupNotice}
-              {#if lookedUp}<button type="button" onclick={forgetLookup} class="ml-1 underline text-clef-stone-300 hover:text-clef-ivory">Remove</button>{/if}
+        </figure>
+        <fieldset class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm" disabled={busy}>
+          <legend class="sr-only">Details (optional)</legend>
+          <label class="sm:col-span-2">
+            <span class="text-clef-stone-300">
+              Title
+            </span>{#if suggestions.title && title === suggestions.title.value}<span class="tag">from PDF</span>{/if}
+            <input bind:value={title} placeholder="From the PDF or file name" class="field" />
+          </label>
+          <label>
+            <span class="text-clef-stone-300">
+              Composer
+            </span>{#if suggestions.composer && composer === suggestions.composer.value}<span class="tag">
+                from PDF
+              </span>{/if}
+            <input bind:value={composer} placeholder="Last, First; separate several with ;" class="field" />
+          </label>
+          <label>
+            <span class="text-clef-stone-300">
+              Arranger
+            </span>{#if suggestions.arranger && arranger === suggestions.arranger.value}<span class="tag">
+                from PDF
+              </span>{/if}
+            <input bind:value={arranger} placeholder="Last, First; separate several with ;" class="field" />
+          </label>
+          <label class="sm:col-span-2">
+            <span class="text-clef-stone-300">Instruments</span>
+            <input bind:value={instruments} list="known-instruments" placeholder="e.g. Piano, Cello" class="field" />
+            <datalist id="known-instruments">
+              {#each knownInstruments as name (name)}<option value={name}></option>{/each}
+            </datalist>
+          </label>
+          <label>
+            <span class="text-clef-stone-300">
+              Key
+            </span>{#if suggestions.key && keySignature === suggestions.key.value}<span class="tag">from PDF</span>{/if}
+            <select bind:value={keySignature} class="field">
+              <option value="">—</option>
+              <optgroup label="Major">
+                {#each MAJOR_KEYS as key (key)}<option value={key}>{formatKey(key)}</option>{/each}
+              </optgroup>
+              <optgroup label="Minor">
+                {#each MINOR_KEYS as key (key)}<option value={key}>{formatKey(key)}</option>{/each}
+              </optgroup>
+              <optgroup label="Other">
+                {#each OTHER_KEYS as key (key)}<option value={key}>{key}</option>{/each}
+              </optgroup>
+            </select>
+          </label>
+          <label>
+            <span class="text-clef-stone-300">Difficulty</span>
+            <select bind:value={difficulty} class="field">
+              <option value="">—</option>
+              {#each [1, 2, 3, 4, 5] as level (level)}<option value={String(level)}>{'★'.repeat(level)}</option>{/each}
+            </select>
+          </label>
+          {#if previewState === 'ready' && !suggestions.title && !suggestions.composer}
+            <p class="sm:col-span-2 text-xs text-clef-stone-300/60">
+              Nothing to read automatically (likely a scan). Use the preview to fill in the details.
             </p>
           {/if}
-        </div>
-      </fieldset>
+          <div class="sm:col-span-2 space-y-2">
+            {#if lookupOpen}
+              <WorkLookup
+                query={{ title, composer: list(composer, ';') ?? [], arranger: list(arranger, ';') ?? [] }}
+                current={formFields()}
+                origins={formOrigins()}
+                applyLabel="Fill in these details"
+                onApply={useLookup}
+                onClose={(message) => {
+                  lookupOpen = false;
+                  lookupNotice = message ?? lookupNotice;
+                }}
+              />
+            {:else}
+              <button
+                type="button"
+                onclick={() => (lookupOpen = true)}
+                disabled={!title.trim()}
+                class="text-sm underline text-clef-stone-300 hover:text-clef-ivory disabled:no-underline disabled:opacity-50"
+                data-testid="upload-find-details"
+              >
+                Find details on MusicBrainz
+              </button>
+            {/if}
+            {#if lookupNotice}
+              <p class="text-xs text-clef-gold" role="status">
+                {lookupNotice}
+                {#if lookedUp}<button
+                    type="button"
+                    onclick={forgetLookup}
+                    class="ml-1 underline text-clef-stone-300 hover:text-clef-ivory"
+                  >
+                    Remove
+                  </button>{/if}
+              </p>
+            {/if}
+          </div>
+        </fieldset>
       </div>
     {/if}
 
@@ -469,11 +513,17 @@
       </div>
       {#if queue.length > 1}
         <label class="flex items-start gap-2 text-sm">
-          <input type="checkbox" bind:checked={lookUpAll} class="mt-0.5 accent-clef-claret" data-testid="upload-look-up" />
+          <input
+            type="checkbox"
+            bind:checked={lookUpAll}
+            class="mt-0.5 accent-clef-claret"
+            data-testid="upload-look-up"
+          />
           <span>
             Look up details on MusicBrainz after uploading
             <span class="block text-xs text-clef-stone-300/60">
-              Each piece is searched by its title and composer. Likely matches wait on the piece's page for you to accept; nothing changes by itself.
+              Each piece is searched by its title and composer. Likely matches wait on the piece's page for you to
+              accept; nothing changes by itself.
             </span>
           </span>
         </label>
@@ -488,11 +538,20 @@
 
     <footer class="flex justify-end gap-2 pt-1">
       {#if finished}
-        <button type="button" onclick={close} class="px-4 py-2 rounded bg-clef-claret text-clef-ivory font-medium hover:bg-clef-claret/90">
+        <button
+          type="button"
+          onclick={close}
+          class="px-4 py-2 rounded bg-clef-claret text-clef-ivory font-medium hover:bg-clef-claret/90"
+        >
           Done
         </button>
       {:else}
-        <button type="button" onclick={close} disabled={busy} class="px-4 py-2 rounded text-clef-stone-300 hover:text-clef-ivory disabled:opacity-40">
+        <button
+          type="button"
+          onclick={close}
+          disabled={busy}
+          class="px-4 py-2 rounded text-clef-stone-300 hover:text-clef-ivory disabled:opacity-40"
+        >
           Cancel
         </button>
         <button

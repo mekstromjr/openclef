@@ -163,7 +163,7 @@ describe('the track player', () => {
     expect(media().currentTime).toBe(0);
   });
 
-  it("reports a file it cannot play, and Play tries it again", async () => {
+  it('reports a file it cannot play, and Play tries it again', async () => {
     await listen(hymn);
     media().dispatchEvent(new Event('error'));
     expect(player.error).toContain("can't be played");

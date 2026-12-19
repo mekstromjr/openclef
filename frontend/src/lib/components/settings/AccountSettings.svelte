@@ -61,7 +61,7 @@
         </li>
       {/each}
     </ul>
-    <DeleteUserDialog bind:user={deleting} accounts={accounts} onDeleted={deleted} onAccountsChanged={load} />
+    <DeleteUserDialog bind:user={deleting} {accounts} onDeleted={deleted} onAccountsChanged={load} />
   {:else if !error}
     <p class="text-sm text-clef-stone-300/70">Loading…</p>
   {/if}

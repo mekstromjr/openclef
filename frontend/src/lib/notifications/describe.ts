@@ -60,7 +60,8 @@ function lookupsFinished(n: Notification): Described {
     return { text: `MusicBrainz found nothing for ${quoted(n.arrangement)}`, href };
   }
   const missed = failed ? ` (${failed} couldn't be looked up)` : '';
-  if (!suggested) return { text: `MusicBrainz found nothing for your ${plural(total, 'piece', 'pieces')}${missed}`, href: null };
+  if (!suggested)
+    return { text: `MusicBrainz found nothing for your ${plural(total, 'piece', 'pieces')}${missed}`, href: null };
   return {
     text: `MusicBrainz suggested details for ${suggested} of ${plural(total, 'piece', 'pieces')}${missed}`,
     href: '/?suggested=true'
@@ -103,7 +104,10 @@ export function describe(n: Notification): Described {
         href: linked('/setlists/', n.setlist)
       };
     case 'setlist_unshared':
-      return { text: `${who} stopped sharing the setlist ${quoted(n.setlist)}${n.group ? ` with ${group}` : ''}`, href: null };
+      return {
+        text: `${who} stopped sharing the setlist ${quoted(n.setlist)}${n.group ? ` with ${group}` : ''}`,
+        href: null
+      };
     case 'setlist_piece_deleted':
       return {
         text: `${who} deleted ${quoted(n.arrangement)}, which was on your setlist ${quoted(n.setlist)}`,
@@ -123,7 +127,7 @@ export function describe(n: Notification): Described {
           : `${who} asked you to share ${quoted(n.arrangement ?? n.setlist)} with ${target(n)}`,
         href: n.arrangement
           ? linked('/arrangements/', n.arrangement)
-          : linked('/setlists/', n.setlist)?.concat('?share=1') ?? null
+          : (linked('/setlists/', n.setlist)?.concat('?share=1') ?? null)
       };
     case 'share_request_approved':
       return {
@@ -131,7 +135,10 @@ export function describe(n: Notification): Described {
         href: n.arrangement ? linked('/arrangements/', n.arrangement) : linked('/setlists/', n.setlist)
       };
     case 'share_request_declined':
-      return { text: `${who} decided not to share ${quoted(n.arrangement ?? n.setlist)} with ${target(n)}`, href: null };
+      return {
+        text: `${who} decided not to share ${quoted(n.arrangement ?? n.setlist)} with ${target(n)}`,
+        href: null
+      };
     case 'lookups_finished':
       return lookupsFinished(n);
     default:

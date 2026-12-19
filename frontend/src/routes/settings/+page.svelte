@@ -19,9 +19,10 @@
       await api.delete('/api/v1/auth/oidc/link');
       await bootstrap();
     } catch (e) {
-      ssoError = e instanceof ApiError && e.status === 409
-        ? 'This account has no password, so single sign-on is its only way in.'
-        : 'Unlinking failed.';
+      ssoError =
+        e instanceof ApiError && e.status === 409
+          ? 'This account has no password, so single sign-on is its only way in.'
+          : 'Unlinking failed.';
     }
   }
 
@@ -39,7 +40,10 @@
   }
 
   onMount(async () => {
-    api.get<OidcConfig>('/api/v1/auth/oidc/config').then((c) => (sso = c), () => (sso = null));
+    api.get<OidcConfig>('/api/v1/auth/oidc/config').then(
+      (c) => (sso = c),
+      () => (sso = null)
+    );
     try {
       settings = await api.get<UserSettings>('/api/v1/users/me/settings');
     } catch (e) {
@@ -51,9 +55,7 @@
 <div class="oc-phone-taps max-w-xl mx-auto px-4 sm:px-6 py-10 space-y-8">
   <header>
     <h1 class="text-2xl font-serif font-semibold">Settings</h1>
-    <p class="text-sm text-clef-stone-300/70 mt-1">
-      Personal preferences and who you share your library with.
-    </p>
+    <p class="text-sm text-clef-stone-300/70 mt-1">Personal preferences and who you share your library with.</p>
   </header>
 
   {#if error}
@@ -76,15 +78,14 @@
           <option value="dark">Dark</option>
         </select>
         <p class="mt-1 text-xs text-clef-stone-300/70">
-          Dark shows white notes on black paper, with coloured marks kept in their colours.
-          Follow system matches this device's light or dark appearance. Saved with your account.
+          Dark shows white notes on black paper, with coloured marks kept in their colours. Follow system matches this
+          device's light or dark appearance. Saved with your account.
         </p>
         {#if themeError}
           <p class="mt-1 text-xs text-clef-claret">{themeError}</p>
         {/if}
       </label>
     </section>
-
   {:else if !error}
     <div class="text-sm text-clef-stone-300/70">Loading…</div>
   {/if}
@@ -105,7 +106,11 @@
           Linked to {sso.provider_name}. You can sign in with it instead of your password.
         </p>
         {#if authState.user.has_password}
-          <button type="button" onclick={unlinkSso} class="px-3 py-1.5 rounded border border-clef-graphite-500 text-sm hover:border-clef-claret">
+          <button
+            type="button"
+            onclick={unlinkSso}
+            class="px-3 py-1.5 rounded border border-clef-graphite-500 text-sm hover:border-clef-claret"
+          >
             Unlink
           </button>
         {/if}
@@ -113,7 +118,11 @@
         <p class="text-sm text-clef-stone-300">
           Link your {sso.provider_name} account to sign in without a separate OpenClef password.
         </p>
-        <button type="button" onclick={() => startSso('/settings', true)} class="px-3 py-1.5 rounded border border-clef-graphite-500 text-sm hover:border-clef-claret">
+        <button
+          type="button"
+          onclick={() => startSso('/settings', true)}
+          class="px-3 py-1.5 rounded border border-clef-graphite-500 text-sm hover:border-clef-claret"
+        >
           Link {sso.provider_name}
         </button>
       {/if}

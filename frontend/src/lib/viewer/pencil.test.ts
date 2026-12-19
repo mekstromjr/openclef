@@ -1,7 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { PageGestures, SWIPE_DISTANCE, draws, gestureKind, fingersDraw, overlayListens, penDraws, undoPage, type InkState } from './pencil';
+import {
+  PageGestures,
+  SWIPE_DISTANCE,
+  draws,
+  gestureKind,
+  fingersDraw,
+  overlayListens,
+  penDraws,
+  undoPage,
+  type InkState
+} from './pencil';
 
-const state = (overrides: Partial<InkState> = {}): InkState => ({ pencil: false, tools: false, editable: true, ...overrides });
+const state = (overrides: Partial<InkState> = {}): InkState => ({
+  pencil: false,
+  tools: false,
+  editable: true,
+  ...overrides
+});
 
 describe('who draws', () => {
   it('draws nothing without Pencil mode or the tools', () => {
@@ -50,7 +65,12 @@ describe('undoPage', () => {
   });
 });
 
-const at = (pointerId: number, pointerType: string, clientX = 0, clientY = 0) => ({ pointerId, pointerType, clientX, clientY });
+const at = (pointerId: number, pointerType: string, clientX = 0, clientY = 0) => ({
+  pointerId,
+  pointerType,
+  clientX,
+  clientY
+});
 
 describe('PageGestures', () => {
   it('reports a tap or swipe from one pointer', () => {

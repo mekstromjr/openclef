@@ -61,7 +61,8 @@ export async function checkDevice(): Promise<void> {
     const fresh = reconciled(offline.manifest, parts);
     if (fresh !== offline.manifest) save(fresh);
     const keys = await caches.keys();
-    offline.shell = Boolean(navigator.serviceWorker?.controller) && keys.some((key) => key.startsWith('openclef-shell-'));
+    offline.shell =
+      Boolean(navigator.serviceWorker?.controller) && keys.some((key) => key.startsWith('openclef-shell-'));
   } catch {
     offline.shell = false;
   }
@@ -150,7 +151,9 @@ export async function prepareSetlist(
       await saveAnnotationsFor(cache, part);
       await saveFlowFor(cache, part);
     } catch {
-      const titles = setlist.items.filter((item) => item.effective_part_id === part).map((item) => item.title ?? 'Untitled');
+      const titles = setlist.items
+        .filter((item) => item.effective_part_id === part)
+        .map((item) => item.title ?? 'Untitled');
       failed.push(...new Set(titles));
     }
     onProgress?.(++done, parts.length);

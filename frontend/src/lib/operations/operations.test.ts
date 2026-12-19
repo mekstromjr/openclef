@@ -3,8 +3,15 @@ import { daysLeft, failedSinceLastGood, formatSize, nextBackup, type BackupRun, 
 
 function run(started_at: string, status: BackupRun['status']): BackupRun {
   return {
-    id: started_at, started_at, finished_at: started_at, status, reason: 'changes',
-    storage_key: null, size_bytes: null, files: null, error: status === 'failed' ? 'boom' : null
+    id: started_at,
+    started_at,
+    finished_at: started_at,
+    status,
+    reason: 'changes',
+    storage_key: null,
+    size_bytes: null,
+    files: null,
+    error: status === 'failed' ? 'boom' : null
   };
 }
 
@@ -44,8 +51,12 @@ describe('failedSinceLastGood', () => {
 
 describe('nextBackup', () => {
   const base: Operations['backups'] = {
-    enabled: true, interval_hours: 6, retention_days: 30, changed_since_last: true,
-    last_ok: run('2026-12-06T10:00:00Z', 'ok'), recent: []
+    enabled: true,
+    interval_hours: 6,
+    retention_days: 30,
+    changed_since_last: true,
+    last_ok: run('2026-12-06T10:00:00Z', 'ok'),
+    recent: []
   };
   it('says what happens next', () => {
     expect(nextBackup(base)).toContain('within 6 hours');

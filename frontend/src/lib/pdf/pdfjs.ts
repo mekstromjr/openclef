@@ -38,4 +38,3 @@ export const DOCUMENT_OPTIONS = {
   cMapPacked: true,
   canvasMaxAreaInBytes: 4096 * 4096 * 4
 } as const;
-

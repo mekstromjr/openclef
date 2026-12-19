@@ -140,7 +140,13 @@ export function skipOrder(pageCount: number, first: number, last: number): Segme
 /** Play to `after`, go back to `backTo`, then play on to the end: a D.C. or
  * D.S. without a coda. With `toCoda` and `coda`, the second time through
  * stops at `toCoda` and jumps to `coda` (D.C./D.S. al Coda). */
-export function backToOrder(pageCount: number, after: number, backTo: number, toCoda?: number, coda?: number): Segment[] {
+export function backToOrder(
+  pageCount: number,
+  after: number,
+  backTo: number,
+  toCoda?: number,
+  coda?: number
+): Segment[] {
   const out: Segment[] = [[1, after]];
   if (toCoda && coda) {
     out.push([backTo, toCoda], [coda, pageCount]);

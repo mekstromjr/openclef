@@ -3,14 +3,22 @@ import { ApiError } from '$lib/api';
 import { filesLine, missingUploads, restoreError, type RestoreCheck } from './restore';
 
 const check = (over: Partial<RestoreCheck> = {}): RestoreCheck => ({
-  created_at: '2026-12-16T00:00:00Z', version: 'v0.40.0', schema_revision: 'x',
-  files_total: 3, files_found: 3, missing: [], restored: false, ...over
+  created_at: '2026-12-16T00:00:00Z',
+  version: 'v0.40.0',
+  schema_revision: 'x',
+  files_total: 3,
+  files_found: 3,
+  missing: [],
+  restored: false,
+  ...over
 });
 
 describe('restoreError', () => {
   it('names each refusal', () => {
     expect(restoreError(new ApiError(409, { code: 'not_empty', message: 'users' }))).toMatch(/already has music/);
-    expect(restoreError(new ApiError(422, { code: 'schema_mismatch', message: '' }))).toMatch(/different OpenClef version/);
+    expect(restoreError(new ApiError(422, { code: 'schema_mismatch', message: '' }))).toMatch(
+      /different OpenClef version/
+    );
     expect(restoreError(new ApiError(413, 'upload_too_large'))).toMatch(/larger than an upload/);
   });
 

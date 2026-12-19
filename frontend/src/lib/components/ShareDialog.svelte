@@ -133,7 +133,9 @@
 
   function approve(request: ShareRequest) {
     return run(async () => {
-      await api.post(`/api/v1/share-requests/${request.id}/approve`, { permission: requestPermission[request.id] ?? 'view' });
+      await api.post(`/api/v1/share-requests/${request.id}/approve`, {
+        permission: requestPermission[request.id] ?? 'view'
+      });
       requests = requests.filter((r) => r.id !== request.id);
       shares = await api.get<SetlistShare[]>(sharesUrl);
       onChanged();
@@ -166,7 +168,14 @@
   <div class="space-y-4 p-5 text-sm">
     <header class="flex items-start justify-between gap-3">
       <h2 class="font-serif text-xl">Share “{name}”</h2>
-      <button type="button" onclick={() => (open = false)} class="rounded p-1 text-clef-stone-300 hover:text-clef-ivory" aria-label="Close"><Icon name="close" /></button>
+      <button
+        type="button"
+        onclick={() => (open = false)}
+        class="rounded p-1 text-clef-stone-300 hover:text-clef-ivory"
+        aria-label="Close"
+      >
+        <Icon name="close" />
+      </button>
     </header>
 
     <!-- Add someone (owner) or ask the owner (everyone else). -->
@@ -184,7 +193,11 @@
           data-testid="share-find"
         />
         {#if isOwner}
-          <select bind:value={permission} aria-label="What they can do" class="rounded border border-clef-graphite-500 bg-clef-graphite-700 px-2">
+          <select
+            bind:value={permission}
+            aria-label="What they can do"
+            class="rounded border border-clef-graphite-500 bg-clef-graphite-700 px-2"
+          >
             <option value="view">Can view</option>
             <option value="contribute">Can edit</option>
           </select>
@@ -201,7 +214,9 @@
                 class="flex w-full items-center justify-between px-3 py-2 text-left hover:bg-clef-graphite-700 disabled:opacity-50"
               >
                 <span>{candidate.name}</span>
-                <span class="text-xs text-clef-stone-300/70">{candidate.kind === 'group' ? 'Group' : isOwner ? 'Person' : 'Ask'}</span>
+                <span class="text-xs text-clef-stone-300/70">
+                  {candidate.kind === 'group' ? 'Group' : isOwner ? 'Person' : 'Ask'}
+                </span>
               </button>
             </li>
           {:else}
@@ -210,7 +225,9 @@
         </ul>
       {/if}
       {#if asked}
-        <p class="text-clef-stone-100" data-testid="share-asked">Asked. {ownerName} will get a notification to share it with {asked}.</p>
+        <p class="text-clef-stone-100" data-testid="share-asked">
+          Asked. {ownerName} will get a notification to share it with {asked}.
+        </p>
       {/if}
     </div>
 
@@ -221,19 +238,40 @@
           <ul class="space-y-2">
             {#each requests as request (request.id)}
               <li class="flex flex-wrap items-center justify-between gap-2 rounded bg-clef-graphite-700/60 px-3 py-2">
-                <span><strong>{request.requester.username}</strong> asks you to share it with <strong>{request.target.username}</strong></span>
+                <span>
+                  <strong>{request.requester.username}</strong> asks you to share it with
+                  <strong>{request.target.username}</strong>
+                </span>
                 <span class="flex items-center gap-1">
                   <select
                     value={requestPermission[request.id] ?? 'view'}
-                    onchange={(e) => (requestPermission = { ...requestPermission, [request.id]: e.currentTarget.value as SharePermission })}
+                    onchange={(e) =>
+                      (requestPermission = {
+                        ...requestPermission,
+                        [request.id]: e.currentTarget.value as SharePermission
+                      })}
                     aria-label="What {request.target.username} can do"
                     class="rounded border border-clef-graphite-500 bg-clef-graphite-700 px-1 py-0.5 text-xs"
                   >
                     <option value="view">Can view</option>
                     <option value="contribute">Can edit</option>
                   </select>
-                  <button type="button" disabled={busy} onclick={() => approve(request)} class="rounded bg-clef-claret px-2.5 py-1 text-xs font-medium text-clef-ivory">Approve</button>
-                  <button type="button" disabled={busy} onclick={() => decline(request)} class="rounded px-2.5 py-1 text-xs text-clef-stone-300 hover:text-clef-claret">Decline</button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onclick={() => approve(request)}
+                    class="rounded bg-clef-claret px-2.5 py-1 text-xs font-medium text-clef-ivory"
+                  >
+                    Approve
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onclick={() => decline(request)}
+                    class="rounded px-2.5 py-1 text-xs text-clef-stone-300 hover:text-clef-claret"
+                  >
+                    Decline
+                  </button>
                 </span>
               </li>
             {/each}
@@ -250,7 +288,10 @@
           </li>
           {#each shares as share (share.id)}
             <li class="flex flex-wrap items-center justify-between gap-2 py-2">
-              <span class="min-w-0 break-words">{share.user ? share.user.username : share.group?.name} {#if share.group}<span class="text-clef-stone-300/70">(group)</span>{/if}</span>
+              <span class="min-w-0 break-words">
+                {share.user ? share.user.username : share.group?.name}
+                {#if share.group}<span class="text-clef-stone-300/70">(group)</span>{/if}
+              </span>
               <span class="flex items-center gap-1">
                 <select
                   value={share.permission}
@@ -262,14 +303,22 @@
                   <option value="view">Can view</option>
                   <option value="contribute">Can edit</option>
                 </select>
-                <button type="button" disabled={busy} onclick={() => remove(share)} class="text-xs text-clef-stone-300 hover:text-clef-claret">Remove</button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onclick={() => remove(share)}
+                  class="text-xs text-clef-stone-300 hover:text-clef-claret"
+                >
+                  Remove
+                </button>
               </span>
             </li>
           {/each}
         </ul>
         {#if !shares.length}<p class="text-xs text-clef-stone-300/70">Not shared with anyone yet.</p>{/if}
         <p class="text-xs text-clef-stone-300/70">
-          Everyone it's shared with can play every piece on it. <strong>Can edit</strong> also lets them add pieces and change the order.
+          Everyone it's shared with can play every piece on it. <strong>Can edit</strong> also lets them add pieces and change
+          the order.
         </p>
       </section>
     {:else if access}

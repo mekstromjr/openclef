@@ -14,7 +14,9 @@
   // Ticked as the notes are shown on screen when the panel opens: all of
   // them, or none.
   let chosen = $state(
-    untrack(() => (annotator.prefs.visible ? choicesWithNotes(annotator.layers, annotator.edits) : new Set<NotesChoice>()))
+    untrack(() =>
+      annotator.prefs.visible ? choicesWithNotes(annotator.layers, annotator.edits) : new Set<NotesChoice>()
+    )
   );
   let busy = $state(false);
   let error = $state<string | null>(null);
@@ -83,7 +85,9 @@
       </label>
     {/each}
   </fieldset>
-  <p class="text-xs text-clef-stone-300/80">The notes are drawn into the pages, so they print and look the same in any PDF reader.</p>
+  <p class="text-xs text-clef-stone-300/80">
+    The notes are drawn into the pages, so they print and look the same in any PDF reader.
+  </p>
   {#if error}<p class="text-xs text-clef-gold" role="alert">{error}</p>{/if}
   <div class="flex justify-end gap-2">
     <button type="button" onclick={onClose} class="rounded px-3 py-1 hover:bg-clef-graphite-700">Cancel</button>

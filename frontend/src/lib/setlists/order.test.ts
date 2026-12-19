@@ -29,8 +29,18 @@ describe('removeItem', () => {
 });
 
 describe('toWrite / orderChanged', () => {
-  const entry = (id: string | null, arrangement_id: string | null, part_id: string | null = null, available = true) => ({
-    id, arrangement_id, part_id, available, title: 'x', position: 0
+  const entry = (
+    id: string | null,
+    arrangement_id: string | null,
+    part_id: string | null = null,
+    available = true
+  ) => ({
+    id,
+    arrangement_id,
+    part_id,
+    available,
+    title: 'x',
+    position: 0
   });
   it('sends kept entries by id and new ones by piece', () => {
     expect(toWrite([entry('e1', 'a', 'p1'), entry(null, 'b')])).toEqual([

@@ -48,7 +48,12 @@ export const MAX_POINTS_PER_STROKE = 4_800;
 /** A pointer position in page units, from its position on the drawn page
  * (`box` is the page's box on screen). Rounded to a tenth of a unit, far
  * finer than a stylus, and kept on the page. */
-export function toPage(clientX: number, clientY: number, box: DOMRectReadOnly | DOMRect, page: PageSize): [number, number] {
+export function toPage(
+  clientX: number,
+  clientY: number,
+  box: DOMRectReadOnly | DOMRect,
+  page: PageSize
+): [number, number] {
   const x = ((clientX - box.left) / box.width) * page.width;
   const y = ((clientY - box.top) / box.height) * page.height;
   const clamp = (value: number, max: number) => Math.round(Math.min(Math.max(value, 0), max) * 10) / 10;
@@ -78,9 +83,12 @@ export function simplify(points: number[], tolerance = 0.3): number[] {
     let distance = tolerance;
     for (let index = first + 1; index < last; index++) {
       const d = distanceToSegment(
-        points[2 * index], points[2 * index + 1],
-        points[2 * first], points[2 * first + 1],
-        points[2 * last], points[2 * last + 1]
+        points[2 * index],
+        points[2 * index + 1],
+        points[2 * first],
+        points[2 * first + 1],
+        points[2 * last],
+        points[2 * last + 1]
       );
       if (d > distance) {
         distance = d;
@@ -127,7 +135,8 @@ export function touches(stroke: Stroke, x: number, y: number, radius: number): b
   const { points } = stroke;
   if (points.length === 2) return Math.hypot(x - points[0], y - points[1]) <= reach;
   for (let index = 0; index + 3 < points.length; index += 2) {
-    if (distanceToSegment(x, y, points[index], points[index + 1], points[index + 2], points[index + 3]) <= reach) return true;
+    if (distanceToSegment(x, y, points[index], points[index + 1], points[index + 2], points[index + 3]) <= reach)
+      return true;
   }
   return false;
 }
@@ -159,7 +168,11 @@ export function changed(state: History, next: Stroke[]): History {
 
 export function undo(state: History): History {
   if (!state.past.length) return state;
-  return { past: state.past.slice(0, -1), present: state.past[state.past.length - 1], future: [state.present, ...state.future] };
+  return {
+    past: state.past.slice(0, -1),
+    present: state.past[state.past.length - 1],
+    future: [state.present, ...state.future]
+  };
 }
 
 export function redo(state: History): History {

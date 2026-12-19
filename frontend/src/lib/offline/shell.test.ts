@@ -47,7 +47,7 @@ describe('inShell', () => {
 describe('serverDown', () => {
   // openclef#101: the proxy's own error page reached the screen instead
   // of the saved app while the server was down.
-  it('takes the proxy\'s gateway errors as the server being unreachable', () => {
+  it("takes the proxy's gateway errors as the server being unreachable", () => {
     expect([502, 503, 504].map(serverDown)).toEqual([true, true, true]);
   });
   it('lets every real answer through, errors included', () => {

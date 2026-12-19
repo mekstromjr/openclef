@@ -32,7 +32,9 @@
       list = await api.get<RecentlyDeleted>('/api/v1/recently-deleted');
       error = null;
     } catch {
-      error = authState.offline ? 'Recently deleted needs the server, which can’t be reached.' : 'Couldn’t load Recently deleted.';
+      error = authState.offline
+        ? 'Recently deleted needs the server, which can’t be reached.'
+        : 'Couldn’t load Recently deleted.';
     }
   }
 
@@ -65,8 +67,8 @@
     <h1 class="font-serif text-3xl">Recently deleted</h1>
     {#if list}
       <p class="text-sm text-clef-stone-300">
-        Anything deleted waits here {list.retention_days} days, then it’s erased for good. Pieces, parts and tracks can
-        be restored by anyone; setlists only by their owner.
+        Anything deleted waits here {list.retention_days} days, then it’s erased for good. Pieces, parts and tracks can be
+        restored by anyone; setlists only by their owner.
       </p>
     {/if}
   </div>
@@ -81,7 +83,9 @@
   {#if error}
     <p class="text-sm text-clef-claret" role="alert">{error}</p>
   {:else if list && isEmpty(list)}
-    <p class="text-sm text-clef-stone-300/70" data-testid="nothing-deleted">Nothing deleted in the last {list.retention_days} days.</p>
+    <p class="text-sm text-clef-stone-300/70" data-testid="nothing-deleted">
+      Nothing deleted in the last {list.retention_days} days.
+    </p>
   {:else if list}
     {#if list.pieces.length}
       <section class="space-y-2" aria-labelledby="deleted-pieces">
@@ -92,10 +96,22 @@
               <span class="min-w-0">
                 <span class="block truncate">{piece.title}</span>
                 <span class="block text-xs text-clef-stone-300/70">
-                  {[...piece.composer.slice(0, 1), pieceComesWith(piece), `${deletedBy(piece.deleted_by_username)} ${day(piece.deleted_at)}`, erasedIn(piece.purge_after, now)].join(' · ')}
+                  {[
+                    ...piece.composer.slice(0, 1),
+                    pieceComesWith(piece),
+                    `${deletedBy(piece.deleted_by_username)} ${day(piece.deleted_at)}`,
+                    erasedIn(piece.purge_after, now)
+                  ].join(' · ')}
                 </span>
               </span>
-              <button type="button" class={button} disabled={busy !== null} onclick={() => restore('piece', piece.id, piece.title, `/arrangements/${piece.id}`)}>Restore</button>
+              <button
+                type="button"
+                class={button}
+                disabled={busy !== null}
+                onclick={() => restore('piece', piece.id, piece.title, `/arrangements/${piece.id}`)}
+              >
+                Restore
+              </button>
             </li>
           {/each}
         </ul>
@@ -109,12 +125,26 @@
           {#each list.parts as part (part.id)}
             <li class="flex items-center justify-between gap-3 py-2 text-sm" data-testid="deleted-part">
               <span class="min-w-0">
-                <span class="block truncate">{part.label} <span class="text-clef-stone-300">of</span> <a href="/arrangements/{part.arrangement_id}" class="hover:underline">{part.arrangement_title}</a></span>
+                <span class="block truncate">
+                  {part.label} <span class="text-clef-stone-300">of</span>
+                  <a href="/arrangements/{part.arrangement_id}" class="hover:underline">{part.arrangement_title}</a>
+                </span>
                 <span class="block text-xs text-clef-stone-300/70">
-                  {[`${part.page_count} page${part.page_count === 1 ? '' : 's'}`, `${deletedBy(part.deleted_by_username)} ${day(part.deleted_at)}`, erasedIn(part.purge_after, now)].join(' · ')}
+                  {[
+                    `${part.page_count} page${part.page_count === 1 ? '' : 's'}`,
+                    `${deletedBy(part.deleted_by_username)} ${day(part.deleted_at)}`,
+                    erasedIn(part.purge_after, now)
+                  ].join(' · ')}
                 </span>
               </span>
-              <button type="button" class={button} disabled={busy !== null} onclick={() => restore('part', part.id, part.label, `/arrangements/${part.arrangement_id}`)}>Restore</button>
+              <button
+                type="button"
+                class={button}
+                disabled={busy !== null}
+                onclick={() => restore('part', part.id, part.label, `/arrangements/${part.arrangement_id}`)}
+              >
+                Restore
+              </button>
             </li>
           {/each}
         </ul>
@@ -128,12 +158,27 @@
           {#each list.tracks as track (track.id)}
             <li class="flex items-center justify-between gap-3 py-2 text-sm" data-testid="deleted-track">
               <span class="min-w-0">
-                <span class="block truncate">{track.label} <span class="text-clef-stone-300">on</span> <a href="/arrangements/{track.arrangement_id}" class="hover:underline">{track.arrangement_title}</a></span>
+                <span class="block truncate">
+                  {track.label} <span class="text-clef-stone-300">on</span>
+                  <a href="/arrangements/{track.arrangement_id}" class="hover:underline">{track.arrangement_title}</a>
+                </span>
                 <span class="block text-xs text-clef-stone-300/70">
-                  {[track.format.toUpperCase(), ...(track.part_label ? [`for ${track.part_label}`] : []), `${deletedBy(track.deleted_by_username)} ${day(track.deleted_at)}`, erasedIn(track.purge_after, now)].join(' · ')}
+                  {[
+                    track.format.toUpperCase(),
+                    ...(track.part_label ? [`for ${track.part_label}`] : []),
+                    `${deletedBy(track.deleted_by_username)} ${day(track.deleted_at)}`,
+                    erasedIn(track.purge_after, now)
+                  ].join(' · ')}
                 </span>
               </span>
-              <button type="button" class={button} disabled={busy !== null} onclick={() => restore('track', track.id, track.label, `/arrangements/${track.arrangement_id}`)}>Restore</button>
+              <button
+                type="button"
+                class={button}
+                disabled={busy !== null}
+                onclick={() => restore('track', track.id, track.label, `/arrangements/${track.arrangement_id}`)}
+              >
+                Restore
+              </button>
             </li>
           {/each}
         </ul>
@@ -149,10 +194,21 @@
               <span class="min-w-0">
                 <span class="block truncate">{setlist.name}</span>
                 <span class="block text-xs text-clef-stone-300/70">
-                  {[`${setlist.item_count} ${setlist.item_count === 1 ? 'entry' : 'entries'}`, `deleted ${day(setlist.deleted_at)}`, erasedIn(setlist.purge_after, now)].join(' · ')}
+                  {[
+                    `${setlist.item_count} ${setlist.item_count === 1 ? 'entry' : 'entries'}`,
+                    `deleted ${day(setlist.deleted_at)}`,
+                    erasedIn(setlist.purge_after, now)
+                  ].join(' · ')}
                 </span>
               </span>
-              <button type="button" class={button} disabled={busy !== null} onclick={() => restore('setlist', setlist.id, setlist.name, `/setlists/${setlist.id}`)}>Restore</button>
+              <button
+                type="button"
+                class={button}
+                disabled={busy !== null}
+                onclick={() => restore('setlist', setlist.id, setlist.name, `/setlists/${setlist.id}`)}
+              >
+                Restore
+              </button>
             </li>
           {/each}
         </ul>

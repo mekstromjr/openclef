@@ -17,9 +17,7 @@
     <nav class="space-y-5 text-sm">
       {#each docsNav as section (section.label)}
         <div>
-          <div
-            class="text-xs font-semibold uppercase tracking-wider text-clef-stone-300/70 mb-2"
-          >
+          <div class="text-xs font-semibold uppercase tracking-wider text-clef-stone-300/70 mb-2">
             {section.label}
           </div>
           <ul class="space-y-1">
@@ -41,9 +39,7 @@
     </nav>
   </aside>
 
-  <article
-    class="flex-1 min-w-0 prose-docs space-y-4 text-clef-ivory"
-  >
+  <article class="flex-1 min-w-0 prose-docs space-y-4 text-clef-ivory">
     {@render children()}
   </article>
 </div>

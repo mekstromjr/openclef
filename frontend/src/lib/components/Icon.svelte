@@ -1,6 +1,6 @@
 <script lang="ts" module>
   export type IconName =
-    | 'previous' | 'next' | 'play' | 'pause' | 'close' | 'grip' | 'expand' | 'shrink' | 'list' | 'bell' | 'download';
+    'previous' | 'next' | 'play' | 'pause' | 'close' | 'grip' | 'expand' | 'shrink' | 'list' | 'bell' | 'download';
 </script>
 
 <script lang="ts">

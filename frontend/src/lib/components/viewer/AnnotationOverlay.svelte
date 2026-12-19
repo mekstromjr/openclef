@@ -13,7 +13,16 @@
    * ($lib/viewer/pencil).
    */
   import type { Annotator } from '$lib/annotations/annotator.svelte';
-  import { COLORS, WIDTHS, erase, finished, pathData, toPage, type PageSize, type Stroke } from '$lib/annotations/strokes';
+  import {
+    COLORS,
+    WIDTHS,
+    erase,
+    finished,
+    pathData,
+    toPage,
+    type PageSize,
+    type Stroke
+  } from '$lib/annotations/strokes';
   import { draws, fingersDraw, overlayListens } from '$lib/viewer/pencil';
   import { darkColor } from '$lib/viewer/dark-page';
   import { pencil, stylusDrew } from '$lib/viewer/pencil.svelte';
@@ -77,7 +86,10 @@
       return;
     }
     const tool = annotator.prefs.tool;
-    active = { pointer: event.pointerId, stroke: { tool, color: annotator.color, width: WIDTHS[tool], points: [x, y] } };
+    active = {
+      pointer: event.pointerId,
+      stroke: { tool, color: annotator.color, width: WIDTHS[tool], points: [x, y] }
+    };
   }
 
   function onPointerMove(event: PointerEvent) {
@@ -120,7 +132,9 @@
   bind:this={svg}
   viewBox="0 0 {size.width} {size.height}"
   preserveAspectRatio="none"
-  class="absolute inset-0 h-full w-full {listens ? 'pointer-events-auto' : 'pointer-events-none'} {fingersDraw(ink) ? 'cursor-crosshair' : ''}"
+  class="absolute inset-0 h-full w-full {listens ? 'pointer-events-auto' : 'pointer-events-none'} {fingersDraw(ink)
+    ? 'cursor-crosshair'
+    : ''}"
   style="touch-action: {listens ? 'none' : 'pan-y'};{listens ? ' -webkit-touch-callout: none;' : ''}"
   onpointerdown={onPointerDown}
   onpointermove={onPointerMove}

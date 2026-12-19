@@ -16,7 +16,13 @@ function fakeServer(start: Record<string, { revision: string; strokes: Stroke[] 
   const fail = new Map<string, unknown>();
   const toLayer = (at: string, value: { revision: string; strokes: Stroke[] }): SavedLayer => {
     const [, page, visibility] = at.split(':');
-    return { page_number: Number(page), visibility: visibility as Visibility, mine: true, revision_id: value.revision, strokes: value.strokes };
+    return {
+      page_number: Number(page),
+      visibility: visibility as Visibility,
+      mine: true,
+      revision_id: value.revision,
+      strokes: value.strokes
+    };
   };
   const server: Server = {
     async put(partId, page, visibility, parent, strokes) {
@@ -31,7 +37,9 @@ function fakeServer(start: Record<string, { revision: string; strokes: Stroke[] 
     },
     async layers(partId) {
       if (fail.has(partId)) throw fail.get(partId);
-      return [...layers.entries()].filter(([at]) => at.startsWith(`${partId}:`)).map(([at, value]) => toLayer(at, value));
+      return [...layers.entries()]
+        .filter(([at]) => at.startsWith(`${partId}:`))
+        .map(([at, value]) => toLayer(at, value));
     }
   };
   return { server, layers, puts, fail };
@@ -100,7 +108,12 @@ describe('saveWaiting', () => {
     putLayer('p1', '2:general', [b], { revision: null, strokes: [] }, null, 'u1', storage);
     putLayer('p2', '1:private', [c], { revision: null, strokes: [] }, null, 'u1', storage);
     const copied: string[] = [];
-    const result = await saveWaiting(server, (id) => id === 'p2', async (id) => void copied.push(id), storage);
+    const result = await saveWaiting(
+      server,
+      (id) => id === 'p2',
+      async (id) => void copied.push(id),
+      storage
+    );
     expect(result).toEqual({ saved: ['p1'], stopped: null });
     expect(copied).toEqual(['p1']);
     expect(layers.get('p1:2:general')?.strokes).toEqual([b]);

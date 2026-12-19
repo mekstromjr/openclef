@@ -19,8 +19,9 @@
     <span>
       <span class="text-clef-ivory">The Pencil draws, fingers turn pages</span>
       <span class="block text-clef-stone-300">
-        Draw on a score with the Pencil (or another stylus) at any time, without Annotate; tapping and swiping with a finger
-        still turn pages and open the menu. Annotate then only opens the drawing tools. Turn this off to draw with a finger.
+        Draw on a score with the Pencil (or another stylus) at any time, without Annotate; tapping and swiping with a
+        finger still turn pages and open the menu. Annotate then only opens the drawing tools. Turn this off to draw
+        with a finger.
       </span>
     </span>
   </label>

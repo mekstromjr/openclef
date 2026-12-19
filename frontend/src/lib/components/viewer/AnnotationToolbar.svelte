@@ -19,7 +19,13 @@
   }
 
   const saveText = $derived(
-    { saved: 'Saved', saving: 'Saving…', unsaved: 'Not saved yet', device: 'Saved on this device', failed: 'Not saved' }[annotator.saveState]
+    {
+      saved: 'Saved',
+      saving: 'Saving…',
+      unsaved: 'Not saved yet',
+      device: 'Saved on this device',
+      failed: 'Not saved'
+    }[annotator.saveState]
   );
 </script>
 
@@ -35,7 +41,9 @@
       type="button"
       aria-pressed={annotator.prefs.tool === tool}
       onclick={() => annotator.setPreference('tool', tool)}
-      class="rounded px-1.5 py-1 {annotator.prefs.tool === tool ? 'bg-clef-claret text-clef-ivory' : 'hover:bg-clef-graphite-700'}"
+      class="rounded px-1.5 py-1 {annotator.prefs.tool === tool
+        ? 'bg-clef-claret text-clef-ivory'
+        : 'hover:bg-clef-graphite-700'}"
     >
       {label}
     </button>
@@ -58,15 +66,38 @@
     <span class="sr-only">Who sees these notes</span>
     <select
       value={annotator.prefs.layer}
-      onchange={(event) => annotator.setPreference('layer', (event.currentTarget as HTMLSelectElement).value as 'private' | 'general')}
+      onchange={(event) =>
+        annotator.setPreference('layer', (event.currentTarget as HTMLSelectElement).value as 'private' | 'general')}
       class="rounded border border-clef-graphite-500 bg-clef-graphite-700 px-1 py-0.5"
     >
       <option value="private">Only me</option>
       <option value="general">Everyone</option>
     </select>
   </label>
-  <button type="button" onclick={() => annotator.undo(page)} disabled={!annotator.canUndo(page)} class="rounded px-1.5 py-1 hover:bg-clef-graphite-700 disabled:opacity-30">Undo</button>
-  <button type="button" onclick={() => annotator.redo(page)} disabled={!annotator.canRedo(page)} class="rounded px-1.5 py-1 hover:bg-clef-graphite-700 disabled:opacity-30">Redo</button>
-  <span class="w-16 px-1 text-center text-clef-stone-300/70" role="status" data-testid="annotation-save-state">{saveText}</span>
-  <button type="button" onclick={onDone} class="rounded border border-clef-graphite-500 px-1.5 py-0.5 hover:border-clef-claret">Done</button>
+  <button
+    type="button"
+    onclick={() => annotator.undo(page)}
+    disabled={!annotator.canUndo(page)}
+    class="rounded px-1.5 py-1 hover:bg-clef-graphite-700 disabled:opacity-30"
+  >
+    Undo
+  </button>
+  <button
+    type="button"
+    onclick={() => annotator.redo(page)}
+    disabled={!annotator.canRedo(page)}
+    class="rounded px-1.5 py-1 hover:bg-clef-graphite-700 disabled:opacity-30"
+  >
+    Redo
+  </button>
+  <span class="w-16 px-1 text-center text-clef-stone-300/70" role="status" data-testid="annotation-save-state">
+    {saveText}
+  </span>
+  <button
+    type="button"
+    onclick={onDone}
+    class="rounded border border-clef-graphite-500 px-1.5 py-0.5 hover:border-clef-claret"
+  >
+    Done
+  </button>
 </div>

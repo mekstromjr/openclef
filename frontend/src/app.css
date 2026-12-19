@@ -47,8 +47,7 @@
   --color-clef-graphite-700: #2a2a2a;
 
   /* Font families — overrides Tailwind's `font-sans` / `font-serif` / `font-mono` */
-  --font-sans:
-    'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-serif: 'Crimson Pro', 'Iowan Old Style', 'Hoefler Text', Georgia, serif;
   --font-mono: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
 }
@@ -86,4 +85,3 @@
     font-size: 16px !important;
   }
 }
-
