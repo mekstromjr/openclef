@@ -75,6 +75,8 @@ from sqlalchemy.ext.asyncio import (  # noqa: E402
     create_async_engine,
 )
 
+from tests.unavailable import unavailable  # noqa: E402
+
 try:
     from testcontainers.postgres import PostgresContainer
     from testcontainers.redis import RedisContainer
@@ -101,12 +103,12 @@ def postgres_container():
         yield None
         return
     if PostgresContainer is None:
-        pytest.skip("testcontainers not importable")
+        unavailable("testcontainers not importable")
     try:
         container = PostgresContainer("postgres:16.6-alpine", driver="asyncpg")
         container.start()
     except Exception as exc:
-        pytest.skip(f"Docker unavailable for testcontainers: {exc}")
+        unavailable(f"Docker unavailable for testcontainers: {exc}")
     yield container
     container.stop()
 
@@ -143,12 +145,12 @@ def redis_container():
         yield None
         return
     if RedisContainer is None:
-        pytest.skip("testcontainers[redis] not importable")
+        unavailable("testcontainers[redis] not importable")
     try:
         container = RedisContainer("redis:7.4-alpine")
         container.start()
     except Exception as exc:
-        pytest.skip(f"Docker unavailable for Redis testcontainer: {exc}")
+        unavailable(f"Docker unavailable for Redis testcontainer: {exc}")
     yield container
     container.stop()
 
@@ -195,7 +197,7 @@ def s3_container():
         yield None
         return
     if DockerContainer is None:
-        pytest.skip("testcontainers not importable")
+        unavailable("testcontainers not importable")
     try:
         container = (
             DockerContainer(S3_TEST_IMAGE)
@@ -205,7 +207,7 @@ def s3_container():
         )
         container.start()
     except Exception as exc:
-        pytest.skip(f"Docker unavailable for S3 testcontainer: {exc}")
+        unavailable(f"Docker unavailable for S3 testcontainer: {exc}")
     host = container.get_container_host_ip()
     port = container.get_exposed_port(9000)
     container.endpoint_url = f"http://{host}:{port}"

@@ -25,9 +25,19 @@ them, the first visit to `/setup` creates the admin account.
 | `docs` | Starlight snapshot, `--profile preview` only | 8080 |
 
 The app container runs `alembic upgrade head` on startup (disable with
-`OPENCLEF_AUTO_MIGRATE=false`) and then starts uvicorn. The worker shares the
-app's data volume, because with the local storage backend the API writes PDFs
-there and the worker reads them back to render thumbnails.
+`OPENCLEF_AUTO_MIGRATE=false`) and then starts uvicorn. The worker starts once
+the app is healthy, so it never runs against an unmigrated database, and
+shares the app's data volume, because with the local storage backend the API
+writes PDFs there and the worker reads them back to render thumbnails. Every
+service restarts unless you stop it.
+
+The image runs as an unprivileged user (uid 10001). A data volume created by a
+release before v0.45.1 belongs to root: the app then stops at start-up and
+prints the one-time fix, which is
+
+```bash
+docker compose run --rm --user root --entrypoint chown app -R 10001:10001 /app/data
+```
 
 ```bash
 curl http://localhost:8000/health
@@ -39,10 +49,12 @@ volumes).
 
 ## Backend (Python 3.12, uv)
 
+Dependencies are locked in `backend/uv.lock` (uv 0.11 or newer reads it). CI
+and the image install exactly those versions.
+
 ```bash
 cd backend
-uv venv -p 3.12
-uv pip install -e '.[dev]'
+uv sync --locked --extra dev -p 3.12
 uv run --no-sync ruff check src tests
 uv run --no-sync pytest -q
 uv run --no-sync uvicorn openclef.main:app --reload --port 8000
@@ -59,7 +71,11 @@ Most of the suite runs against real services: Postgres 16 (migrations,
 constraints, full-text search), Redis (session revocation, login rate limit)
 and an S3-compatible server (RustFS) for the S3 storage backend. Locally these
 come from testcontainers, so Docker must be running. Without Docker, those
-tests skip and only the pure unit tests run.
+tests skip and only the pure unit tests run. The backup and restore tests also
+need `pg_dump`, `pg_restore` and `psql` 16 on `PATH`, and skip without them.
+
+When `CI` is set (GitLab sets it), a test missing any of these fails instead of
+skipping (`tests/unavailable.py`), so a pipeline can't pass without them.
 
 To use existing services instead of testcontainers, set:
 
@@ -72,7 +88,7 @@ OPENCLEF_TEST_S3_ACCESS_KEY / OPENCLEF_TEST_S3_SECRET_KEY
 
 CI does exactly this, running the three as job services (see `.gitlab-ci.yml`).
 
-## Frontend (SvelteKit 2, Svelte 5)
+## Frontend (SvelteKit 2, Svelte 5, Node 22)
 
 ```bash
 cd frontend
@@ -86,11 +102,14 @@ npm run build    # static SPA in build/
 `npm run dev` and `npm run build` first run `scripts/pdfjs-assets.mjs` and
 `scripts/midi-assets.mjs`, which put pdf.js's decoders and fonts in
 `static/pdfjs/<pdf.js version>/` and the MIDI synthesizer and soundfont in
-`static/midi/` (both gitignored). The pdf.js folder is named after its
-version so that a service worker still running the previous release never
-answers the new pdf.js with the old one's files. The soundfont (about 8 MB) is downloaded on the first run
-from a pinned commit and checked against its SHA-256, then cached in
-`node_modules/.cache/`, so that first run needs network access.
+`static/midi/<spessasynth version>-<soundfont hash>/` (both gitignored). The
+pdf.js folder is named after its version so that a service worker still
+running the previous release never answers the new pdf.js with the old one's
+files. The MIDI folder changes name for the same reason: the browser keeps
+those files for a year, and the synthesizer only works with its own worklet.
+The soundfont (about 8 MB) is downloaded on the first run from a pinned commit
+and checked against its SHA-256, then cached in `node_modules/.cache/`, so
+that first run needs network access.
 
 In production the FastAPI process serves the static build (copied to
 `/app/static` in the image) and the API from a single origin, with an SPA

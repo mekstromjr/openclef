@@ -20,6 +20,7 @@ from openclef.models.operations import BackupRun
 from openclef.services import backup as backup_mod
 from openclef.services.backup import BackupError, archive_key, backup_due, backup_step, write_backup
 from tests.test_routers_setlists import _login, _piece, _user
+from tests.unavailable import needs
 
 # The newest migration, which the test database is migrated to.
 HEAD = ScriptDirectory(str(Path(openclef.__file__).parent / "alembic")).get_current_head()
@@ -239,7 +240,7 @@ def _pg_dump_major() -> int | None:
     return int(match.group(1)) if match else None
 
 
-@pytest.mark.skipif((_pg_dump_major() or 0) < 16, reason="needs pg_dump 16 or newer on PATH")
+@needs((_pg_dump_major() or 0) >= 16, "needs pg_dump 16 or newer on PATH")
 async def test_pg_dump_writes_a_restorable_dump(app_kit, tmp_path):
     from openclef.config import get_settings
 

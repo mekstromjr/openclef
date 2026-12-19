@@ -204,7 +204,7 @@ if STATIC_DIR.exists():
         # JSON 404, never the app's page: a client parsing JSON would choke.
         if full_path == "api" or full_path.startswith("api/"):
             raise HTTPException(status_code=404, detail="not_found")
-        return static_file(frontend_file(STATIC_DIR, full_path))
+        return static_file(STATIC_DIR, frontend_file(STATIC_DIR, full_path))
 
 
 def frontend_file(root: Path, full_path: str) -> Path:
@@ -221,7 +221,13 @@ def frontend_file(root: Path, full_path: str) -> Path:
     return base / "index.html"
 
 
-def static_file(path: Path) -> FileResponse:
+# Kept a year without asking again: the folder under midi/ is named after
+# the synthesizer version and the soundfont's hash
+# (frontend/scripts/midi-files.mjs), so a changed file has a new address.
+IMMUTABLE = "public, max-age=31536000, immutable"
+
+
+def static_file(root: Path, path: Path) -> FileResponse:
     """A file of the frontend build. Pages are revalidated on every load
     (`no-cache`): they name the release's scripts, and without the header
     browsers may reuse one for a while from its Last-Modified, so a page from
@@ -229,12 +235,12 @@ def static_file(path: Path) -> FileResponse:
     service worker would also save that page as the offline shell.
 
     The MIDI synthesizer and its sounds (openclef#95, `midi/`) stay out of the
-    service worker, so the browser's cache is what keeps the 8 MB soundfont:
-    a day without asking, then a revalidation by ETag."""
+    service worker, so the browser's cache is what keeps the 8 MB soundfont.
+    `path` is a file inside `root` (frontend_file checked that)."""
     if path.suffix == ".html":
         headers = {"Cache-Control": "no-cache"}
-    elif path.parent.name == "midi":
-        headers = {"Cache-Control": "max-age=86400"}
+    elif path.relative_to(root.resolve()).parts[:1] == ("midi",):
+        headers = {"Cache-Control": IMMUTABLE}
     else:
         headers = None
     return FileResponse(path, headers=headers)

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
+import { midiFolder } from './scripts/midi-files.mjs';
 
 // pdf.js loads its decoders, fonts and character maps from a folder named
 // after its version (scripts/pdfjs-assets.mjs). A new pdf.js then asks for
@@ -14,7 +15,11 @@ const pdfjsVersion: string = JSON.parse(
 
 export default defineConfig({
   plugins: [tailwindcss(), sveltekit()],
-  define: { __PDFJS_VERSION__: JSON.stringify(pdfjsVersion) },
+  define: {
+    __PDFJS_VERSION__: JSON.stringify(pdfjsVersion),
+    // The same idea for MIDI playback's worklet and sounds (scripts/midi-files.mjs).
+    __MIDI_FOLDER__: JSON.stringify(midiFolder())
+  },
   server: {
     port: 5173,
     // The Vite dev server passes API calls to the FastAPI backend, so the

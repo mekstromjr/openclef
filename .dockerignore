@@ -2,7 +2,6 @@
 .gitignore
 .gitlab-ci.yml
 .dockerignore
-LICENSE
 
 # Python
 **/__pycache__
@@ -32,6 +31,3 @@ frontend/static/midi
 # Local env
 .env
 .env.*
-
-# Deploy artifacts not needed in the image
-deploy/

@@ -17,6 +17,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import create_engine, make_url, text
+from tests.unavailable import unavailable
 
 # DOCKER_HOST is patched in conftest._ensure_docker_host before this
 # module imports testcontainers. Importing here is fine.
@@ -53,12 +54,12 @@ def fresh_database_url():
         return
 
     if PostgresContainer is None:
-        pytest.skip("testcontainers not importable")
+        unavailable("testcontainers not importable")
     try:
         container = PostgresContainer("postgres:16.6-alpine", driver="psycopg2")
         container.start()
     except Exception as exc:
-        pytest.skip(f"Docker unavailable: {exc}")
+        unavailable(f"Docker unavailable: {exc}")
     yield container.get_connection_url()
     container.stop()
 

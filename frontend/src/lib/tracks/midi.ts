@@ -6,8 +6,11 @@
 import type { Sequencer, WorkletSynthesizer } from 'spessasynth_lib';
 import { audible, channelUses, type ChannelUse, type Mix } from './voices';
 
-const PROCESSOR_URL = '/midi/spessasynth_processor.min.js';
-const SOUNDS_URL = '/midi/GeneralUserGS.sf3';
+// A folder per synthesizer version and soundfont (scripts/midi-files.mjs),
+// so a cached worklet always matches the library that loads it.
+declare const __MIDI_FOLDER__: string;
+export const PROCESSOR_URL = `/midi/${__MIDI_FOLDER__}/spessasynth_processor.min.js`;
+export const SOUNDS_URL = `/midi/${__MIDI_FOLDER__}/GeneralUserGS.sf3`;
 const EVENT_ID = 'openclef-player';
 
 type Kit = { synth: WorkletSynthesizer; sequencer: Sequencer };
