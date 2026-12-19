@@ -62,6 +62,33 @@ async def test_login_unknown_user_uses_same_response(app_kit):
     assert r.json()["detail"] == "invalid_credentials"
 
 
+async def test_unknown_and_password_less_users_still_cost_an_argon2_check(app_kit, monkeypatch):
+    # openclef#99: an unknown username used to skip Argon2, so a fast 401
+    # showed the name wasn't real. A real account's wrong password doesn't
+    # burn, it verifies for real.
+    from openclef.routers import auth as auth_router
+
+    burned = []
+    monkeypatch.setattr(auth_router, "burn_verify", burned.append)
+    async with app_kit.sessionmaker() as s:
+        await _seed_user(s, username="alice")
+        s.add(User(username="sso-only", password_hash=None, oidc_sub="sub-1"))
+        await s.commit()
+
+    for username in ("ghost", "sso-only"):
+        r = await app_kit.client.post(
+            "/api/v1/auth/login", json={"username": username, "password": "guess"}
+        )
+        assert r.status_code == 401 and r.json()["detail"] == "invalid_credentials"
+    assert burned == ["guess", "guess"]
+
+    r = await app_kit.client.post(
+        "/api/v1/auth/login", json={"username": "alice", "password": "guess"}
+    )
+    assert r.status_code == 401
+    assert burned == ["guess", "guess"]
+
+
 async def test_me_requires_session(app_kit):
     r = await app_kit.client.get("/api/v1/auth/me")
     assert r.status_code == 401

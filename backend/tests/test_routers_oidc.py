@@ -19,6 +19,7 @@ from sqlalchemy import select
 
 from openclef.auth import oidc
 from openclef.auth.hashing import hash_password
+from openclef.auth.sessions import SESSION_COOKIE_NAME
 from openclef.models.enums import UserRole
 from openclef.models.user import User
 
@@ -289,6 +290,40 @@ async def test_link_requires_being_signed_in(app_kit, provider):
     await _seed(app_kit)
     r = await app_kit.client.get("/api/v1/auth/oidc/login", params={"link": "1"})
     assert _sso_error(r) == "link_requires_login"
+
+
+async def _logged_out_cookie(kit) -> str:
+    """A session cookie copied before logging out: still signed, but revoked."""
+    await _native_login(kit)
+    stolen = kit.client.cookies.get(SESSION_COOKIE_NAME)
+    assert (await kit.client.post("/api/v1/auth/logout")).status_code == 204
+    kit.client.cookies.set(SESSION_COOKIE_NAME, stolen)
+    return stolen
+
+
+async def test_a_logged_out_cookie_cannot_start_a_link(app_kit, provider):
+    # openclef#99: linking checked the signature but not the revocation list.
+    await _seed(app_kit, "owner")
+    await _logged_out_cookie(app_kit)
+    r = await app_kit.client.get("/api/v1/auth/oidc/login", params={"link": "1"})
+    assert _sso_error(r) == "link_requires_login"
+
+
+async def test_a_logged_out_cookie_cannot_finish_a_link(app_kit, provider):
+    owner = await _seed(app_kit, "owner")
+    await _native_login(app_kit)
+    provider.claims = {"sub": "sub-intruder"}
+    start = await app_kit.client.get("/api/v1/auth/oidc/login", params={"link": "1"})
+    assert start.status_code == 303
+    stolen = app_kit.client.cookies.get(SESSION_COOKIE_NAME)
+    await app_kit.client.post("/api/v1/auth/logout")
+    app_kit.client.cookies.set(SESSION_COOKIE_NAME, stolen)
+
+    callback = provider.authorize(start.headers["location"])
+    r = await app_kit.client.get("/api/v1/auth/oidc/callback", params=callback)
+    assert _sso_error(r) == "link_requires_login"
+    async with app_kit.sessionmaker() as s:
+        assert (await s.get(User, owner.id)).oidc_sub is None
 
 
 async def test_cannot_link_an_identity_already_bound_elsewhere(app_kit, provider):

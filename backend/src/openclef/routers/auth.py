@@ -23,12 +23,12 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from openclef.auth.deps import get_current_user, get_redis
-from openclef.auth.hashing import hash_password, needs_rehash, verify_password
+from openclef.auth.hashing import burn_verify, hash_password, needs_rehash, verify_password
 from openclef.auth.ratelimit import check_and_consume, reset
 from openclef.auth.sessions import (
     SESSION_COOKIE_NAME,
     issue_session,
-    parse_session,
+    resolve_session,
     revoke,
 )
 from openclef.config import get_settings
@@ -81,13 +81,13 @@ async def login(
         await db.execute(select(User).where(User.username == body.username))
     ).scalar_one_or_none()
 
-    # Same response shape for "no such user" and "wrong password" so
-    # we don't leak which usernames are real.
-    if (
-        user is None
-        or not user.password_hash
-        or not verify_password(body.password, user.password_hash)
-    ):
+    # "No such user", "SSO-only account" and "wrong password" get the same
+    # answer in the same time, so neither the response nor its timing tells
+    # which usernames are real.
+    if user is None or not user.password_hash:
+        burn_verify(body.password)
+        raise HTTPException(status_code=401, detail="invalid_credentials")
+    if not verify_password(body.password, user.password_hash):
         raise HTTPException(status_code=401, detail="invalid_credentials")
 
     # Rotate hash if Argon2 cost params drifted since last login.
@@ -112,10 +112,9 @@ async def logout(
     session_cookie: Annotated[str | None, Cookie(alias=SESSION_COOKIE_NAME)] = None,
 ):
     # Idempotent — logging out twice or with no cookie is fine.
-    if session_cookie:
-        payload = parse_session(session_cookie)
-        if payload is not None:
-            await revoke(redis, payload.session_id)
+    payload = await resolve_session(redis, session_cookie)
+    if payload is not None:
+        await revoke(redis, payload.session_id)
     response.delete_cookie(SESSION_COOKIE_NAME, path="/")
     return Response(status_code=204)
 

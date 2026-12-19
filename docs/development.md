@@ -107,8 +107,9 @@ Pydantic Settings. Defaults live in `backend/src/openclef/config.py`;
 | `OPENCLEF_ENV` | `dev` | `dev` / `staging` / `prod` |
 | `OPENCLEF_VERSION` | `dev` | exposed by `/api/v1/version`; CI sets it |
 | `OPENCLEF_AUTO_MIGRATE` | `true` | run `alembic upgrade head` from the entrypoint |
-| `OPENCLEF_PEPPER` | (none) | password-hash pepper; required outside `dev` |
-| `OPENCLEF_SECRET_KEY` | (none) | session-cookie signing key; required outside `dev` |
+| `OPENCLEF_PEPPER` | (none) | password-hash pepper; outside `dev` the app refuses to start without it |
+| `OPENCLEF_BIND` | `127.0.0.1` | Compose only: the address the app's port 8000 is published on. Set `0.0.0.0` to reach it from other machines, after setting a real `OPENCLEF_SECRET_KEY` |
+| `OPENCLEF_SECRET_KEY` | (none) | session-cookie signing key; outside `dev` the app refuses to start without it. Unset in `dev`, each process makes a random one, so sessions end on restart |
 | `OPENCLEF_ADMIN_USER` / `OPENCLEF_ADMIN_PASSWORD` | (none) | optional first-run admin bootstrap; set both or neither |
 | `OPENCLEF_STORAGE_BACKEND` | `local` | `local` or `s3` |
 | `OPENCLEF_DATA_DIR` | `/var/lib/openclef/data` | local storage root (`/app/data` in the image) |

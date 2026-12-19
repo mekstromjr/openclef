@@ -29,13 +29,14 @@ from urllib.parse import urlencode
 import structlog
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Response
 from fastapi.responses import RedirectResponse
+from redis.asyncio import Redis
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from openclef.auth import oidc
-from openclef.auth.deps import get_current_user
-from openclef.auth.sessions import SESSION_COOKIE_NAME, issue_session, parse_session
+from openclef.auth.deps import get_current_user, get_redis
+from openclef.auth.sessions import SESSION_COOKIE_NAME, issue_session, resolve_session
 from openclef.config import get_settings
 from openclef.db import get_session
 from openclef.models.enums import UserRole
@@ -69,6 +70,7 @@ async def oidc_config() -> dict:
 @router.get("/login", dependencies=[Depends(_require_enabled)])
 async def oidc_login(
     db: DbSession,
+    redis: Annotated[Redis, Depends(get_redis)],
     next: str = "/",
     link: bool = False,
     session_cookie: Annotated[str | None, Cookie(alias=SESSION_COOKIE_NAME)] = None,
@@ -79,7 +81,8 @@ async def oidc_login(
 
     link_user_id = None
     if link:
-        payload = parse_session(session_cookie) if session_cookie else None
+        # A logged-out cookie must not start a link (openclef#99).
+        payload = await resolve_session(redis, session_cookie)
         if payload is None:
             return _fail("link_requires_login", next_path)
         link_user_id = str(payload.user_id)
@@ -139,6 +142,7 @@ def _is_admin_group_member(identity: oidc.Identity) -> bool:
 @router.get("/callback", dependencies=[Depends(_require_enabled)])
 async def oidc_callback(
     db: DbSession,
+    redis: Annotated[Redis, Depends(get_redis)],
     code: str | None = None,
     state: str | None = None,
     error: str | None = None,
@@ -165,7 +169,7 @@ async def oidc_callback(
 
     if flow.link_user_id:
         # Linking: the browser must still be signed in as the user who started it.
-        current = parse_session(session_cookie) if session_cookie else None
+        current = await resolve_session(redis, session_cookie)
         if current is None or str(current.user_id) != flow.link_user_id:
             return _fail("link_requires_login", flow.next_path)
         if bound is not None and str(bound.id) != flow.link_user_id:

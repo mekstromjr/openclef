@@ -9,11 +9,12 @@ import uuid
 
 import pytest
 
+from openclef.auth import sessions
 from openclef.auth.sessions import (
-    SessionConfigError,
     is_revoked,
     issue_session,
     parse_session,
+    resolve_session,
     revoke,
 )
 
@@ -46,13 +47,6 @@ def test_parse_rejects_wrong_signing_key(monkeypatch):
     assert parse_session(cookie) is None
 
 
-def test_missing_secret_key_outside_dev(monkeypatch):
-    monkeypatch.delenv("OPENCLEF_SECRET_KEY", raising=False)
-    monkeypatch.setenv("OPENCLEF_ENV", "prod")
-    with pytest.raises(SessionConfigError):
-        issue_session(uuid.uuid4())
-
-
 def test_missing_secret_key_allowed_in_dev(monkeypatch):
     monkeypatch.delenv("OPENCLEF_SECRET_KEY", raising=False)
     monkeypatch.setenv("OPENCLEF_ENV", "dev")
@@ -76,3 +70,35 @@ async def test_revocation_ttl_set(redis_client):
     # 30-day TTL in seconds = 2_592_000
     assert ttl > 2_500_000
     assert ttl <= 2_592_000
+
+
+def test_dev_without_a_key_signs_with_a_random_one(monkeypatch):
+    # Never a constant from the (public) source: each process makes its
+    # own key, so a cookie from another process or a restart is refused.
+    monkeypatch.delenv("OPENCLEF_SECRET_KEY", raising=False)
+    monkeypatch.setattr(sessions, "_dev_key", None)
+    cookie, _ = issue_session(uuid.uuid4())
+    assert parse_session(cookie) is not None
+    first = sessions.signing_key()
+    monkeypatch.setattr(sessions, "_dev_key", None)  # a restart
+    assert sessions.signing_key() != first
+    assert parse_session(cookie) is None
+
+
+async def test_resolve_session_accepts_a_live_cookie(redis_client):
+    cookie, payload = issue_session(uuid.uuid4())
+    resolved = await resolve_session(redis_client, cookie)
+    assert resolved is not None and resolved.session_id == payload.session_id
+
+
+async def test_resolve_session_refuses_a_logged_out_cookie(redis_client):
+    cookie, payload = issue_session(uuid.uuid4())
+    await revoke(redis_client, payload.session_id)
+    assert parse_session(cookie) is not None  # still signed...
+    assert await resolve_session(redis_client, cookie) is None  # ...but not live
+
+
+async def test_resolve_session_refuses_no_cookie_or_a_bad_one(redis_client):
+    assert await resolve_session(redis_client, None) is None
+    assert await resolve_session(redis_client, "") is None
+    assert await resolve_session(redis_client, "not-a-cookie") is None

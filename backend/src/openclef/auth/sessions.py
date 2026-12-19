@@ -20,17 +20,36 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
-from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
+import structlog
+from itsdangerous import BadSignature, URLSafeTimedSerializer
 from redis.asyncio import Redis
 
-from openclef.config import get_settings
+from openclef.config import Settings, get_settings
 
+log = structlog.get_logger()
 
 SESSION_COOKIE_NAME = "openclef_session"
 
+# Dev without OPENCLEF_SECRET_KEY: a random key for this process only, so
+# sessions end when it restarts. Never a constant: this repo is public, and
+# a known key would let anyone sign a session for any user id.
+_dev_key: str | None = None
 
-class SessionConfigError(RuntimeError):
-    """Raised when no secret_key is configured in a non-dev environment."""
+
+def signing_key(settings: Settings | None = None) -> str:
+    """The key that signs session and SSO flow cookies. Outside dev the
+    settings refuse to load without OPENCLEF_SECRET_KEY (config.py)."""
+    global _dev_key
+    settings = settings or get_settings()
+    if settings.secret_key:
+        return settings.secret_key
+    if _dev_key is None:
+        _dev_key = secrets.token_urlsafe(32)
+        log.warning(
+            "openclef.auth.dev_signing_key",
+            detail="OPENCLEF_SECRET_KEY is unset: sessions end when this process restarts",
+        )
+    return _dev_key
 
 
 @dataclass(frozen=True)
@@ -41,16 +60,7 @@ class SessionPayload:
 
 
 def _serializer() -> URLSafeTimedSerializer:
-    s = get_settings()
-    if not s.secret_key:
-        if s.env != "dev":
-            raise SessionConfigError(
-                "OPENCLEF_SECRET_KEY is required when OPENCLEF_ENV is not 'dev'."
-            )
-        # Dev-only: deterministic-ish dev key. Restarts invalidate all
-        # sessions, which we accept as a feature in dev.
-        return URLSafeTimedSerializer("openclef-dev-secret-do-not-use-in-prod", salt="session")
-    return URLSafeTimedSerializer(s.secret_key, salt="session")
+    return URLSafeTimedSerializer(signing_key(), salt="session")
 
 
 def _max_age_seconds() -> int:
@@ -75,10 +85,13 @@ def issue_session(user_id: uuid.UUID) -> tuple[str, SessionPayload]:
 
 
 def parse_session(cookie_value: str) -> SessionPayload | None:
-    """Verify signature + max-age. Returns None on any failure (don't leak why)."""
+    """Verify signature + max-age. Returns None on any failure (don't leak why).
+
+    This does NOT check revocation: a logged-out cookie still parses. Use
+    `resolve_session` to decide whether a cookie signs someone in."""
     try:
         raw = _serializer().loads(cookie_value, max_age=_max_age_seconds())
-    except (BadSignature, SignatureExpired):
+    except BadSignature:  # SignatureExpired is a subclass
         return None
     try:
         return SessionPayload(
@@ -103,3 +116,15 @@ async def revoke(redis: Redis, session_id: str) -> None:
     revocation entry expires at the same time the cookie would.
     """
     await redis.set(_revoke_key(session_id), "1", ex=_max_age_seconds())
+
+
+async def resolve_session(redis: Redis, cookie_value: str | None) -> SessionPayload | None:
+    """The live session a cookie carries: signed, not expired and not
+    revoked. None otherwise. Every check of "who is signed in" goes through
+    here, so a logged-out cookie never counts anywhere (openclef#99)."""
+    if not cookie_value:
+        return None
+    payload = parse_session(cookie_value)
+    if payload is None or await is_revoked(redis, payload.session_id):
+        return None
+    return payload

@@ -14,11 +14,7 @@ from redis.asyncio import Redis
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from openclef.auth.sessions import (
-    SESSION_COOKIE_NAME,
-    is_revoked,
-    parse_session,
-)
+from openclef.auth.sessions import SESSION_COOKIE_NAME, resolve_session
 from openclef.db import get_session
 from openclef.models.enums import UserRole
 from openclef.models.user import User
@@ -44,11 +40,10 @@ async def get_current_user(
     """Resolve the current user from the session cookie. 401 on any failure."""
     if not session_cookie:
         raise HTTPException(status_code=401, detail="not_authenticated")
-    payload = parse_session(session_cookie)
+    payload = await resolve_session(redis, session_cookie)
     if payload is None:
+        # Bad signature, expired or logged out: the same answer for all.
         raise HTTPException(status_code=401, detail="invalid_session")
-    if await is_revoked(redis, payload.session_id):
-        raise HTTPException(status_code=401, detail="session_revoked")
     user = (
         await db.execute(select(User).where(User.id == payload.user_id))
     ).scalar_one_or_none()
@@ -66,12 +61,8 @@ async def get_optional_current_user(
     """Like get_current_user but returns None instead of 401 — used by
     routes that behave differently for authenticated vs anonymous
     callers (e.g., the setup wizard's "is anyone here yet?" probe)."""
-    if not session_cookie:
-        return None
-    payload = parse_session(session_cookie)
+    payload = await resolve_session(redis, session_cookie)
     if payload is None:
-        return None
-    if await is_revoked(redis, payload.session_id):
         return None
     return (
         await db.execute(select(User).where(User.id == payload.user_id))

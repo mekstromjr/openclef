@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -90,12 +90,11 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
 
     # --- Auth ---
-    # Cookie signing key. Required in prod; auto-generated with a warning
-    # in dev if unset (regenerated each restart, so dev sessions don't
-    # survive container restarts — that's a feature, not a bug).
+    # Cookie signing key. Required outside dev (see _require_secrets). Unset
+    # in dev, each process makes a random one, so sessions end on restart.
     secret_key: str | None = None
     # Per-install pepper appended to passwords before Argon2 hashing.
-    # Same prod/dev semantics as secret_key.
+    # Required outside dev; may be empty in dev.
     pepper: str | None = None
     # Argon2 cost params — defaults matched to argon2-cffi's hardened defaults.
     # Operators can override on weaker hardware via env.
@@ -128,6 +127,22 @@ class Settings(BaseSettings):
     # Members of this group (from the `groups` claim) become admins.
     oidc_admin_group: str | None = None
     oidc_scopes: str = "openid profile email"
+
+    @model_validator(mode="after")
+    def _require_secrets(self) -> "Settings":
+        """Outside dev, refuse to start without the signing key and the
+        pepper, rather than failing at the first login (openclef#99)."""
+        if self.env != "dev":
+            missing = [
+                f"OPENCLEF_{name.upper()}"
+                for name in ("secret_key", "pepper")
+                if not getattr(self, name)
+            ]
+            if missing:
+                raise ValueError(
+                    f"{' and '.join(missing)} must be set when OPENCLEF_ENV is {self.env!r}"
+                )
+        return self
 
     @property
     def oidc_enabled(self) -> bool:
