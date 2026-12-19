@@ -20,8 +20,18 @@ from openclef.models.library import Arrangement, Part
 from openclef.models.setlist import Setlist, SetlistItem
 from openclef.models.sharing import SetlistShare
 from openclef.models.user import User
-from openclef.schemas import SETLIST_MAX_ITEMS, SetlistItemKeep, SetlistItemsReplace, SetlistItemWrite
-from openclef.services.access import contributable_setlists, visible_arrangements, visible_parts, visible_setlists
+from openclef.schemas import (
+    SETLIST_MAX_ITEMS,
+    SetlistItemKeep,
+    SetlistItemsReplace,
+    SetlistItemWrite,
+)
+from openclef.services.access import (
+    contributable_setlists,
+    visible_arrangements,
+    visible_parts,
+    visible_setlists,
+)
 from openclef.services.errors import Refused
 
 
