@@ -36,12 +36,14 @@ release before v0.45.1 belongs to root: the app then stops at start-up and
 prints the one-time fix, which is
 
 ```bash
+docker compose down
 docker compose run --rm --user root --entrypoint chown app -R 10001:10001 /app/data
 docker compose up -d
 ```
 
-The second command matters: the worker waits for a healthy app, so it stays
-stopped until the stack is started again.
+`down` keeps the volumes, and stopping first matters: the worker waits for a
+healthy app, and an app that has just failed its health checks would make that
+wait give up at once.
 
 ```bash
 curl http://localhost:8000/health
