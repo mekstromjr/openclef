@@ -1,13 +1,12 @@
-"""Pydantic v2 request/response schemas for the openclef Phase 1 API.
+"""Pydantic v2 request/response schemas for the openclef API.
 
 Per-entity Read / Create / Update where applicable. Read schemas use
 `from_attributes=True` so they convert directly from ORM rows. Create
 and Update schemas use `extra="forbid"` + `strict=True` so unknown or
 loosely-typed fields fail loudly at the boundary.
 
-Schema split convention: all schemas live in this single module for
-Phase 1 since the surface is small (~20 classes). When the file grows
-past ~400 lines, split per-entity to mirror the models/ layout.
+Most schemas live in this module, grouped by resource under `# ---`
+headings; a few routers keep small schemas of their own.
 """
 from __future__ import annotations
 
@@ -582,12 +581,11 @@ class SetlistSummary(BaseModel):
     item_count: int
     created_at: datetime
     updated_at: datetime
-    # Add pieces and reorder: the owner, an admin, or a contribute share.
+    # Add pieces and reorder: the owner, or anyone with a contribute share.
     can_edit: bool
-    # Rename and delete: the owner or an admin. Sharing is the owner's alone.
+    # Rename, delete and share: the owner alone.
     can_manage: bool = False
-    # Shared with anyone (a setlist share; partners don't count). On a
-    # shared setlist everyone adds only pieces they own (openclef#64).
+    # Shared with anyone: the setlist has at least one share.
     shared: bool = False
 
 
@@ -654,7 +652,7 @@ class EnrichmentJobRead(BaseModel):
     completed_at: datetime | None
 
 
-# --- Sharing: people and partners (openclef#62) -------------------------
+# --- Sharing: people and groups ----------------------------------------
 
 
 class Person(BaseModel):

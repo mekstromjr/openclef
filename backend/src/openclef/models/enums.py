@@ -1,9 +1,8 @@
 """Controlled vocabularies for the openclef data model.
 
-These enums correspond to PostgreSQL ENUM types created in the Phase 1
-migration. The names (UPPER_SNAKE_CASE) are what's stored on the wire
-and in the DB; the values are display strings consumers can use as-is
-or translate.
+These enums correspond to PostgreSQL ENUM types. The values ("admin",
+"Gb major") are what the API sends and the DB stores; the
+UPPER_SNAKE_CASE names exist only in Python.
 
 Adding a value: append to the enum, write a new migration that does
 `ALTER TYPE … ADD VALUE …`. PG enum additions are non-destructive.

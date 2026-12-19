@@ -6,7 +6,7 @@
  * the bundle — no separate prebuild step. MiniSearch indexes title +
  * description + headings + body with field boosts.
  *
- * Ticket 0153 — keep in step with the docs route tree.
+ * Keep in step with the docs route tree.
  */
 import MiniSearch from 'minisearch';
 

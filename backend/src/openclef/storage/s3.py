@@ -1,9 +1,8 @@
 """S3-compatible storage backend (AWS, Garage, MinIO, B2, R2).
 
-Phase 1 reads the entire upload into memory before put_object. Sheet-
-music PDFs are typically 2–10 MB so the memory cost is acceptable;
-the streaming-multipart path will land in a follow-up if/when it
-matters for performance.
+Uploads are read into memory before put_object. Sheet-music PDFs are
+usually 2-10 MB and the upload size is capped, so a streaming
+multipart upload hasn't been needed.
 
 aioboto3 sessions are heavy to construct but cheap to reuse — we
 hold one Session for the life of the Storage instance and create a

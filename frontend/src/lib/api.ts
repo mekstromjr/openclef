@@ -54,7 +54,7 @@ export const api = {
   delete: <T>(path: string, body?: unknown) => request<T>('DELETE', path, body)
 };
 
-// --- Domain types (subset for Phase 1 auth surface) ---
+// --- Domain types ---
 
 export type UserRole = 'admin' | 'user';
 

@@ -149,7 +149,7 @@ async def rename_group(
 @router.delete("/groups/{group_id}", status_code=204)
 async def delete_group(group_id: uuid.UUID, user: CurrentUser, db: DbSession) -> Response:
     """Delete the group. Its members and shares go with it (foreign-key
-    cascades); the pieces stay with their owners."""
+    cascades); setlists shared with it stay with their owners."""
     group = await _owned_group(db, group_id, user)
     notify(
         db, await group_members(db, group.id), NotificationKind.GROUP_DELETED,

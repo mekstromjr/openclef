@@ -17,7 +17,7 @@
 
   // Routes that don't require authentication. Anything else 401-redirects.
   // Docs are public so a user can read help and the brand guide without
-  // signing in (ticket 0153).
+  // signing in.
   const PUBLIC_PREFIXES = ['/login', '/setup', '/docs'];
 
   const section = $derived(

@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://openclef:openclef@localhost:5432/openclef"
     auto_migrate: bool = True
 
-    # Storage backend selection (real backends ship in ticket 0137).
+    # Storage backend: a local directory or an S3-compatible bucket.
     storage_backend: Literal["local", "s3"] = "local"
     data_dir: Path = Path("/var/lib/openclef/data")
     # S3 / S3-compatible (Garage, MinIO, B2, R2). Required when
@@ -85,8 +85,8 @@ class Settings(BaseSettings):
     # Dramatiq broker. "stub" keeps jobs in memory (tests only).
     worker_broker: Literal["redis", "stub"] = "redis"
 
-    # Redis (Dramatiq broker — no jobs registered until later tickets;
-    # also used for session revocation set + login rate-limit buckets)
+    # Redis: the Dramatiq broker, the session revocation set, login
+    # rate-limit buckets and the MusicBrainz request slot and cache.
     redis_url: str = "redis://localhost:6379/0"
 
     # --- Auth ---
@@ -101,9 +101,9 @@ class Settings(BaseSettings):
     argon2_time_cost: int = 3
     argon2_memory_cost: int = 65536  # 64 MiB
     argon2_parallelism: int = 4
-    # Session lifetime: 30-day rolling.
+    # Session lifetime, fixed from sign-in (not extended by use).
     session_max_age_days: int = 30
-    # Login rate-limit: 5 tokens, refilled at 1 per 3 minutes (≈ 5/15min sustained).
+    # Login rate limit per username: 5 attempts, one more every 3 minutes.
     login_rate_limit_max: int = 5
     login_rate_limit_refill_seconds: int = 180
     # First-run admin bootstrap (optional). When BOTH are set, the

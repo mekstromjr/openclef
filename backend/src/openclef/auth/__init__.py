@@ -1,4 +1,4 @@
-"""Native auth subsystem for openclef.
+"""Sign-in for openclef: native accounts plus optional OIDC.
 
 Layered modules so each piece is testable in isolation:
 - `hashing` — argon2 wrapper that mixes in the per-install pepper
@@ -6,6 +6,5 @@ Layered modules so each piece is testable in isolation:
 - `ratelimit` — Redis token bucket per username (login throttling)
 - `bootstrap` — first-run admin from env vars (called from lifespan)
 - `deps` — FastAPI dependencies (current_user, require_admin)
-
-OIDC support is intentionally deferred to ticket 0143.
+- `oidc` — optional single sign-on with any OIDC provider
 """

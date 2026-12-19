@@ -22,6 +22,6 @@
 **External:** <RFCs, vendor docs — optional>
 
 ## Synopsis
-<empty at creation — overwritten by /pause-ticket and /archive-ticket>
+<empty at creation; a short record of where the work stands, updated when it pauses or finishes>
 
 /label ~"status::being-defined"

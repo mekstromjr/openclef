@@ -2,7 +2,7 @@
 
 Methods take/return `AsyncIterator[bytes]` for streaming bodies. The
 caller is responsible for choosing the key (we treat it as opaque
-text); current convention from the upload router (ticket 0138):
+text). The keys in use:
 
   PDFs       → "scores/{arrangement_id}/{part_id}.pdf"
   Thumbnails → "thumbnails/{part_id}.png"

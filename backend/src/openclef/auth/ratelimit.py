@@ -1,15 +1,16 @@
 """Per-username login rate limit.
 
 Token bucket: bucket holds up to `max_tokens`, refills at 1 token per
-`refill_seconds`. Each failed login attempt decrements one token; when
-the bucket hits 0, further attempts are rejected until refill.
+`refill_seconds`. Every login attempt takes one token before the
+password is checked; when the bucket is empty, attempts are refused
+(429) until it refills.
 
 Implemented as a single Redis Lua script so check + decrement is
 atomic — without that, two simultaneous failed logins for the same
 user could each see "5 tokens left" and both succeed.
 
-Successful login *does not* refill the bucket — the bucket exists to
-slow down brute-force, not to reward correct guesses.
+A successful login empties the record (`reset`), so earlier failures
+don't carry over into the next sign-in.
 """
 from __future__ import annotations
 

@@ -23,7 +23,7 @@ def pg_enum(enum_cls: type[Enum], name: str | None = None, **kwargs: Any) -> pos
     """Build a PG ENUM column type from a Python Enum.
 
     Defaults to using `.value` for the wire format and a stable type name
-    (kebab-cased Python class name) so Alembic autogenerate produces
+    (the lowercased Python class name) so Alembic autogenerate produces
     consistent migrations.
     """
     type_name = name or enum_cls.__name__.lower()

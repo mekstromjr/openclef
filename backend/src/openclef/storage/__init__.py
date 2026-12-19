@@ -4,9 +4,6 @@
 backend from settings, optionally wraps it in the thumbnail FS LRU
 cache (for s3 only — the wrap doesn't help for local since the local
 filesystem IS the cache).
-
-S3Storage and ThumbnailCachedStorage land in subsequent commits of
-ticket 0137.
 """
 from __future__ import annotations
 

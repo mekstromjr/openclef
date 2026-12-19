@@ -4,8 +4,8 @@ Revision ID: 0001_baseline
 Revises:
 Create Date: 2026-05-07
 
-Empty baseline migration. Establishes the alembic_version table so that
-ticket 0135 (data model) can layer real schema on top of a known revision.
+Empty baseline migration. Establishes the alembic_version table so the
+first real schema migration starts from a known revision.
 """
 from __future__ import annotations
 

@@ -2,8 +2,7 @@
 
 `User.username` is `citext` so case-insensitive uniqueness comes "for
 free" from the citext extension's index behavior. `password_hash` is
-nullable because OIDC-only users have no local password (auth landing
-in ticket 0136 fills this in; the column shape is locked here).
+nullable because OIDC-only users have no local password.
 """
 from __future__ import annotations
 
