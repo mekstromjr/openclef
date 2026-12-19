@@ -16,6 +16,7 @@
   import TagInput from './TagInput.svelte';
   import WorkLookup from './WorkLookup.svelte';
   import { FIELD_LABELS, lookupHints, sameValue, showValue, type Field, type FieldValue, type WorkProposal } from '$lib/lookup/lookup';
+  import Modal from '$lib/components/Modal.svelte';
 
   let {
     open = $bindable(false),
@@ -30,7 +31,7 @@
   type Status = 'queued' | 'uploading' | 'done' | 'failed';
   type QueuedFile = { file: File; status: Status; progress: number; error?: string };
 
-  let dialog: HTMLDialogElement;
+  let dialog = $state<HTMLDialogElement>();
   let fileInput: HTMLInputElement;
   let queue = $state<QueuedFile[]>([]);
   let dragging = $state(false);
@@ -71,11 +72,6 @@
   let lookUpAll = $state(false);
   let lookedUpBatch = $state(false);
   const finished = $derived(queue.length > 0 && queue.every((q) => q.status === 'done' || q.status === 'failed'));
-
-  $effect(() => {
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-  });
 
   $effect(() => {
     const file = single ? queue[0].file : null;
@@ -203,7 +199,7 @@
   }
 
   function close() {
-    if (!busy) dialog.close();
+    if (!busy) dialog?.close();
   }
 
   function addFiles(files: FileList | File[]) {
@@ -279,13 +275,12 @@
   }
 </script>
 
-<dialog
-  bind:this={dialog}
+<Modal
+  bind:dialog
+  {open}
+  {busy}
+  width={single && !finished ? 'w-[min(52rem,calc(100vw-2rem))]' : 'w-[min(36rem,calc(100vw-2rem))]'}
   onclose={closed}
-  oncancel={(e) => {
-    if (busy) e.preventDefault();
-  }}
-  class="m-auto {single && !finished ? 'w-[min(52rem,calc(100vw-2rem))]' : 'w-[min(36rem,calc(100vw-2rem))]'} rounded-lg border border-clef-graphite-500 bg-clef-charcoal text-clef-stone-100 p-0 backdrop:bg-black/70"
 >
   <form onsubmit={uploadAll} class="p-6 space-y-5">
     <header class="flex items-start justify-between gap-4">
@@ -510,7 +505,7 @@
       {/if}
     </footer>
   </form>
-</dialog>
+</Modal>
 
 <style>
   .field {

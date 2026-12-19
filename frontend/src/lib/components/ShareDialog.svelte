@@ -22,6 +22,7 @@
   import Icon from '$lib/components/Icon.svelte';
   import { candidates, reasonText, type Candidate } from '$lib/sharing/dialog';
   import { authState } from '$lib/stores/auth.svelte';
+  import Modal from '$lib/components/Modal.svelte';
 
   let {
     open = $bindable(false),
@@ -37,7 +38,6 @@
     onChanged?: () => void;
   } = $props();
 
-  let dialog: HTMLDialogElement;
   const isOwner = $derived(authState.user?.id === ownerId);
   const me = $derived(authState.user?.id ?? '');
 
@@ -68,14 +68,6 @@
       : candidates(people, [], { users: new Set(), groups: new Set() }, new Set([me, ownerId]), query)
   );
   const sharesUrl = $derived(`/api/v1/setlists/${setlistId}/shares`);
-
-  $effect(() => {
-    if (open && !dialog.open) {
-      dialog.showModal();
-      void load();
-    }
-    if (!open && dialog.open) dialog.close();
-  });
 
   async function load() {
     error = null;
@@ -164,10 +156,11 @@
   }
 </script>
 
-<dialog
-  bind:this={dialog}
+<Modal
+  {open}
+  width="w-[min(32rem,calc(100vw-2rem))]"
+  onopen={() => void load()}
   onclose={() => (open = false)}
-  class="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-lg border border-clef-graphite-500 bg-clef-charcoal p-0 text-clef-stone-100 backdrop:bg-black/70"
   data-testid="share-dialog"
 >
   <div class="space-y-4 p-5 text-sm">
@@ -293,4 +286,4 @@
 
     {#if error}<p class="text-clef-claret" role="alert">{error}</p>{/if}
   </div>
-</dialog>
+</Modal>

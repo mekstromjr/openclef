@@ -6,24 +6,19 @@
    * on any setlist.
    */
   import { api, type ArrangementList, type ArrangementSummary } from '$lib/api';
+  import Modal from '$lib/components/Modal.svelte';
 
   let {
     open = $bindable(false),
     onAdd
   }: { open?: boolean; onAdd: (pieces: ArrangementSummary[]) => void } = $props();
 
-  let dialog: HTMLDialogElement;
   let query = $state('');
   let results = $state<ArrangementSummary[]>([]);
   let total = $state(0);
   let picked = $state<ArrangementSummary[]>([]);
   let error = $state<string | null>(null);
   let searchToken = 0;
-
-  $effect(() => {
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-  });
 
   // Search as the user types (debounced).
   $effect(() => {
@@ -64,13 +59,13 @@
   }
 </script>
 
-<dialog
-  bind:this={dialog}
+<Modal
+  {open}
+  width="w-[min(32rem,calc(100vw-2rem))]"
   onclose={() => {
     open = false;
     reset();
   }}
-  class="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-lg border border-clef-graphite-500 bg-clef-charcoal text-clef-stone-100 p-0 backdrop:bg-black/70"
 >
   <form onsubmit={add} class="p-6 space-y-4 text-sm">
     <h2 class="text-xl font-serif font-semibold">Add pieces</h2>
@@ -112,4 +107,4 @@
       </button>
     </div>
   </form>
-</dialog>
+</Modal>

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { PART_TYPES, uploadErrorMessage, uploadPart, type Part, type PartType } from '$lib/api';
+  import Modal from '$lib/components/Modal.svelte';
 
   let {
     open = $bindable(false),
@@ -7,7 +8,6 @@
     onAdded
   }: { open?: boolean; arrangementId: string; onAdded: (part: Part) => void } = $props();
 
-  let dialog: HTMLDialogElement;
   let file = $state<File | null>(null);
   // Most parts added are one player's part (openclef#72).
   let partType = $state<PartType>('Part');
@@ -16,11 +16,6 @@
   let progress = $state(0);
   let busy = $state(false);
   let error = $state<string | null>(null);
-
-  $effect(() => {
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-  });
 
   function reset() {
     file = null;
@@ -53,14 +48,14 @@
   }
 </script>
 
-<dialog
-  bind:this={dialog}
+<Modal
+  {open}
+  {busy}
+  width="w-[min(28rem,calc(100vw-2rem))]"
   onclose={() => {
     open = false;
     reset();
   }}
-  oncancel={(e) => busy && e.preventDefault()}
-  class="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-lg border border-clef-graphite-500 bg-clef-charcoal text-clef-stone-100 p-0 backdrop:bg-black/70"
 >
   <form onsubmit={submit} class="p-6 space-y-4 text-sm">
     <h2 class="text-xl font-serif font-semibold">Add a part</h2>
@@ -105,4 +100,4 @@
       </button>
     </div>
   </form>
-</dialog>
+</Modal>
