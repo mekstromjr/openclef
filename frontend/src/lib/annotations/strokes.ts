@@ -4,7 +4,7 @@
  * scale 1, the page's own coordinates), so they land in the same place at
  * any screen size, in fullscreen and in the overlay.
  *
- * The server validates the same shapes (backend schemas.py, Stroke).
+ * The server validates the same shapes (backend schemas/annotations.py, Stroke).
  */
 
 export type Tool = 'pen' | 'highlighter';

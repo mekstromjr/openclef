@@ -1,6 +1,7 @@
 /**
  * Restoring a backup into an empty install (openclef#45): what the check
- * found and what each refusal means. Shapes match routers/operations.py.
+ * found and what each refusal means. Shapes match the backend's
+ * schemas/operations.py; the refusals are in routers/_restore.py.
  */
 import { ApiError } from '$lib/api';
 
