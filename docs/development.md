@@ -62,6 +62,7 @@ and the image install exactly those versions.
 cd backend
 uv sync --locked --extra dev -p 3.12
 uv run --no-sync ruff check src tests
+uv run --no-sync ruff format src tests   # CI runs it with --check
 uv run --no-sync pytest -q
 uv run --no-sync uvicorn openclef.main:app --reload --port 8000
 ```
@@ -101,6 +102,7 @@ cd frontend
 npm ci
 npm run dev      # http://localhost:5173, proxies /api and /health to :8000
 npm run check    # svelte-kit sync + svelte-check
+npm run lint     # Prettier check + ESLint (npm run format writes)
 npm test         # Vitest
 npm run build    # static SPA in build/
 ```
@@ -178,11 +180,18 @@ account can link SSO from Settings.
 `.gitlab-ci.yml` runs on every merge request and on `main`:
 
 - `secret_detection`: GitLab's secret-detection template.
-- `test:backend`: `ruff check` and the full `pytest` suite against Postgres,
-  Redis and RustFS service containers.
-- `test:frontend`: `npm run check` and Vitest.
+- `test:backend`: `ruff check`, `ruff format --check` and the full `pytest`
+  suite against Postgres, Redis and RustFS service containers.
+- `test:frontend`: `npm run lint`, `npm run check` and Vitest.
 - `docs:build`: builds the Starlight snapshot when `docs/` changes.
 - `build:image` (on `main` and tags only): Kaniko builds the container image,
   tagged by short SHA and, on a `vX.Y.Z` tag, by version. Merge request
   pipelines don't build the image, so a Dockerfile change is first exercised
   on `main`.
+
+Two commits only reformatted code (ruff format, Prettier). They are listed
+in `.git-blame-ignore-revs`; to have `git blame` skip them locally, run once:
+
+```bash
+git config blame.ignoreRevsFile .git-blame-ignore-revs
+```
