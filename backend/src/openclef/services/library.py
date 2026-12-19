@@ -1,5 +1,6 @@
 """Changing the shared library: what an upload records, filling a piece
 from a MusicBrainz work, and deleting a piece."""
+
 from __future__ import annotations
 
 import json
@@ -19,7 +20,6 @@ from openclef.services.errors import Refused
 from openclef.services.notifications import NotificationKind, notify
 from openclef.services.pdf_meta import PdfInfo
 from openclef.services.setlist_entries import mark_entries_deleted
-
 
 # --- Uploads ---------------------------------------------------------------
 
@@ -94,7 +94,9 @@ def apply_work(arrangement: Arrangement, found: WorkProposal, names: list[str]) 
         origins[name] = "musicbrainz"
     arrangement.field_origins_jsonb = origins
     arrangement.musicbrainz_work_id = uuid.UUID(found.work_id)
-    arrangement.external_links_jsonb = work_match.merge_links(arrangement.external_links_jsonb, found.links)
+    arrangement.external_links_jsonb = work_match.merge_links(
+        arrangement.external_links_jsonb, found.links
+    )
 
 
 # --- Deleting a piece --------------------------------------------------------
@@ -111,14 +113,22 @@ async def notify_setlist_owners(
             select(Setlist.id, Setlist.name, Setlist.owner_id)
             # A deleted setlist's entry is still marked (it may come back),
             # but its owner isn't told about something they can't see.
-            .where(Setlist.id.in_(setlist_ids), Setlist.owner_id != user.id, Setlist.deleted_at.is_(None))
+            .where(
+                Setlist.id.in_(setlist_ids),
+                Setlist.owner_id != user.id,
+                Setlist.deleted_at.is_(None),
+            )
             .order_by(Setlist.id)
         )
     ).all()
     for setlist_id, name, owner_id in rows:
         notify(
-            db, [owner_id], NotificationKind.SETLIST_PIECE_DELETED,
-            actor=user, arrangement=(arrangement.id, arrangement.title), setlist=(setlist_id, name),
+            db,
+            [owner_id],
+            NotificationKind.SETLIST_PIECE_DELETED,
+            actor=user,
+            arrangement=(arrangement.id, arrangement.title),
+            setlist=(setlist_id, name),
         )
 
 
@@ -133,7 +143,10 @@ async def delete_piece(db: AsyncSession, arrangement: Arrangement, user: User) -
     locked = set(
         (
             await db.execute(
-                select(Setlist.id).where(Setlist.id.in_(holding)).order_by(Setlist.id).with_for_update()
+                select(Setlist.id)
+                .where(Setlist.id.in_(holding))
+                .order_by(Setlist.id)
+                .with_for_update()
             )
         ).scalars()
     )

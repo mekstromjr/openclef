@@ -23,7 +23,14 @@ interface Saved {
 }
 
 function load(): Saved {
-  const fallback: Saved = { bpm: TEMPO_DEFAULT, beatsPerBar: 4, mode: 'both', a4: A4_DEFAULT, octave: 4, tab: 'metronome' };
+  const fallback: Saved = {
+    bpm: TEMPO_DEFAULT,
+    beatsPerBar: 4,
+    mode: 'both',
+    a4: A4_DEFAULT,
+    octave: 4,
+    tab: 'metronome'
+  };
   try {
     const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}');
     return {
@@ -74,7 +81,14 @@ class Tools {
 
   save() {
     try {
-      const saved: Saved = { bpm: this.bpm, beatsPerBar: this.beatsPerBar, mode: this.mode, a4: this.a4, octave: this.octave, tab: this.tab };
+      const saved: Saved = {
+        bpm: this.bpm,
+        beatsPerBar: this.beatsPerBar,
+        mode: this.mode,
+        a4: this.a4,
+        octave: this.octave,
+        tab: this.tab
+      };
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(saved));
     } catch {
       // Private browsing: the settings last for this visit.

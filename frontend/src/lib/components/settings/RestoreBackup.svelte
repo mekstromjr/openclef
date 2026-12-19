@@ -85,7 +85,9 @@
     {#if check && (stage === 'checked' || stage === 'restoring')}
       <div class="space-y-2 rounded border border-clef-graphite-500 p-3" data-testid="restore-check">
         <p>Backup from {made}{check.version ? `, OpenClef ${check.version}` : ''}.</p>
-        <p class={check.files_found < check.files_total ? 'text-clef-claret' : 'text-clef-stone-300'}>{filesLine(check)}</p>
+        <p class={check.files_found < check.files_total ? 'text-clef-claret' : 'text-clef-stone-300'}>
+          {filesLine(check)}
+        </p>
         {#if lost.length}
           <p class="text-xs text-clef-stone-300/70">
             {lost.length} piece file{lost.length === 1 ? '' : 's'} would open to nothing. Put a copy of OpenClef's storage

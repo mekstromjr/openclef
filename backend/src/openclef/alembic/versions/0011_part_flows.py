@@ -3,6 +3,7 @@
 Revision ID: 0011_part_flows
 Revises: 0010_one_library
 """
+
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -20,10 +21,16 @@ depends_on: str | Sequence[str] | None = None
 def upgrade() -> None:
     op.create_table(
         "part_flows",
-        sa.Column("user_id", sa.Uuid(), sa.ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
-        sa.Column("part_id", sa.Uuid(), sa.ForeignKey("parts.id", ondelete="CASCADE"), primary_key=True),
+        sa.Column(
+            "user_id", sa.Uuid(), sa.ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+        ),
+        sa.Column(
+            "part_id", sa.Uuid(), sa.ForeignKey("parts.id", ondelete="CASCADE"), primary_key=True
+        ),
         sa.Column("segments", postgresql.JSONB(), nullable=False),
-        sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
     )
 
 

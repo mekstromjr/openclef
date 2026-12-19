@@ -12,6 +12,7 @@ could have it in the first place:
 - setlists: their owner only, the one person who may delete them. Those it
   was shared with get it back with its shares when it's restored.
 """
+
 from __future__ import annotations
 
 import uuid
@@ -96,13 +97,19 @@ async def recently_deleted(user: CurrentUser, db: DbSession) -> RecentlyDeleted:
             .where(
                 Track.deleted_at.is_not(None),
                 Arrangement.deleted_at.is_(None),
-                or_(Track.part_id.is_(None), and_(pinned.id.is_not(None), pinned.deleted_at.is_(None))),
+                or_(
+                    Track.part_id.is_(None),
+                    and_(pinned.id.is_not(None), pinned.deleted_at.is_(None)),
+                ),
             )
             .order_by(Track.deleted_at.desc(), Track.id)
         )
     ).all()
     items = (
-        select(func.count()).select_from(SetlistItem).where(SetlistItem.setlist_id == Setlist.id).scalar_subquery()
+        select(func.count())
+        .select_from(SetlistItem)
+        .where(SetlistItem.setlist_id == Setlist.id)
+        .scalar_subquery()
     )
     setlists = (
         await db.execute(
@@ -173,7 +180,9 @@ def _not_found(exc: RestoreError) -> HTTPException:
 
 
 @router.post("/pieces/{arrangement_id}/restore", response_model=Restored)
-async def restore_deleted_piece(arrangement_id: uuid.UUID, user: CurrentUser, db: DbSession) -> Restored:
+async def restore_deleted_piece(
+    arrangement_id: uuid.UUID, user: CurrentUser, db: DbSession
+) -> Restored:
     """Put a deleted piece back in the library, with its setlist entries.
     Any member may. The owners of setlists it's back on are told, since
     they were told when it went."""
@@ -182,7 +191,9 @@ async def restore_deleted_piece(arrangement_id: uuid.UUID, user: CurrentUser, db
     except RestoreError as exc:
         await db.rollback()
         raise _not_found(exc) from None
-    title = (await db.execute(select(Arrangement.title).where(Arrangement.id == arrangement_id))).scalar_one()
+    title = (
+        await db.execute(select(Arrangement.title).where(Arrangement.id == arrangement_id))
+    ).scalar_one()
     if back:
         holders = (
             await db.execute(
@@ -193,8 +204,12 @@ async def restore_deleted_piece(arrangement_id: uuid.UUID, user: CurrentUser, db
         ).all()
         for setlist_id, name, owner_id in holders:
             notify(
-                db, [owner_id], NotificationKind.SETLIST_PIECE_RESTORED,
-                actor=user, arrangement=(arrangement_id, title), setlist=(setlist_id, name),
+                db,
+                [owner_id],
+                NotificationKind.SETLIST_PIECE_RESTORED,
+                actor=user,
+                arrangement=(arrangement_id, title),
+                setlist=(setlist_id, name),
             )
     await db.commit()
     return Restored(id=arrangement_id, setlist_entries=len(back))
@@ -227,7 +242,9 @@ async def restore_deleted_track(track_id: uuid.UUID, _: CurrentUser, db: DbSessi
 
 
 @router.post("/setlists/{setlist_id}/restore", response_model=Restored)
-async def restore_deleted_setlist(setlist_id: uuid.UUID, user: CurrentUser, db: DbSession) -> Restored:
+async def restore_deleted_setlist(
+    setlist_id: uuid.UUID, user: CurrentUser, db: DbSession
+) -> Restored:
     """Put a deleted setlist back, for its owner. Anyone else gets 404, as
     if it weren't there."""
     try:

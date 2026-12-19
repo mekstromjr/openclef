@@ -6,6 +6,7 @@ restore it from Recently deleted until the worker purges it.
 Revision ID: 0017_recently_deleted
 Revises: 0016_lookup_suggestions
 """
+
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -26,10 +27,18 @@ def upgrade() -> None:
         op.add_column(table, sa.Column("deleted_at", sa.DateTime(timezone=True), nullable=True))
         op.add_column(
             table,
-            sa.Column("deleted_by", sa.Uuid(), sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
+            sa.Column(
+                "deleted_by",
+                sa.Uuid(),
+                sa.ForeignKey("users.id", ondelete="SET NULL"),
+                nullable=True,
+            ),
         )
         op.create_index(
-            f"ix_{table}_deleted_at", table, ["deleted_at"], postgresql_where=sa.text("deleted_at IS NOT NULL")
+            f"ix_{table}_deleted_at",
+            table,
+            ["deleted_at"],
+            postgresql_where=sa.text("deleted_at IS NOT NULL"),
         )
 
 

@@ -1,4 +1,5 @@
 """GET /api/v1/parts/{id}/file and /thumbnail, plus the thumbnail worker."""
+
 from __future__ import annotations
 
 import uuid

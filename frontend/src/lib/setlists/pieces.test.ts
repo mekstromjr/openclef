@@ -22,7 +22,14 @@ const unshared = (id: string, title: string, by: string | null = 'owner') => ({
   ...deleted(id, title, by),
   removed: 'unshared' as const
 });
-const hidden = (id: string) => ({ id, available: false, removed: null, removed_by: null, title: null, part_label: null });
+const hidden = (id: string) => ({
+  id,
+  available: false,
+  removed: null,
+  removed_by: null,
+  title: null,
+  part_label: null
+});
 
 describe('pieceRows', () => {
   const set = [open('a', 'Hymn'), hidden('b'), open('c', 'Trio', 'Cello'), deleted('d', 'Gone'), open('e', 'Finale')];
@@ -42,8 +49,16 @@ describe('pieceRows', () => {
   });
 
   it('marks exactly the current openable entry', () => {
-    expect(pieceRows(set, 1).filter((row) => row.current).map((row) => row.id)).toEqual(['c']);
-    expect(pieceRows(set, 2).filter((row) => row.current).map((row) => row.id)).toEqual(['e']);
+    expect(
+      pieceRows(set, 1)
+        .filter((row) => row.current)
+        .map((row) => row.id)
+    ).toEqual(['c']);
+    expect(
+      pieceRows(set, 2)
+        .filter((row) => row.current)
+        .map((row) => row.id)
+    ).toEqual(['e']);
     expect(pieceRows(set, 9).some((row) => row.current)).toBe(false);
   });
 
@@ -89,7 +104,13 @@ describe('setPosition', () => {
 });
 
 describe('piecesKey', () => {
-  const press = (key: string, extra: Partial<KeyboardEvent> = {}) => ({ key, metaKey: false, ctrlKey: false, altKey: false, ...extra });
+  const press = (key: string, extra: Partial<KeyboardEvent> = {}) => ({
+    key,
+    metaKey: false,
+    ctrlKey: false,
+    altKey: false,
+    ...extra
+  });
 
   it('toggles on P, either case', () => {
     expect(piecesKey(press('p'), false, false)).toBe('toggle');

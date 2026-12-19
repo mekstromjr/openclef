@@ -53,7 +53,8 @@ function unsaved(): boolean {
   }
 }
 
-const query = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+const query =
+  typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
 export const scoreTheme = $state<{ choice: Theme; systemDark: boolean }>({
   choice: read(),

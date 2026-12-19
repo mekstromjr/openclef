@@ -11,12 +11,24 @@ and keeps `Base.metadata` aligned with hand-written migration logic.
 v1. Kept indexed because adding the index later on a populated table
 would require a downtime maintenance window.
 """
+
 from __future__ import annotations
 
 import uuid
 from datetime import datetime
 
-from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Index, SmallInteger, Text, Uuid, false, text
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Index,
+    SmallInteger,
+    Text,
+    Uuid,
+    false,
+    text,
+)
 from sqlalchemy.dialects.postgresql import ARRAY, CITEXT, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -85,20 +97,27 @@ class Arrangement(Base):
         DateTime(timezone=True), server_default=utcnow_aware(), nullable=False
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=utcnow_aware(), onupdate=utcnow_aware(), nullable=False
+        DateTime(timezone=True),
+        server_default=utcnow_aware(),
+        onupdate=utcnow_aware(),
+        nullable=False,
     )
 
-    parts: Mapped[list["Part"]] = relationship(
+    parts: Mapped[list[Part]] = relationship(
         back_populates="arrangement", cascade="all, delete-orphan", lazy="raise"
     )
-    tags: Mapped[list["Tag"]] = relationship(
+    tags: Mapped[list[Tag]] = relationship(
         secondary="arrangement_tags", back_populates="arrangements", lazy="raise"
     )
 
     __table_args__ = (
         Index("ix_arrangements_musicbrainz_work_id", "musicbrainz_work_id"),
         Index("ix_arrangements_added_by", "added_by"),
-        Index("ix_arrangements_deleted_at", "deleted_at", postgresql_where=text("deleted_at IS NOT NULL")),
+        Index(
+            "ix_arrangements_deleted_at",
+            "deleted_at",
+            postgresql_where=text("deleted_at IS NOT NULL"),
+        ),
     )
 
 
@@ -109,9 +128,7 @@ class Part(Base):
     arrangement_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(), ForeignKey("arrangements.id", ondelete="CASCADE"), nullable=False
     )
-    part_type: Mapped[PartType] = mapped_column(
-        pg_enum(PartType, name="part_type"), nullable=False
-    )
+    part_type: Mapped[PartType] = mapped_column(pg_enum(PartType, name="part_type"), nullable=False)
     label: Mapped[str] = mapped_column(Text(), nullable=False)
     instrument: Mapped[str | None] = mapped_column(Text(), nullable=True)
     page_count: Mapped[int] = mapped_column(SmallInteger(), nullable=False)
@@ -188,4 +205,4 @@ class ArrangementTag(Base):
     # `secondary="arrangement_tags"` and treat this as a pure join table.
 
 
-__all__ = ["Arrangement", "Part", "Tag", "ArrangementTag"]
+__all__ = ["Arrangement", "ArrangementTag", "Part", "Tag"]

@@ -5,6 +5,7 @@ alternative titles, composer, arranger, instrumentation). Every word of
 the query becomes a prefix match, so results narrow while the user is
 still typing ("moon" finds "Moonlight Sonata").
 """
+
 from __future__ import annotations
 
 import re
@@ -13,9 +14,9 @@ from dataclasses import dataclass, field
 from sqlalchemy import Select, String, and_, cast, func, literal_column, select
 from sqlalchemy.sql.elements import ColumnElement
 
-from openclef.services.lookups import has_open_suggestion
 from openclef.models.enums import KeySignature, Period
 from openclef.models.library import Arrangement, ArrangementTag, Tag
+from openclef.services.lookups import has_open_suggestion
 
 SEARCH_VECTOR = literal_column("arrangements.search_vector")
 MAX_QUERY_WORDS = 8
@@ -96,7 +97,9 @@ def _matching(value, match: str | None):
     return cast(value, String).icontains(match.strip(), autoescape=True)
 
 
-def _array_facet(column, filters: LibraryFilters, name: str, match=None, limit=FACET_LIMIT) -> Select:
+def _array_facet(
+    column, filters: LibraryFilters, name: str, match=None, limit=FACET_LIMIT
+) -> Select:
     value = func.unnest(column).label("value")
     inner = select(value).where(and_(True, *_own(filters, name))).subquery()
     return (
@@ -108,7 +111,9 @@ def _array_facet(column, filters: LibraryFilters, name: str, match=None, limit=F
     )
 
 
-def _scalar_facet(column, filters: LibraryFilters, name: str, match=None, limit=FACET_LIMIT) -> Select:
+def _scalar_facet(
+    column, filters: LibraryFilters, name: str, match=None, limit=FACET_LIMIT
+) -> Select:
     return (
         select(column.label("value"), func.count().label("count"))
         .where(column.is_not(None), _matching(column, match), *_own(filters, name))
@@ -130,7 +135,9 @@ def _tag_facet(filters: LibraryFilters, match=None, limit=FACET_LIMIT) -> Select
     )
 
 
-def facet_query(filters: LibraryFilters, name: str, match: str | None = None, limit: int = FACET_LIMIT) -> Select:
+def facet_query(
+    filters: LibraryFilters, name: str, match: str | None = None, limit: int = FACET_LIMIT
+) -> Select:
     """One facet's values and counts, optionally only those containing `match`."""
     if name == "instrument":
         return _array_facet(Arrangement.instrumentation, filters, name, match, limit)

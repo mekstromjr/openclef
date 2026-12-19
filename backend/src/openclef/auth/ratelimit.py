@@ -12,6 +12,7 @@ user could each see "5 tokens left" and both succeed.
 A successful login deletes the bucket (`reset`), so the next attempt
 starts with a full one and earlier failures don't carry over.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -19,7 +20,6 @@ from dataclasses import dataclass
 from redis.asyncio import Redis
 
 from openclef.config import get_settings
-
 
 # KEYS[1] = bucket key, ARGV[1] = max tokens, ARGV[2] = refill seconds, ARGV[3] = now (unix seconds).
 # Returns: {tokens_remaining, retry_after_seconds_or_zero}.

@@ -1,6 +1,7 @@
 """The MusicBrainz client: one request a second, caching, retries and the
 deadline (openclef#42). MusicBrainz itself is a canned transport here, so
 CI never calls the real service."""
+
 from __future__ import annotations
 
 import json
@@ -42,7 +43,9 @@ class FakeMusicBrainz:
         self.requests.append(request)
         if self.busy:
             self.busy -= 1
-            return httpx.Response(503, json={"error": "The MusicBrainz web server is currently busy."})
+            return httpx.Response(
+                503, json={"error": "The MusicBrainz web server is currently busy."}
+            )
         path, query = request.url.path, request.url.params.get("query", "")
         if path.endswith("/artist/"):
             return httpx.Response(200, json=fixture("artist-beethoven"))
@@ -60,7 +63,9 @@ class FakeMusicBrainz:
         return [r.url.path.rsplit("/ws/2/", 1)[-1] for r in self.requests]
 
 
-def client(redis_client, fake, *, timeout: float = 8.0, sleep=None, slot_ms: int = 1) -> MusicBrainz:
+def client(
+    redis_client, fake, *, timeout: float = 8.0, sleep=None, slot_ms: int = 1
+) -> MusicBrainz:
     settings = Settings(lookup_timeout_seconds=timeout, version="v9.9.9")
 
     async def no_wait(_seconds):
@@ -157,7 +162,11 @@ async def test_answers_are_cached(redis_client):
     await lookup.search(Wanted("Moonlight Sonata", ["Beethoven"]))
     await lookup.search(Wanted("Moonlight Sonata", ["Beethoven"]))
     assert len(fake.requests) == 2
-    ttls = [await redis_client.ttl(k) for k in await redis_client.keys("openclef:musicbrainz:*") if k != SLOT_KEY.encode()]
+    ttls = [
+        await redis_client.ttl(k)
+        for k in await redis_client.keys("openclef:musicbrainz:*")
+        if k != SLOT_KEY.encode()
+    ]
     assert ttls and all(0 < t <= 24 * 3600 for t in ttls)
 
 
@@ -214,7 +223,9 @@ async def test_a_work_gives_its_proposal(redis_client):
     found = await client(redis_client, fake).work(MOONLIGHT)
     assert found["fields"]["key_signature"] == "C# minor"
     assert fake.requests[0].url.params["inc"] == "artist-rels url-rels aliases"
-    ttls = [await redis_client.ttl(k) for k in await redis_client.keys("openclef:musicbrainz:[0-9a-f]*")]
+    ttls = [
+        await redis_client.ttl(k) for k in await redis_client.keys("openclef:musicbrainz:[0-9a-f]*")
+    ]
     assert ttls and all(24 * 3600 < t <= 7 * 24 * 3600 for t in ttls)
 
 

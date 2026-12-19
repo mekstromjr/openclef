@@ -6,13 +6,19 @@ const people = [
   { id: 'u2', username: 'sam' },
   { id: 'u3', username: 'owner' }
 ];
-const groups = [{ id: 'g1', name: 'Choir' }, { id: 'g2', name: 'Sam’s trio' }];
+const groups = [
+  { id: 'g1', name: 'Choir' },
+  { id: 'g2', name: 'Sam’s trio' }
+];
 const none = { users: new Set<string>(), groups: new Set<string>() };
 
 describe('candidates', () => {
   it('offers groups first, then people', () => {
     expect(candidates(people, groups, none, new Set(['u3']), '').map((c) => c.name)).toEqual([
-      'Choir', 'Sam’s trio', 'alex', 'sam'
+      'Choir',
+      'Sam’s trio',
+      'alex',
+      'sam'
     ]);
   });
 
@@ -31,7 +37,9 @@ describe('reasonText', () => {
   const r = (kind: string, extra = {}) => ({ kind, id: null, name: null, permission: null, ...extra }) as never;
   it('names the owner and the route', () => {
     expect(reasonText(r('group', { name: 'Choir' }), 'alex')).toBe('alex shared it with your group Choir.');
-    expect(reasonText(r('direct', { permission: 'contribute' }), 'alex')).toBe('alex shared it with you. You can edit it.');
+    expect(reasonText(r('direct', { permission: 'contribute' }), 'alex')).toBe(
+      'alex shared it with you. You can edit it.'
+    );
     expect(reasonText(r('owner'), 'me')).toBe('You own this setlist.');
   });
 });

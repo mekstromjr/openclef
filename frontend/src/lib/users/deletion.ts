@@ -25,14 +25,20 @@ export function noPicks(): Picks {
  * fall back to the defaults. */
 export function keepPicks(plan: DeletionPlan, picks: Picks, accountIds: Iterable<string>): Picks {
   const accounts = new Set(accountIds);
-  const keep = (items: { id: string }[], chosen: Record<string, string>, allowed: (id: string, owner: string) => boolean) =>
+  const keep = (
+    items: { id: string }[],
+    chosen: Record<string, string>,
+    allowed: (id: string, owner: string) => boolean
+  ) =>
     Object.fromEntries(
       Object.entries(chosen).filter(([id, owner]) => items.some((item) => item.id === id) && allowed(id, owner))
     );
   return {
     setlists: keep(plan.setlists, picks.setlists, (_, owner) => accounts.has(owner)),
-    groups: keep(plan.groups, picks.groups, (id, owner) =>
-      accounts.has(owner) && !!plan.groups.find((g) => g.id === id)?.members.some((m) => m.id === owner)
+    groups: keep(
+      plan.groups,
+      picks.groups,
+      (id, owner) => accounts.has(owner) && !!plan.groups.find((g) => g.id === id)?.members.some((m) => m.id === owner)
     )
   };
 }

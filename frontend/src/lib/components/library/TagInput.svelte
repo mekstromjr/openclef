@@ -100,7 +100,10 @@
     onclick={(event) => (event.currentTarget.querySelector('input') as HTMLInputElement | null)?.focus()}
   >
     {#each tags as tag (tag)}
-      <span class="flex items-center gap-1 rounded-full bg-clef-graphite-700 pl-2.5 pr-1 py-0.5 text-xs text-clef-stone-100" data-testid="tag-chip">
+      <span
+        class="flex items-center gap-1 rounded-full bg-clef-graphite-700 pl-2.5 pr-1 py-0.5 text-xs text-clef-stone-100"
+        data-testid="tag-chip"
+      >
         {tag}
         <button
           type="button"
@@ -145,7 +148,9 @@
           id="{listId}-{i}"
           role="option"
           aria-selected={i === highlighted}
-          class="px-3 py-1.5 cursor-pointer {i === highlighted ? 'bg-clef-graphite-700 text-clef-ivory' : 'text-clef-stone-300'}"
+          class="px-3 py-1.5 cursor-pointer {i === highlighted
+            ? 'bg-clef-graphite-700 text-clef-ivory'
+            : 'text-clef-stone-300'}"
           onmousedown={(event) => {
             // mousedown, before the box's blur would add the half-typed text.
             event.preventDefault();

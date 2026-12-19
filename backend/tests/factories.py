@@ -9,6 +9,7 @@ parents (e.g., Arrangement.added_by → User), tests call the
 Sequence-based defaults (factory.Sequence) keep unique columns
 unique across builds within a session run.
 """
+
 from __future__ import annotations
 
 import uuid
@@ -219,4 +220,6 @@ async def purge_after_retention(app_kit, days: int = 31):
     from openclef.services.recovery import purge_deleted
 
     async with app_kit.sessionmaker() as session:
-        return await purge_deleted(session, app_kit.storage, now=datetime.now(UTC) + timedelta(days=days))
+        return await purge_deleted(
+            session, app_kit.storage, now=datetime.now(UTC) + timedelta(days=days)
+        )

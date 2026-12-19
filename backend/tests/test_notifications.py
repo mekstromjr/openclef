@@ -2,6 +2,7 @@
 piece deletions and account deletions, read through the bell's API. Pieces
 aren't shared any more (openclef#85), so nothing is written for adding or
 editing one. Everything goes through the real endpoints."""
+
 from __future__ import annotations
 
 import json
@@ -23,7 +24,9 @@ async def _user(kit, username, role=UserRole.USER) -> User:
 
 
 async def _as(kit, username):
-    r = await kit.client.post("/api/v1/auth/login", json={"username": username, "password": PASSWORD})
+    r = await kit.client.post(
+        "/api/v1/auth/login", json={"username": username, "password": PASSWORD}
+    )
     assert r.status_code == 200
 
 
@@ -69,10 +72,18 @@ async def test_group_membership(app_kit):
     await _as(app_kit, "owner")
     group = (await _ok(await app_kit.client.post("/api/v1/groups", json={"name": "Choir"})))["id"]
     for member in (alto, tenor):
-        await _ok(await app_kit.client.post(f"/api/v1/groups/{group}/members", json={"user_id": str(member.id)}))
+        await _ok(
+            await app_kit.client.post(
+                f"/api/v1/groups/{group}/members", json={"user_id": str(member.id)}
+            )
+        )
     # Adding and editing a piece tells nobody: everyone has it already.
     piece = await _upload(app_kit, "Ave Verum")
-    await _ok(await app_kit.client.patch(f"/api/v1/arrangements/{piece}", json={"title": "Ave Verum Corpus"}))
+    await _ok(
+        await app_kit.client.patch(
+            f"/api/v1/arrangements/{piece}", json={"title": "Ave Verum Corpus"}
+        )
+    )
 
     assert await _inbox(app_kit, "alto") == [("group_added", "owner", None, None, "Choir", None)]
     assert await _kinds(app_kit, "owner") == []
@@ -91,7 +102,11 @@ async def test_group_deleted_tells_its_members(app_kit):
     member = await _user(app_kit, "member")
     await _as(app_kit, "owner")
     group = (await _ok(await app_kit.client.post("/api/v1/groups", json={"name": "Trio"})))["id"]
-    await _ok(await app_kit.client.post(f"/api/v1/groups/{group}/members", json={"user_id": str(member.id)}))
+    await _ok(
+        await app_kit.client.post(
+            f"/api/v1/groups/{group}/members", json={"user_id": str(member.id)}
+        )
+    )
     await _ok(await app_kit.client.delete(f"/api/v1/groups/{group}"))
     await _as(app_kit, "member")
     items = (await _ok(await app_kit.client.get("/api/v1/notifications")))["items"]
@@ -105,22 +120,32 @@ async def test_setlist_shares(app_kit):
     await _user(app_kit, "owner")
     friend = await _user(app_kit, "friend")
     await _as(app_kit, "owner")
-    setlist = (await _ok(await app_kit.client.post("/api/v1/setlists", json={"name": "Recital"})))["id"]
+    setlist = (await _ok(await app_kit.client.post("/api/v1/setlists", json={"name": "Recital"})))[
+        "id"
+    ]
     shares = await _ok(
         await app_kit.client.post(
-            f"/api/v1/setlists/{setlist}/shares", json={"user_id": str(friend.id), "permission": "view"}
+            f"/api/v1/setlists/{setlist}/shares",
+            json={"user_id": str(friend.id), "permission": "view"},
         )
     )
     share = shares[0]["id"]
-    await _ok(await app_kit.client.patch(f"/api/v1/setlists/{setlist}/shares/{share}", json={"permission": "view"}))
     await _ok(
-        await app_kit.client.patch(f"/api/v1/setlists/{setlist}/shares/{share}", json={"permission": "contribute"})
+        await app_kit.client.patch(
+            f"/api/v1/setlists/{setlist}/shares/{share}", json={"permission": "view"}
+        )
+    )
+    await _ok(
+        await app_kit.client.patch(
+            f"/api/v1/setlists/{setlist}/shares/{share}", json={"permission": "contribute"}
+        )
     )
     await _ok(await app_kit.client.delete(f"/api/v1/setlists/{setlist}/shares/{share}"))
     # A dry run is only a question.
     await _ok(
         await app_kit.client.post(
-            f"/api/v1/setlists/{setlist}/shares?dry_run=true", json={"user_id": str(friend.id), "permission": "view"}
+            f"/api/v1/setlists/{setlist}/shares?dry_run=true",
+            json={"user_id": str(friend.id), "permission": "view"},
         )
     )
     assert await _inbox(app_kit, "friend") == [
@@ -135,12 +160,25 @@ async def test_setlist_shared_with_a_group_tells_its_members(app_kit):
     member = await _user(app_kit, "member")
     await _as(app_kit, "owner")
     group = (await _ok(await app_kit.client.post("/api/v1/groups", json={"name": "Band"})))["id"]
-    await _ok(await app_kit.client.post(f"/api/v1/groups/{group}/members", json={"user_id": str(member.id)}))
+    await _ok(
+        await app_kit.client.post(
+            f"/api/v1/groups/{group}/members", json={"user_id": str(member.id)}
+        )
+    )
     setlist = (await _ok(await app_kit.client.post("/api/v1/setlists", json={"name": "Gig"})))["id"]
     await _ok(
-        await app_kit.client.post(f"/api/v1/setlists/{setlist}/shares", json={"group_id": group, "permission": "view"})
+        await app_kit.client.post(
+            f"/api/v1/setlists/{setlist}/shares", json={"group_id": group, "permission": "view"}
+        )
     )
-    assert (await _inbox(app_kit, "member"))[0] == ("setlist_shared", "owner", None, "Gig", "Band", {"permission": "view"})
+    assert (await _inbox(app_kit, "member"))[0] == (
+        "setlist_shared",
+        "owner",
+        None,
+        "Gig",
+        "Band",
+        {"permission": "view"},
+    )
     assert await _kinds(app_kit, "owner") == []
 
 
@@ -152,11 +190,19 @@ async def test_deleted_piece_tells_every_setlist_owner_but_the_actor(app_kit):
     piece = await _upload(app_kit, "Nocturne")
     for owner, name in (("fan", "Evening"), ("admin", "Admin's own")):
         await _as(app_kit, owner)
-        setlist = (await _ok(await app_kit.client.post("/api/v1/setlists", json={"name": name})))["id"]
-        await _ok(await app_kit.client.post(f"/api/v1/setlists/{setlist}/items", json={"arrangement_id": piece}))
+        setlist = (await _ok(await app_kit.client.post("/api/v1/setlists", json={"name": name})))[
+            "id"
+        ]
+        await _ok(
+            await app_kit.client.post(
+                f"/api/v1/setlists/{setlist}/items", json={"arrangement_id": piece}
+            )
+        )
     await _as(app_kit, "admin")
     await _ok(await app_kit.client.delete(f"/api/v1/arrangements/{piece}"))
-    assert await _inbox(app_kit, "fan") == [("setlist_piece_deleted", "admin", "Nocturne", "Evening", None, None)]
+    assert await _inbox(app_kit, "fan") == [
+        ("setlist_piece_deleted", "admin", "Nocturne", "Evening", None, None)
+    ]
     # Not the admin who deleted it, nor whoever added it without a setlist.
     assert await _kinds(app_kit, "admin") == []
     assert await _kinds(app_kit, "composer") == []
@@ -168,17 +214,25 @@ async def test_account_deletion_tells_the_new_owner(app_kit):
     heir = await _user(app_kit, "heir")
     await _as(app_kit, "leaver")
     await _upload(app_kit, "Hand-me-down")
-    setlist = (await _ok(await app_kit.client.post("/api/v1/setlists", json={"name": "Recital"})))["id"]
+    setlist = (await _ok(await app_kit.client.post("/api/v1/setlists", json={"name": "Recital"})))[
+        "id"
+    ]
     await _ok(
         await app_kit.client.post(
-            f"/api/v1/setlists/{setlist}/shares", json={"user_id": str(heir.id), "permission": "view"}
+            f"/api/v1/setlists/{setlist}/shares",
+            json={"user_id": str(heir.id), "permission": "view"},
         )
     )
     await _as(app_kit, "admin")
     await _ok(await app_kit.client.delete(f"/api/v1/users/{leaver.id}"))
     # Pieces stay in the library, so only the setlist moved.
     assert (await _inbox(app_kit, "heir"))[0] == (
-        "items_transferred", "leaver", None, None, None, {"pieces": 0, "setlists": 1, "groups": 0},
+        "items_transferred",
+        "leaver",
+        None,
+        None,
+        None,
+        {"pieces": 0, "setlists": 1, "groups": 0},
     )
     assert await _kinds(app_kit, "admin") == []
 
@@ -200,18 +254,24 @@ async def test_read_dismiss_and_clear(app_kit):
     body = await _ok(await app_kit.client.get("/api/v1/notifications", params={"limit": 4}))
     assert len(body["items"]) == 4 and body["total"] == 6 and body["unread"] == 6
     shown = [n["id"] for n in body["items"]]
-    assert (await _ok(await app_kit.client.post("/api/v1/notifications/read", json={"ids": shown}))) == {"unread": 2}
+    assert (
+        await _ok(await app_kit.client.post("/api/v1/notifications/read", json={"ids": shown}))
+    ) == {"unread": 2}
 
     # Dismiss one; someone else can't dismiss yours.
     await _ok(await app_kit.client.delete(f"/api/v1/notifications/{shown[0]}"))
     await _as(app_kit, "other")
     theirs = await app_kit.client.delete(f"/api/v1/notifications/{shown[1]}")
     assert theirs.status_code == 404
-    assert (await _ok(await app_kit.client.post("/api/v1/notifications/read", json={"ids": shown}))) == {"unread": 1}
+    assert (
+        await _ok(await app_kit.client.post("/api/v1/notifications/read", json={"ids": shown}))
+    ) == {"unread": 1}
 
     # Clear all up to the newest shown leaves nothing older behind.
     await _as(app_kit, "partner")
-    newest = (await _ok(await app_kit.client.get("/api/v1/notifications")))["items"][0]["created_at"]
+    newest = (await _ok(await app_kit.client.get("/api/v1/notifications")))["items"][0][
+        "created_at"
+    ]
     await _ok(await app_kit.client.delete("/api/v1/notifications", params={"up_to": newest}))
     assert (await _ok(await app_kit.client.get("/api/v1/notifications")))["total"] == 0
     # Other people's stay.

@@ -2,8 +2,16 @@ import { describe as group, expect, it } from 'vitest';
 import { ago, describe, itemsList, type Notification } from './describe';
 
 const base: Notification = {
-  id: 'n1', kind: 'library_shared', created_at: '2026-12-05T12:00:00Z', read: false,
-  actor_id: 'u1', actor_name: 'alex', arrangement: null, setlist: null, group: null, data: null
+  id: 'n1',
+  kind: 'library_shared',
+  created_at: '2026-12-05T12:00:00Z',
+  read: false,
+  actor_id: 'u1',
+  actor_name: 'alex',
+  arrangement: null,
+  setlist: null,
+  group: null,
+  data: null
 };
 const n = (over: Partial<Notification>): Notification => ({ ...base, ...over });
 
@@ -43,9 +51,11 @@ group('describe', () => {
     expect(describe(n({ kind: 'setlist_shared', ...setlist, data: { permission: 'contribute' } })).text).toBe(
       'alex shared the setlist “Recital” with you (you can edit it)'
     );
-    expect(describe(n({ kind: 'setlist_shared', ...setlist, group: { id: 'g', name: 'Band' }, data: { permission: 'view' } })).text).toBe(
-      'alex shared the setlist “Recital” with Band'
-    );
+    expect(
+      describe(
+        n({ kind: 'setlist_shared', ...setlist, group: { id: 'g', name: 'Band' }, data: { permission: 'view' } })
+      ).text
+    ).toBe('alex shared the setlist “Recital” with Band');
     expect(describe(n({ kind: 'setlist_access_changed', ...setlist, data: { permission: 'view' } })).text).toBe(
       'alex changed “Recital”: view only now'
     );
@@ -53,7 +63,9 @@ group('describe', () => {
   });
 
   it('says "with you" for a piece shared with one person', () => {
-    expect(describe(n({ kind: 'piece_shared', arrangement: { id: 'a1', name: 'Ave' } })).text).toBe('alex shared “Ave” with you');
+    expect(describe(n({ kind: 'piece_shared', arrangement: { id: 'a1', name: 'Ave' } })).text).toBe(
+      'alex shared “Ave” with you'
+    );
   });
 
   it('describes share requests and their answers', () => {
@@ -62,13 +74,21 @@ group('describe', () => {
       text: 'alex asked you to share “Ave” with sam',
       href: '/arrangements/a1'
     });
-    expect(describe(n({ kind: 'share_requested', setlist: { id: 's1', name: 'Gig' }, data: { target_name: 'sam' } })).href).toBe(
-      '/setlists/s1?share=1'
+    expect(
+      describe(n({ kind: 'share_requested', setlist: { id: 's1', name: 'Gig' }, data: { target_name: 'sam' } })).href
+    ).toBe('/setlists/s1?share=1');
+    expect(
+      describe(
+        n({
+          kind: 'share_requested',
+          arrangement: { id: 'a1', name: 'Ave' },
+          data: { target_name: 'alex', for_self: true }
+        })
+      ).text
+    ).toBe('alex asked for access to “Ave”');
+    expect(describe(n({ kind: 'share_request_approved', ...piece })).text).toBe(
+      'alex shared “Ave” with sam, as you asked'
     );
-    expect(describe(n({ kind: 'share_requested', arrangement: { id: 'a1', name: 'Ave' }, data: { target_name: 'alex', for_self: true } })).text).toBe(
-      'alex asked for access to “Ave”'
-    );
-    expect(describe(n({ kind: 'share_request_approved', ...piece })).text).toBe('alex shared “Ave” with sam, as you asked');
     expect(describe(n({ kind: 'share_request_declined', ...piece })).href).toBeNull();
   });
 
@@ -80,9 +100,9 @@ group('describe', () => {
   });
 
   it('lists what passed on from a deleted account', () => {
-    expect(describe(n({ kind: 'items_transferred', actor_id: null, data: { pieces: 3, setlists: 1, groups: 0 } })).text).toBe(
-      "alex's account was deleted: 3 pieces and 1 setlist passed to you"
-    );
+    expect(
+      describe(n({ kind: 'items_transferred', actor_id: null, data: { pieces: 3, setlists: 1, groups: 0 } })).text
+    ).toBe("alex's account was deleted: 3 pieces and 1 setlist passed to you");
     expect(itemsList({ pieces: 1, setlists: 2, groups: 1 })).toBe('1 piece, 2 setlists and 1 group');
     expect(itemsList({ pieces: 0, setlists: 0, groups: 1 })).toBe('1 group');
     expect(itemsList(null)).toBe('their music');
@@ -115,7 +135,10 @@ group('lookups finished (openclef#42)', () => {
   });
 
   it('has nothing to link when nothing was found', () => {
-    expect(done({ total: 2, suggested: 0, failed: 0 })).toEqual({ text: 'MusicBrainz found nothing for your 2 pieces', href: null });
+    expect(done({ total: 2, suggested: 0, failed: 0 })).toEqual({
+      text: 'MusicBrainz found nothing for your 2 pieces',
+      href: null
+    });
     expect(done({ total: 1, suggested: 0, failed: 1 }, null).text).toBe(
       "MusicBrainz found nothing for your 1 piece (1 couldn't be looked up)"
     );
@@ -130,6 +153,8 @@ group('lookups finished (openclef#42)', () => {
     expect(done({ total: 1, suggested: 0, failed: 1 }, piece).text).toBe(
       "MusicBrainz couldn't be reached to look up “Moonlight Sonata”"
     );
-    expect(done({ total: 1, suggested: 0, failed: 0 }, piece).text).toBe('MusicBrainz found nothing for “Moonlight Sonata”');
+    expect(done({ total: 1, suggested: 0, failed: 0 }, piece).text).toBe(
+      'MusicBrainz found nothing for “Moonlight Sonata”'
+    );
   });
 });

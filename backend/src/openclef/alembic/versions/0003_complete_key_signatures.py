@@ -13,6 +13,7 @@ musical:
 Revision ID: 0003_complete_key_signatures
 Revises: 0002_phase1_schema
 """
+
 from __future__ import annotations
 
 from collections.abc import Sequence

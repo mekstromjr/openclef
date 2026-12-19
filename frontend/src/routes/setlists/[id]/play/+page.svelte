@@ -64,7 +64,12 @@
     const item = setlist?.items[at];
     const partId = item?.effective_part_id;
     if (!partId) return null;
-    return { url: `${fileUrl(partId)}#${at}`, partId, bytes: () => bytesFor(partId), drawAhead: item?.view_ready !== false };
+    return {
+      url: `${fileUrl(partId)}#${at}`,
+      partId,
+      bytes: () => bytesFor(partId),
+      drawAhead: item?.view_ready !== false
+    };
   }
   const neighbours = $derived<Neighbours>({ next: neighbourAt(index + 1), previous: neighbourAt(index - 1) });
 
@@ -84,7 +89,10 @@
     }
     try {
       const saved = setlistId in offline.manifest.setlists;
-      return await api.get<SetlistDetail>(`/api/v1/setlists/${setlistId}`, saved ? { timeoutMs: OFFLINE_TIMEOUT_MS } : {});
+      return await api.get<SetlistDetail>(
+        `/api/v1/setlists/${setlistId}`,
+        saved ? { timeoutMs: OFFLINE_TIMEOUT_MS } : {}
+      );
     } catch (e) {
       const saved = isUnreachable(e) ? await savedSetlist(setlistId) : null;
       if (!saved) throw e;
@@ -139,7 +147,10 @@
 
   /** Drop fetched PDFs no longer either side. */
   function prefetchUpcoming() {
-    const around = new Set([setlist?.items[index + 1]?.effective_part_id, setlist?.items[index - 1]?.effective_part_id]);
+    const around = new Set([
+      setlist?.items[index + 1]?.effective_part_id,
+      setlist?.items[index - 1]?.effective_part_id
+    ]);
     for (const key of prefetched.keys()) if (!around.has(key)) prefetched.delete(key);
   }
 
@@ -179,7 +190,8 @@
      no parts, where there is no viewer. -->
 <svelte:window
   onkeydown={(event) => {
-    if (!entry || viewerShown || (event.target instanceof Element && event.target.closest('input, textarea, select'))) return;
+    if (!entry || viewerShown || (event.target instanceof Element && event.target.closest('input, textarea, select')))
+      return;
     if (onPiecesKey(event)) event.preventDefault();
   }}
 />
@@ -198,7 +210,6 @@
   </div>
 {:else if setlist && entry}
   <div class="flex flex-col h-[calc(100dvh-3.5rem)]">
-
     <section class="flex-1 min-h-[60vh]">
       {#if entry.effective_part_id}
         <!-- The fragment makes consecutive repeats of one part distinct URLs,
@@ -228,7 +239,18 @@
           {neighbours}
         >
           {#snippet menu({ close })}
-            <button type="button" onclick={() => { close(); piecesOpen = true; }} class="flex items-center gap-1.5 rounded px-2 py-1 hover:bg-clef-graphite-700" title="Pieces (P)" data-testid="pieces-button"><Icon name="list" /> Pieces</button>
+            <button
+              type="button"
+              onclick={() => {
+                close();
+                piecesOpen = true;
+              }}
+              class="flex items-center gap-1.5 rounded px-2 py-1 hover:bg-clef-graphite-700"
+              title="Pieces (P)"
+              data-testid="pieces-button"
+            >
+              <Icon name="list" /> Pieces
+            </button>
             <a href="/setlists/{setlist?.id}" class="rounded px-2 py-1 hover:bg-clef-graphite-700">Leave</a>
           {/snippet}
           {#snippet overlay()}
@@ -238,9 +260,20 @@
       {:else}
         <div class="h-full flex flex-col items-center justify-center gap-3 text-clef-stone-300">
           <p>“{entry.title}” has no parts to show.</p>
-          {#if upcoming}<button type="button" onclick={() => goTo(index + 1)} class="text-clef-claret hover:underline">Skip to {upcoming.title}</button>{/if}
-          <button type="button" onclick={() => (piecesOpen = true)} class="flex items-center gap-1.5 text-sm text-clef-stone-300 hover:text-clef-ivory" data-testid="pieces-button"><Icon name="list" /> Pieces</button>
-          <a href="/setlists/{setlist.id}" class="text-sm text-clef-stone-300/70 hover:text-clef-ivory">Back to {setlist.name}</a>
+          {#if upcoming}<button type="button" onclick={() => goTo(index + 1)} class="text-clef-claret hover:underline">
+              Skip to {upcoming.title}
+            </button>{/if}
+          <button
+            type="button"
+            onclick={() => (piecesOpen = true)}
+            class="flex items-center gap-1.5 text-sm text-clef-stone-300 hover:text-clef-ivory"
+            data-testid="pieces-button"
+          >
+            <Icon name="list" /> Pieces
+          </button>
+          <a href="/setlists/{setlist.id}" class="text-sm text-clef-stone-300/70 hover:text-clef-ivory">
+            Back to {setlist.name}
+          </a>
         </div>
         {#if piecesOpen}{@render pieceList()}{/if}
       {/if}

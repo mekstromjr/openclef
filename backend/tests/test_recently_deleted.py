@@ -1,6 +1,7 @@
 """Recently deleted parts and setlists: hidden everywhere, listed for who
 may restore them, back exactly as they were, purged after the retention
 (openclef#45). Pieces: test_recovery."""
+
 from __future__ import annotations
 
 import uuid
@@ -15,8 +16,8 @@ from openclef.models.setlist import Setlist
 from openclef.models.sharing import SetlistShare
 from openclef.workers.tasks import generate_display_copy
 from tests.factories import purge_after_retention
-from tests.routes import api_routes
 from tests.pdf_fixtures import make_scan_pdf
+from tests.routes import api_routes
 from tests.sharing import share_setlist
 from tests.test_routers_setlists import BASE, _login, _piece, _setlist, _user
 
@@ -63,7 +64,11 @@ SETLIST_ROUTES = {
 
 
 def _routes(name: str) -> set[tuple[str, str]]:
-    return {(method, path) for method, path in api_routes() if "{" + name + "}" in path and not path.startswith(LIST)}
+    return {
+        (method, path)
+        for method, path in api_routes()
+        if "{" + name + "}" in path and not path.startswith(LIST)
+    }
 
 
 def test_every_part_and_setlist_route_is_checked_below():
@@ -75,18 +80,28 @@ async def test_no_route_reaches_a_deleted_part(app_kit):
     await _user(app_kit, "member")
     await _login(app_kit, "member")
     piece, (full, cello) = await _piece(app_kit, "Trio", extra_part="Cello")
-    assert (await app_kit.client.delete(f"/api/v1/arrangements/{piece}/parts/{cello}")).status_code == 204
+    assert (
+        await app_kit.client.delete(f"/api/v1/arrangements/{piece}/parts/{cello}")
+    ).status_code == 204
     for (method, path), body in PART_ROUTES.items():
         url = path.format(arrangement_id=piece, part_id=cello, page_number=1, visibility="private")
         r = await app_kit.client.request(method, url, json=body)
-        assert (r.status_code, r.json().get("detail")) == (404, "part_not_found"), (method, path, r.text)
+        assert (r.status_code, r.json().get("detail")) == (404, "part_not_found"), (
+            method,
+            path,
+            r.text,
+        )
     # The same requests work on the part that's still there, so it's the
     # delete that refuses them (the last one deletes it, so it goes last).
     for (method, path), body in PART_ROUTES.items():
         url = path.format(arrangement_id=piece, part_id=full, page_number=1, visibility="private")
         r = await app_kit.client.request(method, url, json=body)
         # (No worker ran, so there's no thumbnail yet: a different refusal.)
-        assert r.status_code < 300 or r.json()["detail"] == "thumbnail_pending", (method, path, r.text)
+        assert r.status_code < 300 or r.json()["detail"] == "thumbnail_pending", (
+            method,
+            path,
+            r.text,
+        )
 
 
 async def test_no_route_reaches_a_deleted_setlist(app_kit):
@@ -98,14 +113,23 @@ async def test_no_route_reaches_a_deleted_setlist(app_kit):
 
     async def prepared(name):
         setlist = await _setlist(app_kit, name)
-        await share_setlist(app_kit, setlist["id"], user_id=friend.id, permission=SharePermission.CONTRIBUTE)
+        await share_setlist(
+            app_kit, setlist["id"], user_id=friend.id, permission=SharePermission.CONTRIBUTE
+        )
         async with app_kit.sessionmaker() as s:
             share = (
-                await s.execute(select(SetlistShare.id).where(SetlistShare.setlist_id == uuid.UUID(setlist["id"])))
+                await s.execute(
+                    select(SetlistShare.id).where(
+                        SetlistShare.setlist_id == uuid.UUID(setlist["id"])
+                    )
+                )
             ).scalar_one()
         return setlist["id"], share
 
-    named = {"piece": {"arrangement_id": piece}, "share": {"user_id": str(extra.id), "permission": "view"}}
+    named = {
+        "piece": {"arrangement_id": piece},
+        "share": {"user_id": str(extra.id), "permission": "view"},
+    }
 
     def bodies(body):
         return named[body] if isinstance(body, str) else body
@@ -118,13 +142,20 @@ async def test_no_route_reaches_a_deleted_setlist(app_kit):
         for (method, path), body in SETLIST_ROUTES.items():
             url = path.format(setlist_id=gone, share_id=gone_share)
             r = await app_kit.client.request(method, url, json=bodies(body))
-            assert (r.status_code, r.json().get("detail")) == (404, "setlist_not_found"), (who, method, path, r.text)
+            assert (r.status_code, r.json().get("detail")) == (404, "setlist_not_found"), (
+                who,
+                method,
+                path,
+                r.text,
+            )
         listed = [s["id"] for s in (await app_kit.client.get(BASE)).json()]
         assert listed == [kept]
     # The owner can do all of it to the setlist that's still there (deleting
     # it last).
     await _logout_login(app_kit, "owner")
-    for (method, path), body in sorted(SETLIST_ROUTES.items(), key=lambda r: r[0] == ("DELETE", "/api/v1/setlists/{setlist_id}")):
+    for (method, path), body in sorted(
+        SETLIST_ROUTES.items(), key=lambda r: r[0] == ("DELETE", "/api/v1/setlists/{setlist_id}")
+    ):
         url = path.format(setlist_id=kept, share_id=kept_share)
         r = await app_kit.client.request(method, url, json=bodies(body))
         assert r.status_code < 300, (method, path, r.text)
@@ -138,11 +169,16 @@ async def test_a_deleted_part_is_listed_and_any_member_brings_it_back_with_its_n
     await _user(app_kit, "other")
     await _login(app_kit, "uploader")
     piece, (full, cello) = await _piece(app_kit, "Trio", extra_part="Cello")
-    r = await app_kit.client.put(f"/api/v1/parts/{cello}/annotations/1/private", json={"parent_revision_id": None, "strokes": [STROKE]})
+    r = await app_kit.client.put(
+        f"/api/v1/parts/{cello}/annotations/1/private",
+        json={"parent_revision_id": None, "strokes": [STROKE]},
+    )
     assert r.status_code == 200, r.text
     r = await app_kit.client.put(f"/api/v1/parts/{cello}/flow", json={"segments": [[1, 3], [2, 3]]})
     assert r.status_code == 200, r.text
-    assert (await app_kit.client.delete(f"/api/v1/arrangements/{piece}/parts/{cello}")).status_code == 204
+    assert (
+        await app_kit.client.delete(f"/api/v1/arrangements/{piece}/parts/{cello}")
+    ).status_code == 204
 
     detail = (await app_kit.client.get(f"/api/v1/arrangements/{piece}")).json()
     assert [p["id"] for p in detail["parts"]] == [full]
@@ -152,10 +188,22 @@ async def test_a_deleted_part_is_listed_and_any_member_brings_it_back_with_its_n
     await _logout_login(app_kit, "other")
     listing = (await app_kit.client.get(LIST)).json()
     (deleted,) = listing["parts"]
-    assert (deleted["id"], deleted["label"], deleted["arrangement_id"], deleted["arrangement_title"]) == (
-        cello, "Cello", piece, "Trio",
+    assert (
+        deleted["id"],
+        deleted["label"],
+        deleted["arrangement_id"],
+        deleted["arrangement_title"],
+    ) == (
+        cello,
+        "Cello",
+        piece,
+        "Trio",
     )
-    assert (deleted["deleted_by_username"], deleted["page_count"], listing["pieces"]) == ("uploader", 3, [])
+    assert (deleted["deleted_by_username"], deleted["page_count"], listing["pieces"]) == (
+        "uploader",
+        3,
+        [],
+    )
     r = await app_kit.client.post(f"{LIST}/parts/{cello}/restore")
     assert (r.status_code, r.json()["arrangement_id"]) == (200, piece)
     assert (await app_kit.client.get(LIST)).json()["parts"] == []
@@ -203,12 +251,16 @@ async def test_a_setlist_save_keeps_the_choice_of_a_deleted_part(app_kit):
 
     (entry,) = (await app_kit.client.get(f"{BASE}/{setlist['id']}")).json()["items"]
     # What the page sends back: the entry as it was read.
-    r = await app_kit.client.put(url, json={"entries": [{"id": entry["id"], "part_id": entry["part_id"]}]})
+    r = await app_kit.client.put(
+        url, json={"entries": [{"id": entry["id"], "part_id": entry["part_id"]}]}
+    )
     assert r.status_code == 200, r.text
     # A deleted part can't be chosen, on a new entry or an old one.
     r = await app_kit.client.post(url, json={"arrangement_id": piece, "part_id": cello})
     assert (r.status_code, r.json()["detail"]) == (422, "part_not_in_arrangement")
-    r = await app_kit.client.put(url, json={"entries": [{"arrangement_id": piece, "part_id": cello}]})
+    r = await app_kit.client.put(
+        url, json={"entries": [{"arrangement_id": piece, "part_id": cello}]}
+    )
     assert (r.status_code, r.json()["detail"]) == (422, "part_not_in_arrangement")
 
     await app_kit.client.post(f"{LIST}/parts/{cello}/restore")
@@ -283,9 +335,13 @@ async def test_a_deleted_setlist_comes_back_for_its_owner_with_entries_and_share
     assert (r.status_code, r.json()["detail"]) == (404, "deleted_setlist_not_found")
 
     await _logout_login(app_kit, "owner")
-    assert (await app_kit.client.post(f"{LIST}/setlists/{setlist['id']}/restore")).status_code == 200
+    assert (
+        await app_kit.client.post(f"{LIST}/setlists/{setlist['id']}/restore")
+    ).status_code == 200
     after = (await app_kit.client.get(f"{BASE}/{setlist['id']}")).json()
-    assert [(e["id"], e["title"]) for e in after["items"]] == [(e["id"], e["title"]) for e in before["items"]]
+    assert [(e["id"], e["title"]) for e in after["items"]] == [
+        (e["id"], e["title"]) for e in before["items"]
+    ]
     assert after["shared"] is True
     # A tab holding the old copy must reload before saving.
     assert after["updated_at"] not in (before["updated_at"], deleted_version.isoformat())
@@ -324,7 +380,9 @@ async def test_a_deleted_setlist_is_not_handed_on_with_an_account(app_kit):
     await _logout_login(app_kit, "boss")
     plan = (await app_kit.client.get(f"/api/v1/users/{leaver.id}/deletion-plan")).json()
     assert plan["setlists"] == []
-    assert (await app_kit.client.request("DELETE", f"/api/v1/users/{leaver.id}", json={})).status_code == 204
+    assert (
+        await app_kit.client.request("DELETE", f"/api/v1/users/{leaver.id}", json={})
+    ).status_code == 204
     async with app_kit.sessionmaker() as s:
         assert (await s.execute(select(Setlist))).first() is None
 
@@ -353,7 +411,11 @@ async def test_restoring_a_piece_tells_the_owners_of_setlists_it_is_back_on(app_
     assert r.json()["setlist_entries"] == 3
 
     async with app_kit.sessionmaker() as s:
-        rows = (await s.execute(select(Notification.user_id, Notification.kind, Notification.setlist_name))).all()
+        rows = (
+            await s.execute(
+                select(Notification.user_id, Notification.kind, Notification.setlist_name)
+            )
+        ).all()
     by_kind = {}
     for user_id, kind, name in rows:
         by_kind.setdefault(kind, set()).add((user_id, name))

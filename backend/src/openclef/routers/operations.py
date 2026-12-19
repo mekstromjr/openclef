@@ -2,6 +2,7 @@
 missing thumbnails and restoring a backup. Recently deleted pieces, parts
 and setlists are for everyone, in routers.recently_deleted.
 """
+
 from __future__ import annotations
 
 import uuid
@@ -53,11 +54,15 @@ def _run(run: BackupRun) -> BackupRunRead:
 @router.get("/operations", response_model=Operations)
 async def operations(user: AdminUser, db: DbSession) -> Operations:
     settings = get_settings()
-    current = (await db.execute(text("SELECT version_num FROM alembic_version"))).scalar_one_or_none()
+    current = (
+        await db.execute(text("SELECT version_num FROM alembic_version"))
+    ).scalar_one_or_none()
     expected = await run_in_threadpool(expected_revision)
     live = Arrangement.deleted_at.is_(None)
     pieces, deleted = (
-        await db.execute(select(func.count().filter(live), func.count().filter(~live)).select_from(Arrangement))
+        await db.execute(
+            select(func.count().filter(live), func.count().filter(~live)).select_from(Arrangement)
+        )
     ).one()
     # Parts in the library; the stored size counts every file kept,
     # deleted pieces' and parts' included.
@@ -65,24 +70,33 @@ async def operations(user: AdminUser, db: DbSession) -> Operations:
         await db.execute(
             select(
                 func.count().filter(live, Part.deleted_at.is_(None)),
-                func.coalesce(func.sum(Part.file_size_bytes + func.coalesce(Part.display_size_bytes, 0)), 0),
+                func.coalesce(
+                    func.sum(Part.file_size_bytes + func.coalesce(Part.display_size_bytes, 0)), 0
+                ),
                 func.count().filter(Part.thumbnail_storage_key.is_(None)),
                 func.count().filter(Part.display_storage_key.is_(None)),
             ).join(Arrangement, Arrangement.id == Part.arrangement_id)
         )
     ).one()
     runs = (
-        await db.execute(select(BackupRun).order_by(BackupRun.started_at.desc()).limit(10))
-    ).scalars().all()
+        (await db.execute(select(BackupRun).order_by(BackupRun.started_at.desc()).limit(10)))
+        .scalars()
+        .all()
+    )
     last_ok = (
         await db.execute(
-            select(BackupRun).where(BackupRun.status == "ok").order_by(BackupRun.started_at.desc()).limit(1)
+            select(BackupRun)
+            .where(BackupRun.status == "ok")
+            .order_by(BackupRun.started_at.desc())
+            .limit(1)
         )
     ).scalar_one_or_none()
     changed = last_ok is None or last_ok.fingerprint != await change_counter(db)
     return Operations(
         version=settings.version,
-        schema_status=SchemaStatus(current=current, expected=expected, up_to_date=current == expected),
+        schema_status=SchemaStatus(
+            current=current, expected=expected, up_to_date=current == expected
+        ),
         totals=LibraryTotals(
             pieces=pieces,
             parts=parts,
@@ -123,8 +137,16 @@ async def fix_missing(_: AdminUser, db: DbSession) -> Queued:
     none. A job is lost if Redis restarts before the worker takes it."""
     from openclef.workers.tasks import make_display_copy, render_thumbnail
 
-    no_thumb = (await db.execute(select(Part.id).where(Part.thumbnail_storage_key.is_(None)))).scalars().all()
-    no_copy = (await db.execute(select(Part.id).where(Part.display_storage_key.is_(None)))).scalars().all()
+    no_thumb = (
+        (await db.execute(select(Part.id).where(Part.thumbnail_storage_key.is_(None))))
+        .scalars()
+        .all()
+    )
+    no_copy = (
+        (await db.execute(select(Part.id).where(Part.display_storage_key.is_(None))))
+        .scalars()
+        .all()
+    )
     try:
         for part_id in no_thumb:
             await run_in_threadpool(render_thumbnail.send, str(part_id))
@@ -142,7 +164,9 @@ StorageDep = Annotated[Storage, Depends(get_storage)]
 
 
 @router.get("/operations/backups/{run_id}/download")
-async def download_backup(run_id: uuid.UUID, _: AdminUser, db: DbSession, storage: StorageDep) -> StreamingResponse:
+async def download_backup(
+    run_id: uuid.UUID, _: AdminUser, db: DbSession, storage: StorageDep
+) -> StreamingResponse:
     """One backup archive, found by its run: never by a key the browser
     names. It holds the catalogue and the file list, not the music."""
     run = await db.get(BackupRun, run_id)
@@ -157,6 +181,7 @@ async def download_backup(run_id: uuid.UUID, _: AdminUser, db: DbSession, storag
     if run.size_bytes:
         headers["Content-Length"] = str(run.size_bytes)
     return StreamingResponse(body, media_type="application/x-tar", headers=headers)
+
 
 @router.post("/restore", response_model=RestoreCheck)
 async def restore_backup(

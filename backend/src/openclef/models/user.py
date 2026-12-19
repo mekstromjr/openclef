@@ -4,6 +4,7 @@
 free" from the citext extension's index behavior. `password_hash` is
 nullable because OIDC-only users have no local password.
 """
+
 from __future__ import annotations
 
 import uuid
@@ -42,15 +43,20 @@ class User(Base):
         DateTime(timezone=True), server_default=utcnow_aware(), nullable=False
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=utcnow_aware(), onupdate=utcnow_aware(), nullable=False
+        DateTime(timezone=True),
+        server_default=utcnow_aware(),
+        onupdate=utcnow_aware(),
+        nullable=False,
     )
 
-    settings: Mapped["UserSettings | None"] = relationship(
+    settings: Mapped[UserSettings | None] = relationship(
         back_populates="user", uselist=False, cascade="all, delete-orphan"
     )
 
     __table_args__ = (
-        Index("ix_users_oidc_sub", "oidc_sub", unique=True, postgresql_where="oidc_sub IS NOT NULL"),
+        Index(
+            "ix_users_oidc_sub", "oidc_sub", unique=True, postgresql_where="oidc_sub IS NOT NULL"
+        ),
     )
 
     @property

@@ -55,8 +55,8 @@
 <section class="space-y-3" aria-label="Page-turn pedal">
   <h2 class="text-sm font-medium text-clef-ivory">Page-turn pedal</h2>
   <p class="text-sm text-clef-stone-300">
-    Most Bluetooth pedals work as they are: they send the arrow keys, Page Up and Page Down, Space or Enter. Pair the pedal
-    with this device, then press it here to check.
+    Most Bluetooth pedals work as they are: they send the arrow keys, Page Up and Page Down, Space or Enter. Pair the
+    pedal with this device, then press it here to check.
   </p>
   <p class="text-sm rounded border border-clef-graphite-500 px-3 py-2" role="status" data-testid="pedal-check">
     {#if learning}
@@ -90,7 +90,9 @@
       </button>
     {/each}
     {#if pedal.keys.next || pedal.keys.previous}
-      <button type="button" onclick={forgetPedal} class="px-3 py-1.5 rounded text-clef-stone-300 hover:text-clef-ivory">Forget learned keys</button>
+      <button type="button" onclick={forgetPedal} class="px-3 py-1.5 rounded text-clef-stone-300 hover:text-clef-ivory">
+        Forget learned keys
+      </button>
     {/if}
   </div>
   <label class="flex items-start gap-2 pt-2 text-sm">
@@ -104,8 +106,8 @@
     <span>
       <span class="text-clef-ivory">Half-page turns</span>
       <span class="block text-clef-stone-300">
-        Turning forward first shows the top of the next page above the bottom of this one, so you can read ahead; the next
-        turn shows the new page whole. Turning back retraces the steps.
+        Turning forward first shows the top of the next page above the bottom of this one, so you can read ahead; the
+        next turn shows the new page whole. Turning back retraces the steps.
       </span>
     </span>
   </label>
@@ -120,10 +122,12 @@
     <span>
       <span class="text-clef-ivory">Two pages side by side</span>
       <span class="block text-clef-stone-300">
-        When the screen is wider than tall, show pages in pairs (1 and 2, then 3 and 4) and turn a pair at a time. Half-page
-        turns don't apply while two pages show.
+        When the screen is wider than tall, show pages in pairs (1 and 2, then 3 and 4) and turn a pair at a time.
+        Half-page turns don't apply while two pages show.
       </span>
     </span>
   </label>
-  <p class="text-xs text-clef-stone-300/70">Learned keys, half-page turns and two pages are kept on this device only, and stay after signing out.</p>
+  <p class="text-xs text-clef-stone-300/70">
+    Learned keys, half-page turns and two pages are kept on this device only, and stay after signing out.
+  </p>
 </section>

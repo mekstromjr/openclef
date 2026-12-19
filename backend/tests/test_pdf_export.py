@@ -2,6 +2,7 @@
 cropped pages, the same shapes, colours and see-through highlighters as
 the viewer, and the page's own content left alone. Checked by rendering
 the result with PDFium, as a reader would show it."""
+
 from __future__ import annotations
 
 import io
@@ -37,7 +38,9 @@ def render(pdf: bytes, page: int = 0):
 def ink_centre(image) -> tuple[float, float]:
     """Centre of the dark pixels, in pixel units (a pixel's centre is +0.5)."""
     width, height = image.size
-    dark = [(x, y) for y in range(height) for x in range(width) if sum(image.getpixel((x, y))) < 3 * 128]
+    dark = [
+        (x, y) for y in range(height) for x in range(width) if sum(image.getpixel((x, y))) < 3 * 128
+    ]
     assert dark, "no ink"
     return (
         sum(x for x, _ in dark) / len(dark) + 0.5,
@@ -87,7 +90,10 @@ def test_rotation_is_read_as_pdfjs_reads_it(rotate, expected):
     assert page_rotation(page) == expected
 
 
-@pytest.mark.parametrize("entry, expected", [("/UserUnit 2", 2.0), ("/UserUnit 0", 1.0), ("/UserUnit (x)", 1.0), ("", 1.0)])
+@pytest.mark.parametrize(
+    "entry, expected",
+    [("/UserUnit 2", 2.0), ("/UserUnit 0", 1.0), ("/UserUnit (x)", 1.0), ("", 1.0)],
+)
 def test_user_unit_is_read_as_pdfjs_reads_it(entry, expected):
     page = PdfReader(io.BytesIO(make_raw_pdf([{"extra": entry}]))).pages[0]
     assert user_unit(page) == expected
@@ -126,7 +132,12 @@ def test_highlighters_are_see_through_and_even():
     """A highlighter over a black line still shows the line, and where one
     stroke crosses itself (100, 100) it is no darker than elsewhere."""
     line = {"tool": "pen", "color": "black", "width": 4, "points": [70, 50, 70, 150]}
-    crossing = {"tool": "highlighter", "color": "yellow", "width": 12, "points": [60, 100, 140, 100, 140, 120, 100, 120, 100, 60]}
+    crossing = {
+        "tool": "highlighter",
+        "color": "yellow",
+        "width": 12,
+        "points": [60, 100, 140, 100, 140, 120, 100, 120, 100, 60],
+    }
     image = render(draw_notes(make_pdf(), {1: [line, crossing]}))
     yellow, black = (0xF2, 0xC2, 0x00), 0x1A
 
@@ -163,7 +174,13 @@ def test_shared_resources_are_left_alone():
 
 def test_an_existing_graphics_state_name_is_not_overwritten():
     resources = "<< /ExtGState << /OCNotesHighlighter << /Type /ExtGState /CA 1 >> >> >>"
-    out = PdfReader(io.BytesIO(draw_notes(make_raw_pdf([{"resources": resources}]), {1: [dot(5, 5, tool="highlighter")]})))
+    out = PdfReader(
+        io.BytesIO(
+            draw_notes(
+                make_raw_pdf([{"resources": resources}]), {1: [dot(5, 5, tool="highlighter")]}
+            )
+        )
+    )
     states = out.pages[0]["/Resources"]["/ExtGState"]
     assert states["/OCNotesHighlighter"]["/CA"] == 1
     assert states["/OCNotesHighlighter_"]["/CA"] == pytest.approx(0.35)

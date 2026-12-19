@@ -30,10 +30,7 @@
   // the notification after a multi-file upload.
   const onlySuggested = $derived(params.get('suggested') === 'true');
   const filtered = $derived(
-    Boolean(params.get('q')) ||
-      onlyMine ||
-      onlySuggested ||
-      FACET_NAMES.some((name) => params.has(name))
+    Boolean(params.get('q')) || onlyMine || onlySuggested || FACET_NAMES.some((name) => params.has(name))
   );
   const pages = $derived(result ? Math.max(1, Math.ceil(result.total / PAGE_SIZE)) : 1);
   const activeFilterCount = $derived(activeFilters(params).length);
@@ -171,7 +168,9 @@
       type="button"
       onclick={toggleOnlyMine}
       aria-pressed={onlyMine}
-      class="px-3 py-2 max-md:min-h-11 rounded-lg border text-sm {onlyMine ? 'border-clef-claret bg-clef-graphite-700' : 'border-clef-graphite-500'}"
+      class="px-3 py-2 max-md:min-h-11 rounded-lg border text-sm {onlyMine
+        ? 'border-clef-claret bg-clef-graphite-700'
+        : 'border-clef-graphite-500'}"
     >
       Added by me
     </button>
@@ -187,9 +186,27 @@
         MusicBrainz suggestions ✕
       </button>
     {/if}
-    <div class="flex rounded-lg border border-clef-graphite-500 overflow-hidden text-sm" role="group" aria-label="Layout">
-      <button type="button" onclick={() => chooseLayout('grid')} aria-pressed={layout === 'grid'} class="px-3 py-2 max-md:min-h-11 {layout === 'grid' ? 'bg-clef-graphite-700' : ''}">Grid</button>
-      <button type="button" onclick={() => chooseLayout('list')} aria-pressed={layout === 'list'} class="px-3 py-2 max-md:min-h-11 {layout === 'list' ? 'bg-clef-graphite-700' : ''}">List</button>
+    <div
+      class="flex rounded-lg border border-clef-graphite-500 overflow-hidden text-sm"
+      role="group"
+      aria-label="Layout"
+    >
+      <button
+        type="button"
+        onclick={() => chooseLayout('grid')}
+        aria-pressed={layout === 'grid'}
+        class="px-3 py-2 max-md:min-h-11 {layout === 'grid' ? 'bg-clef-graphite-700' : ''}"
+      >
+        Grid
+      </button>
+      <button
+        type="button"
+        onclick={() => chooseLayout('list')}
+        aria-pressed={layout === 'list'}
+        class="px-3 py-2 max-md:min-h-11 {layout === 'list' ? 'bg-clef-graphite-700' : ''}"
+      >
+        List
+      </button>
     </div>
     <button
       type="button"
@@ -207,7 +224,11 @@
       <p class="text-5xl text-clef-stone-600" aria-hidden="true">𝄞</p>
       <h1 class="text-2xl font-serif">The library is empty</h1>
       <p class="text-clef-stone-300/70">Add a PDF to start it. Everyone on this server shares one library.</p>
-      <button type="button" onclick={() => (uploadOpen = true)} class="px-4 py-2 rounded-lg bg-clef-claret text-clef-ivory font-medium hover:bg-clef-claret/90">
+      <button
+        type="button"
+        onclick={() => (uploadOpen = true)}
+        class="px-4 py-2 rounded-lg bg-clef-claret text-clef-ivory font-medium hover:bg-clef-claret/90"
+      >
         Add music
       </button>
     </div>
@@ -218,7 +239,9 @@
       <button
         type="button"
         onclick={openFilters}
-        class="md:hidden min-h-11 rounded-lg border px-3 text-left text-sm {activeFilterCount ? 'border-clef-claret text-clef-ivory' : 'border-clef-graphite-500 text-clef-stone-300'}"
+        class="md:hidden min-h-11 rounded-lg border px-3 text-left text-sm {activeFilterCount
+          ? 'border-clef-claret text-clef-ivory'
+          : 'border-clef-graphite-500 text-clef-stone-300'}"
         data-testid="open-filters"
       >
         Filters{activeFilterCount ? ` (${activeFilterCount})` : ''}
@@ -233,7 +256,12 @@
         <div class="flex h-full flex-col">
           <header class="flex items-center justify-between border-b border-clef-graphite-500 px-4 py-1">
             <h2 class="font-medium">Filters</h2>
-            <button type="button" onclick={() => filtersDialog?.close()} class="-mr-2 flex h-11 w-11 items-center justify-center rounded text-clef-stone-300 hover:text-clef-ivory" aria-label="Close filters">
+            <button
+              type="button"
+              onclick={() => filtersDialog?.close()}
+              class="-mr-2 flex h-11 w-11 items-center justify-center rounded text-clef-stone-300 hover:text-clef-ivory"
+              aria-label="Close filters"
+            >
               <Icon name="close" class="h-5 w-5" />
             </button>
           </header>
@@ -241,8 +269,14 @@
             <FacetSidebar facets={result.facets} {params} onNavigate={navigate} idPrefix="filters-phone" />
           </div>
           <footer class="border-t border-clef-graphite-500 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-            <button type="button" onclick={() => filtersDialog?.close()} class="min-h-11 w-full rounded-lg bg-clef-claret font-medium text-clef-ivory" data-testid="show-results">
-              Show {result.total} {result.total === 1 ? 'piece' : 'pieces'}
+            <button
+              type="button"
+              onclick={() => filtersDialog?.close()}
+              class="min-h-11 w-full rounded-lg bg-clef-claret font-medium text-clef-ivory"
+              data-testid="show-results"
+            >
+              Show {result.total}
+              {result.total === 1 ? 'piece' : 'pieces'}
             </button>
           </footer>
         </div>
@@ -255,14 +289,18 @@
         <div class="flex items-center justify-between text-sm text-clef-stone-300/70">
           <span>{result.total} {result.total === 1 ? 'piece' : 'pieces'}</span>
           {#if filtered}
-            <button type="button" onclick={clearFilters} class="max-md:min-h-11 hover:text-clef-ivory">Clear search and filters</button>
+            <button type="button" onclick={clearFilters} class="max-md:min-h-11 hover:text-clef-ivory">
+              Clear search and filters
+            </button>
           {/if}
         </div>
 
         {#if result.items.length === 0}
           <div class="py-16 text-center space-y-3">
             <p class="text-clef-stone-300">Nothing matches.</p>
-            <button type="button" onclick={() => (uploadOpen = true)} class="text-clef-claret hover:underline">Add an arrangement</button>
+            <button type="button" onclick={() => (uploadOpen = true)} class="text-clef-claret hover:underline">
+              Add an arrangement
+            </button>
           </div>
         {:else if layout === 'grid'}
           <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -276,9 +314,23 @@
 
         {#if pages > 1}
           <nav class="flex items-center justify-center gap-4 pt-2 text-sm" aria-label="Pages">
-            <button type="button" disabled={pageNumber <= 1} onclick={() => goToPage(pageNumber - 1)} class="px-3 py-1 max-md:min-h-11 rounded border border-clef-graphite-500 disabled:opacity-40">Previous</button>
+            <button
+              type="button"
+              disabled={pageNumber <= 1}
+              onclick={() => goToPage(pageNumber - 1)}
+              class="px-3 py-1 max-md:min-h-11 rounded border border-clef-graphite-500 disabled:opacity-40"
+            >
+              Previous
+            </button>
             <span class="text-clef-stone-300/70">Page {pageNumber} of {pages}</span>
-            <button type="button" disabled={pageNumber >= pages} onclick={() => goToPage(pageNumber + 1)} class="px-3 py-1 max-md:min-h-11 rounded border border-clef-graphite-500 disabled:opacity-40">Next</button>
+            <button
+              type="button"
+              disabled={pageNumber >= pages}
+              onclick={() => goToPage(pageNumber + 1)}
+              class="px-3 py-1 max-md:min-h-11 rounded border border-clef-graphite-500 disabled:opacity-40"
+            >
+              Next
+            </button>
           </nav>
         {/if}
       </section>

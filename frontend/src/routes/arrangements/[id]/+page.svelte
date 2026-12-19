@@ -19,7 +19,14 @@
   import TagInput from '$lib/components/library/TagInput.svelte';
   import AddToSetlistDialog from '$lib/components/setlists/AddToSetlistDialog.svelte';
   import WorkLookup from '$lib/components/library/WorkLookup.svelte';
-  import { savedList, stillLooking, suggestionLine, type CandidateList, type Field, type WorkProposal } from '$lib/lookup/lookup';
+  import {
+    savedList,
+    stillLooking,
+    suggestionLine,
+    type CandidateList,
+    type Field,
+    type WorkProposal
+  } from '$lib/lookup/lookup';
   import PdfViewer from '$lib/components/viewer/PdfViewer.svelte';
   import { authState } from '$lib/stores/auth.svelte';
   import { offerUndo } from '$lib/recovery/undo.svelte';
@@ -60,20 +67,31 @@
 
   // Edit form fields (strings; lists are joined for editing).
   let form = $state({
-    title: '', subtitle: '', composer: '', arranger: '', lyricist: '', instruments: '',
-    key: '', catalogue: '', year: '', period: '', difficulty: '', notes: ''
+    title: '',
+    subtitle: '',
+    composer: '',
+    arranger: '',
+    lyricist: '',
+    instruments: '',
+    key: '',
+    catalogue: '',
+    year: '',
+    period: '',
+    difficulty: '',
+    notes: ''
   });
   let formTags = $state<string[]>([]);
 
-  const activePart = $derived(
-    arrangement?.parts.find((p) => p.id === activePartId) ?? arrangement?.parts[0] ?? null
-  );
+  const activePart = $derived(arrangement?.parts.find((p) => p.id === activePartId) ?? arrangement?.parts[0] ?? null);
   // The library is shared (openclef#85): any member edits a piece and its
   // parts; deleting a whole piece is for admins (the server enforces both).
   const canDeletePiece = $derived(authState.user?.role === 'admin');
   const credits = $derived(
     arrangement
-      ? [arrangement.composer.join(' · '), arrangement.arranger.length ? `arr. ${arrangement.arranger.join(' · ')}` : '']
+      ? [
+          arrangement.composer.join(' · '),
+          arrangement.arranger.length ? `arr. ${arrangement.arranger.join(' · ')}` : ''
+        ]
           .filter(Boolean)
           .join(' — ')
       : ''
@@ -150,7 +168,10 @@
       error = null;
       if (!arrangement.parts.some((p) => p.id === activePartId)) activePartId = arrangement.parts[0]?.id ?? null;
     } catch (e) {
-      error = e instanceof ApiError && e.status === 404 ? "This piece doesn't exist or isn't shared with you." : 'Could not load this piece.';
+      error =
+        e instanceof ApiError && e.status === 404
+          ? "This piece doesn't exist or isn't shared with you."
+          : 'Could not load this piece.';
     }
   }
 
@@ -181,7 +202,10 @@
   }
 
   const split = (value: string, separator: string) =>
-    value.split(separator).map((s) => s.trim()).filter(Boolean);
+    value
+      .split(separator)
+      .map((s) => s.trim())
+      .filter(Boolean);
 
   async function save(event: SubmitEvent) {
     event.preventDefault();
@@ -208,7 +232,10 @@
       arrangement = await api.patch<ArrangementDetail>(`/api/v1/arrangements/${arrangement.id}`, patch);
       editing = false;
     } catch (e) {
-      saveError = e instanceof ApiError && e.status === 422 ? 'Check the fields: a title is required.' : 'Saving failed. Try again.';
+      saveError =
+        e instanceof ApiError && e.status === 422
+          ? 'Check the fields: a title is required.'
+          : 'Saving failed. Try again.';
     } finally {
       saving = false;
     }
@@ -240,7 +267,8 @@
   }
 
   async function removePart(part: Part) {
-    if (!arrangement || !confirm(`Remove the "${part.label}" part? Anyone can restore it from Recently deleted.`)) return;
+    if (!arrangement || !confirm(`Remove the "${part.label}" part? Anyone can restore it from Recently deleted.`))
+      return;
     try {
       const id = arrangement.id;
       await api.delete(`/api/v1/arrangements/${id}/parts/${part.id}`);
@@ -265,49 +293,108 @@
 {:else if arrangement}
   <div class="flex flex-col h-[calc(100dvh-3.5rem)]">
     <header class="oc-phone-taps px-4 sm:px-6 pt-4 pb-3 space-y-3 border-b border-clef-graphite-500">
-      <a href={cameFrom ? `${cameFrom.pathname}${cameFrom.search}` : '/'} onclick={back} class="inline-flex items-center max-md:min-h-11 max-md:-my-2 text-sm text-clef-stone-300/70 hover:text-clef-ivory" data-testid="back">← {backLabel(cameFrom)}</a>
+      <a
+        href={cameFrom ? `${cameFrom.pathname}${cameFrom.search}` : '/'}
+        onclick={back}
+        class="inline-flex items-center max-md:min-h-11 max-md:-my-2 text-sm text-clef-stone-300/70 hover:text-clef-ivory"
+        data-testid="back"
+      >
+        ← {backLabel(cameFrom)}
+      </a>
 
       {#if editing}
         <form onsubmit={save} class="grid grid-cols-1 sm:grid-cols-6 gap-3 text-sm max-w-5xl">
-          <label class="sm:col-span-3"><span class="text-clef-stone-300">Title</span>{#if fromMusicBrainz('title')}<span class="mb-tag">MusicBrainz</span>{/if}
-            <input bind:value={form.title} required class="oc-field" /></label>
-          <label class="sm:col-span-3"><span class="text-clef-stone-300">Subtitle</span>
-            <input bind:value={form.subtitle} class="oc-field" /></label>
-          <label class="sm:col-span-2"><span class="text-clef-stone-300">Composer</span>{#if fromMusicBrainz('composer')}<span class="mb-tag">MusicBrainz</span>{/if}
-            <input bind:value={form.composer} placeholder="Last, First; separate several with ;" class="oc-field" /></label>
-          <label class="sm:col-span-2"><span class="text-clef-stone-300">Arranger</span>
-            <input bind:value={form.arranger} placeholder="Last, First; separate several with ;" class="oc-field" /></label>
-          <label class="sm:col-span-2"><span class="text-clef-stone-300">Lyricist</span>{#if fromMusicBrainz('lyricist')}<span class="mb-tag">MusicBrainz</span>{/if}
-            <input bind:value={form.lyricist} placeholder="Last, First; separate several with ;" class="oc-field" /></label>
-          <label class="sm:col-span-2"><span class="text-clef-stone-300">Catalogue</span>{#if fromMusicBrainz('opus_catalog_number')}<span class="mb-tag">MusicBrainz</span>{/if}
-            <input bind:value={form.catalogue} placeholder="e.g. op. 27 no. 2, BWV 1068" class="oc-field" /></label>
-          <label class="sm:col-span-2"><span class="text-clef-stone-300">Year composed</span>{#if fromMusicBrainz('composition_year')}<span class="mb-tag">MusicBrainz</span>{/if}
-            <input bind:value={form.year} inputmode="numeric" pattern="\d{'{'}1,4{'}'}" placeholder="e.g. 1801" class="oc-field" /></label>
-          <label class="sm:col-span-2"><span class="text-clef-stone-300">Instruments</span>
-            <input bind:value={form.instruments} placeholder="e.g. Piano, Cello" class="oc-field" /></label>
-          <label class="sm:col-span-2"><span class="text-clef-stone-300">Key</span>{#if fromMusicBrainz('key_signature')}<span class="mb-tag">MusicBrainz</span>{/if}
+          <label class="sm:col-span-3">
+            <span class="text-clef-stone-300">Title</span>{#if fromMusicBrainz('title')}<span class="mb-tag">
+                MusicBrainz
+              </span>{/if}
+            <input bind:value={form.title} required class="oc-field" />
+          </label>
+          <label class="sm:col-span-3">
+            <span class="text-clef-stone-300">Subtitle</span>
+            <input bind:value={form.subtitle} class="oc-field" />
+          </label>
+          <label class="sm:col-span-2">
+            <span class="text-clef-stone-300">Composer</span>{#if fromMusicBrainz('composer')}<span class="mb-tag">
+                MusicBrainz
+              </span>{/if}
+            <input bind:value={form.composer} placeholder="Last, First; separate several with ;" class="oc-field" />
+          </label>
+          <label class="sm:col-span-2">
+            <span class="text-clef-stone-300">Arranger</span>
+            <input bind:value={form.arranger} placeholder="Last, First; separate several with ;" class="oc-field" />
+          </label>
+          <label class="sm:col-span-2">
+            <span class="text-clef-stone-300">Lyricist</span>{#if fromMusicBrainz('lyricist')}<span class="mb-tag">
+                MusicBrainz
+              </span>{/if}
+            <input bind:value={form.lyricist} placeholder="Last, First; separate several with ;" class="oc-field" />
+          </label>
+          <label class="sm:col-span-2">
+            <span class="text-clef-stone-300">Catalogue</span>{#if fromMusicBrainz('opus_catalog_number')}<span
+                class="mb-tag"
+              >
+                MusicBrainz
+              </span>{/if}
+            <input bind:value={form.catalogue} placeholder="e.g. op. 27 no. 2, BWV 1068" class="oc-field" />
+          </label>
+          <label class="sm:col-span-2">
+            <span class="text-clef-stone-300">Year composed</span>{#if fromMusicBrainz('composition_year')}<span
+                class="mb-tag"
+              >
+                MusicBrainz
+              </span>{/if}
+            <input
+              bind:value={form.year}
+              inputmode="numeric"
+              pattern="\d{'{'}1,4{'}'}"
+              placeholder="e.g. 1801"
+              class="oc-field"
+            />
+          </label>
+          <label class="sm:col-span-2">
+            <span class="text-clef-stone-300">Instruments</span>
+            <input bind:value={form.instruments} placeholder="e.g. Piano, Cello" class="oc-field" />
+          </label>
+          <label class="sm:col-span-2">
+            <span class="text-clef-stone-300">Key</span>{#if fromMusicBrainz('key_signature')}<span class="mb-tag">
+                MusicBrainz
+              </span>{/if}
             <select bind:value={form.key} class="oc-field">
               <option value="">—</option>
-              <optgroup label="Major">{#each MAJOR_KEYS as key (key)}<option value={key}>{formatKey(key)}</option>{/each}</optgroup>
-              <optgroup label="Minor">{#each MINOR_KEYS as key (key)}<option value={key}>{formatKey(key)}</option>{/each}</optgroup>
-              <optgroup label="Other">{#each OTHER_KEYS as key (key)}<option value={key}>{key}</option>{/each}</optgroup>
-            </select></label>
-          <label class="sm:col-span-2"><span class="text-clef-stone-300">Period</span>
+              <optgroup label="Major">
+                {#each MAJOR_KEYS as key (key)}<option value={key}>{formatKey(key)}</option>{/each}
+              </optgroup>
+              <optgroup label="Minor">
+                {#each MINOR_KEYS as key (key)}<option value={key}>{formatKey(key)}</option>{/each}
+              </optgroup>
+              <optgroup label="Other">
+                {#each OTHER_KEYS as key (key)}<option value={key}>{key}</option>{/each}
+              </optgroup>
+            </select>
+          </label>
+          <label class="sm:col-span-2">
+            <span class="text-clef-stone-300">Period</span>
             <select bind:value={form.period} class="oc-field">
               <option value="">—</option>
               {#each PERIODS as period (period)}<option value={period}>{period}</option>{/each}
-            </select></label>
-          <label class="sm:col-span-2"><span class="text-clef-stone-300">Difficulty</span>
+            </select>
+          </label>
+          <label class="sm:col-span-2">
+            <span class="text-clef-stone-300">Difficulty</span>
             <select bind:value={form.difficulty} class="oc-field">
               <option value="">—</option>
               {#each [1, 2, 3, 4, 5] as level (level)}<option value={String(level)}>{'★'.repeat(level)}</option>{/each}
-            </select></label>
+            </select>
+          </label>
           <div class="sm:col-span-6">
             <label for="edit-tags" class="text-clef-stone-300">Tags</label>
             <TagInput id="edit-tags" bind:tags={formTags} placeholder="e.g. Hymns, Choral, Movie Soundtrack" />
           </div>
-          <label class="sm:col-span-6"><span class="text-clef-stone-300">Notes</span>
-            <textarea bind:value={form.notes} rows="2" class="oc-field"></textarea></label>
+          <label class="sm:col-span-6">
+            <span class="text-clef-stone-300">Notes</span>
+            <textarea bind:value={form.notes} rows="2" class="oc-field"></textarea>
+          </label>
 
           {#if arrangement.parts.length}
             <div class="sm:col-span-6 space-y-1">
@@ -316,7 +403,14 @@
                 {#each arrangement.parts as part (part.id)}
                   <li class="flex items-center gap-2 rounded border border-clef-graphite-500 px-2 py-1">
                     {part.label}
-                    <button type="button" onclick={() => removePart(part)} class="text-clef-stone-300/70 hover:text-clef-claret" aria-label="Remove part {part.label}">✕</button>
+                    <button
+                      type="button"
+                      onclick={() => removePart(part)}
+                      class="text-clef-stone-300/70 hover:text-clef-claret"
+                      aria-label="Remove part {part.label}"
+                    >
+                      ✕
+                    </button>
                   </li>
                 {/each}
               </ul>
@@ -324,12 +418,28 @@
           {/if}
 
           <div class="sm:col-span-6 flex flex-wrap items-center gap-2">
-            <button type="submit" disabled={saving} class="px-4 py-2 rounded bg-clef-claret text-clef-ivory font-medium hover:bg-clef-claret/90 disabled:opacity-50">
+            <button
+              type="submit"
+              disabled={saving}
+              class="px-4 py-2 rounded bg-clef-claret text-clef-ivory font-medium hover:bg-clef-claret/90 disabled:opacity-50"
+            >
               {saving ? 'Saving…' : 'Save'}
             </button>
-            <button type="button" onclick={() => (editing = false)} class="px-4 py-2 rounded text-clef-stone-300 hover:text-clef-ivory">Cancel</button>
+            <button
+              type="button"
+              onclick={() => (editing = false)}
+              class="px-4 py-2 rounded text-clef-stone-300 hover:text-clef-ivory"
+            >
+              Cancel
+            </button>
             {#if canDeletePiece}
-              <button type="button" onclick={deleteArrangement} class="ml-auto px-3 py-2 rounded text-clef-claret hover:bg-clef-claret/10">Delete piece</button>
+              <button
+                type="button"
+                onclick={deleteArrangement}
+                class="ml-auto px-3 py-2 rounded text-clef-claret hover:bg-clef-claret/10"
+              >
+                Delete piece
+              </button>
             {/if}
           </div>
         </form>
@@ -339,16 +449,31 @@
             <h1 class="font-serif text-2xl sm:text-3xl leading-tight">{arrangement.title}</h1>
             {#if arrangement.subtitle}<p class="text-clef-stone-300">{arrangement.subtitle}</p>{/if}
             {#if credits}<p class="text-sm text-clef-stone-300/80">{credits}</p>{/if}
-            {#if facts.length}<p class="text-sm text-clef-stone-300/80" data-testid="piece-facts">{facts.join(' · ')}</p>{/if}
+            {#if facts.length}<p class="text-sm text-clef-stone-300/80" data-testid="piece-facts">
+                {facts.join(' · ')}
+              </p>{/if}
             {#if arrangement.added_by_username || links.length}
               <p class="text-xs text-clef-stone-300/70">
                 {#if arrangement.added_by_username}Added by {arrangement.added_by_username}{/if}
-                {#each links as link, i (link.url)}{#if i || arrangement.added_by_username}<span aria-hidden="true">{' · '}</span>{/if}<a href={link.url} target="_blank" rel="noopener" class="underline hover:text-clef-ivory">{LINK_NAMES[link.type] ?? link.type}</a>{/each}
+                {#each links as link, i (link.url)}{#if i || arrangement.added_by_username}<span aria-hidden="true">
+                      {' · '}
+                    </span>{/if}<a
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener"
+                    class="underline hover:text-clef-ivory"
+                  >
+                    {LINK_NAMES[link.type] ?? link.type}
+                  </a>{/each}
               </p>
             {/if}
             <div class="flex flex-wrap items-center gap-2 pt-1 text-xs">
-              {#if arrangement.key_signature}<span class="px-2 py-0.5 rounded-full bg-clef-graphite-700">{formatKey(arrangement.key_signature)}</span>{/if}
-              {#if arrangement.period}<span class="px-2 py-0.5 rounded-full bg-clef-graphite-700">{arrangement.period}</span>{/if}
+              {#if arrangement.key_signature}<span class="px-2 py-0.5 rounded-full bg-clef-graphite-700">
+                  {formatKey(arrangement.key_signature)}
+                </span>{/if}
+              {#if arrangement.period}<span class="px-2 py-0.5 rounded-full bg-clef-graphite-700">
+                  {arrangement.period}
+                </span>{/if}
               {#each arrangement.instrumentation as instrument (instrument)}
                 <span class="px-2 py-0.5 rounded-full bg-clef-midnight text-clef-stone-100">{instrument}</span>
               {/each}
@@ -362,8 +487,10 @@
                       href="/?{new URLSearchParams({ tag })}"
                       class="block px-2 py-0.5 rounded-full border border-clef-graphite-500 text-clef-stone-300 hover:border-clef-claret hover:text-clef-ivory"
                       title="Show pieces tagged {tag}"
-                      data-testid="piece-tag">#{tag}</a
+                      data-testid="piece-tag"
                     >
+                      #{tag}
+                    </a>
                   </li>
                 {/each}
               </ul>
@@ -371,27 +498,78 @@
           </div>
           <div class="flex flex-wrap gap-2 text-sm">
             {#if arrangement.parts.length}
-              <button type="button" onclick={() => (addToSetlistOpen = true)} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret">Add to setlist</button>
+              <button
+                type="button"
+                onclick={() => (addToSetlistOpen = true)}
+                class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret"
+              >
+                Add to setlist
+              </button>
             {/if}
-            <button type="button" onclick={() => (addPartOpen = true)} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret">Add part</button>
-            <button type="button" onclick={() => (tracksOpen = !tracksOpen)} aria-expanded={tracksOpen} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret" data-testid="tracks-button">
+            <button
+              type="button"
+              onclick={() => (addPartOpen = true)}
+              class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret"
+            >
+              Add part
+            </button>
+            <button
+              type="button"
+              onclick={() => (tracksOpen = !tracksOpen)}
+              aria-expanded={tracksOpen}
+              class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret"
+              data-testid="tracks-button"
+            >
               Tracks{#if arrangement.tracks?.length}{` (${arrangement.tracks.length})`}{/if}
             </button>
-            <button type="button" onclick={() => { notice = null; lookupSaved = null; lookupOpen = !lookupOpen; }} aria-expanded={lookupOpen} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret" data-testid="find-details">Find details</button>
-            <button type="button" onclick={startEditing} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret">Edit</button>
+            <button
+              type="button"
+              onclick={() => {
+                notice = null;
+                lookupSaved = null;
+                lookupOpen = !lookupOpen;
+              }}
+              aria-expanded={lookupOpen}
+              class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret"
+              data-testid="find-details"
+            >
+              Find details
+            </button>
+            <button
+              type="button"
+              onclick={startEditing}
+              class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret"
+            >
+              Edit
+            </button>
           </div>
         </div>
       {/if}
 
       {#if !editing && !lookupOpen && suggestionLine(arrangement.lookup)}
-        <div class="max-w-3xl flex flex-wrap items-center gap-x-3 gap-y-2 rounded border border-clef-gold/40 bg-clef-graphite-700/40 px-3 py-2 text-sm" role="status" data-testid="lookup-suggestion">
+        <div
+          class="max-w-3xl flex flex-wrap items-center gap-x-3 gap-y-2 rounded border border-clef-gold/40 bg-clef-graphite-700/40 px-3 py-2 text-sm"
+          role="status"
+          data-testid="lookup-suggestion"
+        >
           <span>{suggestionLine(arrangement.lookup)}</span>
           {#if arrangement.lookup && !stillLooking(arrangement.lookup)}
             <span class="flex flex-wrap gap-2">
-              <button type="button" onclick={openSuggestion} class="px-3 py-1 rounded bg-clef-claret text-clef-ivory font-medium hover:bg-clef-claret/90" data-testid="suggestion-open">
+              <button
+                type="button"
+                onclick={openSuggestion}
+                class="px-3 py-1 rounded bg-clef-claret text-clef-ivory font-medium hover:bg-clef-claret/90"
+                data-testid="suggestion-open"
+              >
                 {arrangement.lookup.best ? 'Review' : 'Choose'}
               </button>
-              <button type="button" onclick={dismissSuggestion} disabled={dismissing} class="px-3 py-1 rounded text-clef-stone-300 hover:text-clef-ivory disabled:opacity-50" data-testid="suggestion-dismiss">
+              <button
+                type="button"
+                onclick={dismissSuggestion}
+                disabled={dismissing}
+                class="px-3 py-1 rounded text-clef-stone-300 hover:text-clef-ivory disabled:opacity-50"
+                data-testid="suggestion-dismiss"
+              >
                 Keep my details
               </button>
             </span>
@@ -402,7 +580,12 @@
       {#if lookupOpen && !editing}
         <div class="max-w-3xl">
           <WorkLookup
-            query={{ title: arrangement.title, composer: arrangement.composer, arranger: arrangement.arranger, catalogue: arrangement.opus_catalog_number }}
+            query={{
+              title: arrangement.title,
+              composer: arrangement.composer,
+              arranger: arrangement.arranger,
+              catalogue: arrangement.opus_catalog_number
+            }}
             current={arrangement}
             origins={arrangement.field_origins}
             saved={lookupSaved}
@@ -438,7 +621,11 @@
               >
                 <Icon name={sounding ? 'pause' : 'play'} class="h-3.5 w-3.5" />
                 {track.label}{#if part}<span class="text-clef-stone-300/70">{` · ${part}`}</span>{/if}
-                {#if track.format === 'midi'}<span class="text-clef-stone-300/70">MIDI</span>{:else if trackLength(track)}<span class="text-clef-stone-300/70">{trackLength(track)}</span>{/if}
+                {#if track.format === 'midi'}<span class="text-clef-stone-300/70">
+                    MIDI
+                  </span>{:else if trackLength(track)}<span class="text-clef-stone-300/70">
+                    {trackLength(track)}
+                  </span>{/if}
               </button>
             </li>
           {/each}
@@ -448,7 +635,12 @@
       {#if arrangement.setlists.length && !editing}
         <p class="text-xs text-clef-stone-300/70">
           On {arrangement.setlists.length === 1 ? 'setlist' : 'setlists'}
-          {#each arrangement.setlists as setlist, i (setlist.id)}{i ? ', ' : ' '}<a href="/setlists/{setlist.id}" class="text-clef-stone-100 hover:text-clef-claret">{setlist.name}</a>{/each}
+          {#each arrangement.setlists as setlist, i (setlist.id)}{i ? ', ' : ' '}<a
+              href="/setlists/{setlist.id}"
+              class="text-clef-stone-100 hover:text-clef-claret"
+            >
+              {setlist.name}
+            </a>{/each}
         </p>
       {/if}
       {#if notice}<p class="text-sm text-clef-stone-100">{notice}</p>{/if}
@@ -487,7 +679,9 @@
       {:else}
         <div class="h-full flex flex-col items-center justify-center gap-3 text-clef-stone-300">
           <p>This piece has no parts yet.</p>
-          <button type="button" onclick={() => (addPartOpen = true)} class="text-clef-claret hover:underline">Add one</button>
+          <button type="button" onclick={() => (addPartOpen = true)} class="text-clef-claret hover:underline">
+            Add one
+          </button>
         </div>
       {/if}
     </section>

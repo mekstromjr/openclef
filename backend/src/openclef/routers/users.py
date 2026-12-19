@@ -9,6 +9,7 @@ what other people can see to new owners and deletes the rest
 account's pieces to a placeholder user of that name, and installs may
 still have one. It is hidden from admin views and can't be shared with.
 """
+
 from __future__ import annotations
 
 import uuid
@@ -27,12 +28,12 @@ from openclef.models.enums import UserRole
 from openclef.models.user import TOMBSTONE_USERNAME, User, UserSettings
 from openclef.schemas import (
     DeletionCounts,
+    DeletionGroup,
     DeletionPlan,
     DeletionSetlist,
-    DeletionGroup,
     Person,
-    UserDeletion,
     UserCreate,
+    UserDeletion,
     UserRead,
     UserSettingsRead,
     UserSettingsUpdate,
@@ -83,7 +84,7 @@ async def create_user(
         await db.flush()
     except Exception:
         await db.rollback()
-        raise HTTPException(status_code=409, detail="username_taken")
+        raise HTTPException(status_code=409, detail="username_taken") from None
     await db.commit()
     return user
 
@@ -98,7 +99,7 @@ async def update_user(
     try:
         uid = uuid.UUID(user_id)
     except ValueError:
-        raise HTTPException(status_code=422, detail="invalid_user_id")
+        raise HTTPException(status_code=422, detail="invalid_user_id") from None
 
     user = (await db.execute(select(User).where(User.id == uid))).scalar_one_or_none()
     if user is None or user.username == TOMBSTONE_USERNAME:
@@ -195,7 +196,10 @@ async def get_deletion_plan(
 
     return DeletionPlan(
         user=Person(id=user.id, username=user.username),
-        setlists=[DeletionSetlist(id=s.id, name=s.name, suggested_owner=person(s.default_owner)) for s in plan.setlists],
+        setlists=[
+            DeletionSetlist(id=s.id, name=s.name, suggested_owner=person(s.default_owner))
+            for s in plan.setlists
+        ],
         groups=[
             DeletionGroup(
                 id=g.id,

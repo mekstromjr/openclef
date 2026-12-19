@@ -1,13 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  activeFilters,
-  parseFolded,
-  PREVIEW,
-  serializeFolded,
-  shownValues,
-  toggled,
-  withoutFilters
-} from './filters';
+import { activeFilters, parseFolded, PREVIEW, serializeFolded, shownValues, toggled, withoutFilters } from './filters';
 
 const q = (s: string) => new URLSearchParams(s);
 

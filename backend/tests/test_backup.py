@@ -1,4 +1,5 @@
 """The worker's backups (openclef#45)."""
+
 from __future__ import annotations
 
 import io
@@ -33,7 +34,13 @@ SIX_HOURS = timedelta(hours=6)
 
 
 def _due(**overrides):
-    args = dict(fingerprint=10, last_ok_fingerprint=5, last_attempt_at=NOW - SIX_HOURS, now=NOW, interval=SIX_HOURS)
+    args = {
+        "fingerprint": 10,
+        "last_ok_fingerprint": 5,
+        "last_attempt_at": NOW - SIX_HOURS,
+        "now": NOW,
+        "interval": SIX_HOURS,
+    }
     return backup_due(**(args | overrides))
 
 
@@ -84,13 +91,16 @@ async def _library(kit):
     assert (await kit.client.delete(f"/api/v1/arrangements/{gone}")).status_code == 204
     r = await kit.client.delete(f"/api/v1/arrangements/{removed}/parts/{removed_parts[1]}")
     assert r.status_code == 204
+
     async def legacy():
         yield b"%PDF-1.4 legacy"
 
     await kit.storage.put(LEGACY_REMOVED, legacy())
     async with kit.sessionmaker() as s:
         await s.execute(
-            text("INSERT INTO storage_purges (key, purge_after) VALUES (:k, now() + interval '20 days')"),
+            text(
+                "INSERT INTO storage_purges (key, purge_after) VALUES (:k, now() + interval '20 days')"
+            ),
             {"k": LEGACY_REMOVED},
         )
         await s.commit()
@@ -139,7 +149,11 @@ async def test_a_failed_dump_is_recorded_and_stores_nothing(app_kit):
 
     async with app_kit.sessionmaker() as s:
         run = await write_backup(s, app_kit.storage, reason="changes", dumper=broken)
-    assert (run.status, run.error, run.storage_key) == ("failed", "pg_dump failed: connection refused", None)
+    assert (run.status, run.error, run.storage_key) == (
+        "failed",
+        "pg_dump failed: connection refused",
+        None,
+    )
     assert run.finished_at is not None
     assert not (Path(app_kit.storage._root) / "backups").exists()
 
@@ -200,11 +214,16 @@ async def test_old_archives_go_but_the_newest_good_one_stays(app_kit, monkeypatc
     monkeypatch.setattr(backup_mod, "change_counter", Counter())
     now = datetime.now(UTC)
     async with app_kit.sessionmaker() as s:
-        runs = [await write_backup(s, app_kit.storage, reason="changes", dumper=_fake_dump) for _ in range(3)]
+        runs = [
+            await write_backup(s, app_kit.storage, reason="changes", dumper=_fake_dump)
+            for _ in range(3)
+        ]
         # All three are older than the 30 days kept, the newest by a little.
         for age, run in zip((40, 35, 31), runs, strict=True):
             await s.execute(
-                update(BackupRun).where(BackupRun.id == run.id).values(started_at=now - timedelta(days=age))
+                update(BackupRun)
+                .where(BackupRun.id == run.id)
+                .values(started_at=now - timedelta(days=age))
             )
         await s.commit()
     await _step(app_kit, now)  # unchanged: prunes, writes nothing
@@ -223,7 +242,9 @@ async def test_a_run_cut_off_by_a_restart_is_marked_failed(app_kit, monkeypatch)
         await s.commit()
     await _step(app_kit, datetime.now(UTC) + timedelta(days=1))
     async with app_kit.sessionmaker() as s:
-        statuses = sorted((r.status, r.error) for r in (await s.execute(select(BackupRun))).scalars())
+        statuses = sorted(
+            (r.status, r.error) for r in (await s.execute(select(BackupRun))).scalars()
+        )
     assert ("failed", "interrupted") in statuses
 
 
@@ -248,7 +269,9 @@ async def test_pg_dump_writes_a_restorable_dump(app_kit, tmp_path):
     target = tmp_path / "openclef.dump"
     await backup_mod.pg_dump_dumper(get_settings())(target)
     listing = subprocess.run(
-        [shutil.which("pg_restore") or "pg_restore", "--list", str(target)], capture_output=True, text=True
+        [shutil.which("pg_restore") or "pg_restore", "--list", str(target)],
+        capture_output=True,
+        text=True,
     )
     assert listing.returncode == 0, listing.stderr
     assert "TABLE DATA public arrangements" in listing.stdout
@@ -272,13 +295,19 @@ async def test_operations_reports_schema_totals_and_backups(app_kit):
         await write_backup(s, app_kit.storage, reason="requested", dumper=_fake_dump)
     body = (await app_kit.client.get("/api/v1/admin/operations")).json()
     assert body["schema_status"] == {
-        "current": HEAD, "expected": HEAD, "up_to_date": True,
+        "current": HEAD,
+        "expected": HEAD,
+        "up_to_date": True,
     }
     totals = body["totals"]
     assert (totals["pieces"], totals["deleted_pieces"], totals["parts"]) == (2, 1, 3)
     assert totals["stored_bytes"] > 0
     backups = body["backups"]
-    assert (backups["interval_hours"], backups["retention_days"], backups["enabled"]) == (6, 30, True)
+    assert (backups["interval_hours"], backups["retention_days"], backups["enabled"]) == (
+        6,
+        30,
+        True,
+    )
     assert backups["last_ok"]["status"] == "ok" and len(backups["recent"]) == 1
 
 

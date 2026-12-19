@@ -1,4 +1,5 @@
 """Viewing copies of oversized scans (openclef#87): the pure rewrite."""
+
 from __future__ import annotations
 
 import io
@@ -6,7 +7,12 @@ import io
 from PIL import Image
 from pypdf import PdfReader
 
-from openclef.services.display_copy import _filters, build_display_copy, shrink_bilevel, shrink_factor
+from openclef.services.display_copy import (
+    _filters,
+    build_display_copy,
+    shrink_bilevel,
+    shrink_factor,
+)
 from tests.pdf_fixtures import make_pdf, make_scan_pdf
 
 
@@ -97,7 +103,9 @@ def test_nothing_to_shrink_writes_nothing(tmp_path):
     for name, pdf in (("plain", make_pdf(pages=2)), ("scan", make_scan_pdf(400))):
         source, target = tmp_path / f"{name}.pdf", tmp_path / f"{name}-out.pdf"
         source.write_bytes(pdf)
-        assert build_display_copy(str(source), str(target), max_dpi=300, max_pixels=10**9).shrunk == 0
+        assert (
+            build_display_copy(str(source), str(target), max_dpi=300, max_pixels=10**9).shrunk == 0
+        )
         assert not target.exists()
 
 
@@ -117,7 +125,7 @@ def test_the_pixel_limit_is_put_back(tmp_path):
     source = tmp_path / "in.pdf"
     source.write_bytes(make_scan_pdf(1200))
     build_display_copy(str(source), str(tmp_path / "out.pdf"), max_dpi=300, max_pixels=10**9)
-    assert Image.MAX_IMAGE_PIXELS == before
+    assert before == Image.MAX_IMAGE_PIXELS
 
 
 def test_a_fax_image_past_the_worker_budget_is_left(tmp_path):
@@ -126,7 +134,10 @@ def test_a_fax_image_past_the_worker_budget_is_left(tmp_path):
     result = build_display_copy(str(source), str(target), max_dpi=300, max_pixels=1200 * 1200 - 1)
     assert result.shrunk == 0 and result.skipped == {"too_large": 1}
     assert not target.exists()
-    assert build_display_copy(str(source), str(target), max_dpi=300, max_pixels=1200 * 1200).shrunk == 1
+    assert (
+        build_display_copy(str(source), str(target), max_dpi=300, max_pixels=1200 * 1200).shrunk
+        == 1
+    )
 
 
 def test_a_jpeg_is_capped_by_the_size_it_really_decodes_at(tmp_path):
@@ -138,5 +149,6 @@ def test_a_jpeg_is_capped_by_the_size_it_really_decodes_at(tmp_path):
     result = build_display_copy(str(source), str(target), max_dpi=300, max_pixels=300 * 300 - 1)
     assert result.shrunk == 0 and result.skipped == {"too_large": 1}
     assert not target.exists()
-    assert build_display_copy(str(source), str(target), max_dpi=300, max_pixels=300 * 300).shrunk == 1
-
+    assert (
+        build_display_copy(str(source), str(target), max_dpi=300, max_pixels=300 * 300).shrunk == 1
+    )

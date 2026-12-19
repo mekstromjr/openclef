@@ -45,12 +45,21 @@ describe('changes', () => {
   it('lists what differs, in field order, typed values locked', () => {
     const list = changes(
       proposed,
-      { title: 'Moonlight Sonata', composer: ['Beethoven, Ludwig van'], key_signature: 'D major', composition_year: null },
+      {
+        title: 'Moonlight Sonata',
+        composer: ['Beethoven, Ludwig van'],
+        key_signature: 'D major',
+        composition_year: null
+      },
       { title: 'user', composer: 'user', key_signature: 'pdf' }
     );
     expect(list.map((c) => c.field)).toEqual(['title', 'key_signature', 'opus_catalog_number', 'composition_year']);
     expect(list.find((c) => c.field === 'title')?.fillable).toBe(false);
-    expect(list.find((c) => c.field === 'key_signature')).toMatchObject({ current: 'D major', proposed: 'C♯ minor', fillable: true });
+    expect(list.find((c) => c.field === 'key_signature')).toMatchObject({
+      current: 'D major',
+      proposed: 'C♯ minor',
+      fillable: true
+    });
     expect(defaultPicks(list)).toEqual(['key_signature', 'opus_catalog_number', 'composition_year']);
   });
   it('leaves out fields the work has nothing for', () => {
@@ -92,11 +101,9 @@ describe('pickKey', () => {
 describe('lookupHints', () => {
   it('names fields still holding the looked-up value', () => {
     const filled = { title: 'Sonata', composer: ['Beethoven, Ludwig van'], key_signature: 'C# minor' };
-    expect(lookupHints(filled, { title: 'Sonata', composer: ['Beethoven, Ludwig van'], key_signature: 'C# minor' })).toEqual([
-      'title',
-      'composer',
-      'key_signature'
-    ]);
+    expect(
+      lookupHints(filled, { title: 'Sonata', composer: ['Beethoven, Ludwig van'], key_signature: 'C# minor' })
+    ).toEqual(['title', 'composer', 'key_signature']);
   });
   it('drops a field once it is edited', () => {
     const filled = { title: 'Sonata', key_signature: 'C# minor' };
@@ -113,8 +120,15 @@ describe('candidateLine', () => {
   it('shows what tells candidates apart', () => {
     expect(
       candidateLine({
-        id: '1', title: 'Moonlight Sonata', disambiguation: 'orch. Stokowski', type: null,
-        composer: ['Beethoven, Ludwig van'], arranger: ['Stokowski, Leopold'], lyricist: [], catalogue: ['op. 27 no. 2'], passes: false
+        id: '1',
+        title: 'Moonlight Sonata',
+        disambiguation: 'orch. Stokowski',
+        type: null,
+        composer: ['Beethoven, Ludwig van'],
+        arranger: ['Stokowski, Leopold'],
+        lyricist: [],
+        catalogue: ['op. 27 no. 2'],
+        passes: false
       })
     ).toBe('Beethoven, Ludwig van · arr. Stokowski, Leopold · op. 27 no. 2 · orch. Stokowski');
   });
@@ -122,7 +136,12 @@ describe('candidateLine', () => {
 
 describe('searchParams', () => {
   it('sends the title, each name and the catalogue number', () => {
-    const params = searchParams({ title: ' Sonata ', composer: ['Beethoven', ' '], arranger: [], catalogue: 'op. 27 no. 2' });
+    const params = searchParams({
+      title: ' Sonata ',
+      composer: ['Beethoven', ' '],
+      arranger: [],
+      catalogue: 'op. 27 no. 2'
+    });
     expect(params.toString()).toBe('title=Sonata&composer=Beethoven&catalogue=op.+27+no.+2');
   });
 });
@@ -137,10 +156,21 @@ describe('lookupError', () => {
 
 describe('suggestionLine', () => {
   const work = (id: string, title: string): Candidate => ({
-    id, title, disambiguation: '', type: 'Sonata', composer: [], arranger: [], lyricist: [], catalogue: [], passes: false
+    id,
+    title,
+    disambiguation: '',
+    type: 'Sonata',
+    composer: [],
+    arranger: [],
+    lyricist: [],
+    catalogue: [],
+    passes: false
   });
   const state = (status: string, candidates: Candidate[] = [], best: string | null = null): LookupState => ({
-    job_id: 'j', status, candidates, best
+    job_id: 'j',
+    status,
+    candidates,
+    best
   });
 
   it('says a lookup is under way', () => {
@@ -157,7 +187,9 @@ describe('suggestionLine', () => {
   });
 
   it('counts the works when none is the one', () => {
-    expect(suggestionLine(state('succeeded', [work('a', 'A'), work('b', 'B')]))).toBe('MusicBrainz found 2 possible works.');
+    expect(suggestionLine(state('succeeded', [work('a', 'A'), work('b', 'B')]))).toBe(
+      'MusicBrainz found 2 possible works.'
+    );
     expect(suggestionLine(state('succeeded', [work('a', 'A')]))).toBe('MusicBrainz found 1 possible work.');
   });
 

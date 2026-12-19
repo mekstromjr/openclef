@@ -131,6 +131,7 @@ test:backend:
     # matches pyproject.toml.
     - uv sync --locked --extra dev -p 3.12
     - uv run --no-sync ruff check src tests
+    - uv run --no-sync ruff format --check src tests
     # GitLab sets CI, so a test missing Postgres, Redis, S3 or the pg tools
     # fails here instead of skipping (tests/unavailable.py). -rs would still
     # list any other skip.
@@ -144,7 +145,8 @@ test:backend:
       when: always
     - when: never
 
-# Type-check the SvelteKit app and run its unit tests (Vitest).
+# Lint and format-check the SvelteKit app, type-check it and run its unit
+# tests (Vitest).
 test:frontend:
   stage: test
   image: node:22.22.2-alpine
@@ -159,6 +161,7 @@ test:frontend:
   script:
     - cd frontend
     - npm ci
+    - npm run lint
     - npm run check
     - npm test
   rules:

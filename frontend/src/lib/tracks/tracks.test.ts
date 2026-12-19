@@ -64,7 +64,10 @@ describe('speeds', () => {
 });
 
 describe('pinnedTo', () => {
-  const parts = [{ id: 'a', label: 'Full Score' }, { id: 'b', label: 'Cello' }];
+  const parts = [
+    { id: 'a', label: 'Full Score' },
+    { id: 'b', label: 'Cello' }
+  ];
   it("names the part, or nothing for the whole piece or a part that's gone", () => {
     expect(pinnedTo({ part_id: 'b' }, parts)).toBe('Cello');
     expect(pinnedTo({ part_id: null }, parts)).toBeNull();
@@ -92,11 +95,15 @@ describe('trackUploadError', () => {
   it('explains each refusal', () => {
     expect(trackUploadError(new ApiError(413, 'upload_too_large'))).toBe('This file is larger than the upload limit.');
     expect(trackUploadError(new ApiError(415, 'not_a_track'))).toContain("isn't an audio or MIDI file");
-    expect(trackUploadError(new ApiError(422, 'part_not_found'))).toBe('That part was removed. Pick another, or the whole piece.');
+    expect(trackUploadError(new ApiError(422, 'part_not_found'))).toBe(
+      'That part was removed. Pick another, or the whole piece.'
+    );
     expect(trackUploadError(new ApiError(404, 'arrangement_not_found'))).toBe('This piece was deleted.');
   });
   it('falls back to the general upload messages', () => {
-    expect(trackUploadError(new ApiError(0, 'network_error'))).toBe('Network error. Check your connection and try again.');
+    expect(trackUploadError(new ApiError(0, 'network_error'))).toBe(
+      'Network error. Check your connection and try again.'
+    );
     expect(trackUploadError(new ApiError(422, 'other'))).toBe('Upload failed (422).');
     expect(trackUploadError(new Error('x'))).toBe('Upload failed.');
   });

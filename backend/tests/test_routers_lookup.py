@@ -1,4 +1,5 @@
 """Looking pieces up and filling them from MusicBrainz (openclef#42)."""
+
 from __future__ import annotations
 
 import json
@@ -22,7 +23,9 @@ async def _signed_in(kit, fake=None):
     async with kit.sessionmaker() as s:
         s.add(User(username="member", password_hash=hash_password(PASSWORD)))
         await s.commit()
-    r = await kit.client.post("/api/v1/auth/login", json={"username": "member", "password": PASSWORD})
+    r = await kit.client.post(
+        "/api/v1/auth/login", json={"username": "member", "password": PASSWORD}
+    )
     assert r.status_code == 200
     fake = fake or FakeMusicBrainz()
 
@@ -59,7 +62,9 @@ async def _upload(kit, origins=None, **meta):
 
 async def test_find_works_lists_candidates_and_the_one_match(app_kit):
     await _signed_in(app_kit)
-    r = await app_kit.client.get("/api/v1/lookup/works", params={"title": "Moonlight Sonata", "composer": "Beethoven"})
+    r = await app_kit.client.get(
+        "/api/v1/lookup/works", params={"title": "Moonlight Sonata", "composer": "Beethoven"}
+    )
     assert r.status_code == 200
     body = r.json()
     assert body["best"] == MOONLIGHT
@@ -109,22 +114,32 @@ async def _fill(kit, arrangement_id, fields):
 async def test_filling_sets_empty_fields_and_marks_them(app_kit):
     await _signed_in(app_kit)
     piece = await _upload(app_kit, title="Moonlight Sonata", composer=["Beethoven"])
-    r = await _fill(app_kit, piece["id"], ["key_signature", "opus_catalog_number", "composition_year"])
+    r = await _fill(
+        app_kit, piece["id"], ["key_signature", "opus_catalog_number", "composition_year"]
+    )
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["key_signature"] == "C# minor"
     assert body["opus_catalog_number"] == "op. 27 no. 2"
     assert body["composition_year"] == 1801
     assert body["musicbrainz_work_id"] == MOONLIGHT
-    assert {link["type"] for link in body["external_links_jsonb"]} == {"musicbrainz", "imslp", "wikidata"}
+    assert {link["type"] for link in body["external_links_jsonb"]} == {
+        "musicbrainz",
+        "imslp",
+        "wikidata",
+    }
     assert body["field_origins"]["key_signature"] == "musicbrainz"
 
 
 async def test_filling_never_overwrites_a_typed_value(app_kit):
     """Re-enrichment keeps what people typed (the issue's acceptance)."""
     await _signed_in(app_kit)
-    piece = await _upload(app_kit, title="Moonlight Sonata", composer=["Beethoven"], key_signature="D major")
-    r = await _fill(app_kit, piece["id"], ["title", "composer", "key_signature", "opus_catalog_number"])
+    piece = await _upload(
+        app_kit, title="Moonlight Sonata", composer=["Beethoven"], key_signature="D major"
+    )
+    r = await _fill(
+        app_kit, piece["id"], ["title", "composer", "key_signature", "opus_catalog_number"]
+    )
     body = r.json()
     assert body["title"] == "Moonlight Sonata"
     assert body["composer"] == ["Beethoven"]
@@ -145,7 +160,9 @@ async def test_filling_replaces_values_nobody_typed(app_kit):
 async def test_only_the_named_fields_change(app_kit):
     await _signed_in(app_kit)
     piece = await _upload(app_kit, title="Moonlight Sonata")
-    body = (await _fill(app_kit, piece["id"], ["key_signature", "not_a_field", "difficulty"])).json()
+    body = (
+        await _fill(app_kit, piece["id"], ["key_signature", "not_a_field", "difficulty"])
+    ).json()
     assert body["key_signature"] == "C# minor"
     assert body["composer"] == []
     assert body["composition_year"] is None
@@ -194,7 +211,12 @@ async def test_saving_the_edit_form_unchanged_marks_nothing_typed(app_kit):
     await _fill(app_kit, piece["id"], ["key_signature"])
     r = await app_kit.client.patch(
         f"/api/v1/arrangements/{piece['id']}",
-        json={"title": "Moonlight Sonata", "key_signature": "C# minor", "composer": [], "notes": "Slow"},
+        json={
+            "title": "Moonlight Sonata",
+            "key_signature": "C# minor",
+            "composer": [],
+            "notes": "Slow",
+        },
     )
     origins = r.json()["field_origins"]
     assert origins["key_signature"] == "musicbrainz"
@@ -210,7 +232,9 @@ async def test_upload_marks_values_the_dialog_took_from_a_lookup(app_kit):
         title="Moonlight Sonata",
         key_signature="C# minor",
         musicbrainz_work_id=MOONLIGHT,
-        external_links_jsonb=[{"type": "musicbrainz", "url": f"https://musicbrainz.org/work/{MOONLIGHT}"}],
+        external_links_jsonb=[
+            {"type": "musicbrainz", "url": f"https://musicbrainz.org/work/{MOONLIGHT}"}
+        ],
     )
     assert piece["musicbrainz_work_id"] == MOONLIGHT
     origins = piece["field_origins"]

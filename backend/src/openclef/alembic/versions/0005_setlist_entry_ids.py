@@ -13,6 +13,7 @@
 Revision ID: 0005_setlist_entry_ids
 Revises: 0004_sharing
 """
+
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -36,12 +37,21 @@ def upgrade() -> None:
     op.add_column("setlist_items", sa.Column("title_snapshot", sa.Text(), nullable=True))
     op.add_column(
         "setlist_items",
-        sa.Column("deleted_by", sa.Uuid(), sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
+        sa.Column(
+            "deleted_by", sa.Uuid(), sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+        ),
     )
-    op.add_column("setlist_items", sa.Column("deleted_at", sa.DateTime(timezone=True), nullable=True))
+    op.add_column(
+        "setlist_items", sa.Column("deleted_at", sa.DateTime(timezone=True), nullable=True)
+    )
     op.add_column(
         "setlist_items",
-        sa.Column("piece_owner_id", sa.Uuid(), sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
+        sa.Column(
+            "piece_owner_id",
+            sa.Uuid(),
+            sa.ForeignKey("users.id", ondelete="SET NULL"),
+            nullable=True,
+        ),
     )
     op.create_check_constraint(
         "ck_setlist_items_piece_or_deleted",

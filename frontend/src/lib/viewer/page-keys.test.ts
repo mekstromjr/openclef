@@ -3,7 +3,16 @@ import { defaultTurn, keyName, learnable, noPedal, pageTurn, type KeyPress, type
 
 function press(key: string, extra: Partial<KeyPress> = {}): KeyPress {
   const codes: Record<string, string> = { ' ': 'Space', k: 'KeyK', j: 'KeyJ', f: 'KeyF' };
-  return { key, code: codes[key] ?? key, shiftKey: false, altKey: false, ctrlKey: false, metaKey: false, repeat: false, ...extra };
+  return {
+    key,
+    code: codes[key] ?? key,
+    shiftKey: false,
+    altKey: false,
+    ctrlKey: false,
+    metaKey: false,
+    repeat: false,
+    ...extra
+  };
 }
 
 describe('pageTurn, out of the box', () => {
@@ -62,7 +71,9 @@ describe('defaultTurn', () => {
 describe('learnable', () => {
   it('stores the physical key and Shift', () => {
     expect(learnable(press('k', { shiftKey: true }))).toEqual({ key: { code: 'KeyK', key: 'k', shift: true } });
-    expect(learnable(press('MediaTrackNext'))).toEqual({ key: { code: 'MediaTrackNext', key: 'MediaTrackNext', shift: false } });
+    expect(learnable(press('MediaTrackNext'))).toEqual({
+      key: { code: 'MediaTrackNext', key: 'MediaTrackNext', shift: false }
+    });
   });
   it('keeps waiting through a modifier pressed alone', () => {
     expect(learnable(press('Shift'))).toEqual({ refused: 'waiting' });

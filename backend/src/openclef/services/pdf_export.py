@@ -17,6 +17,7 @@ and highlighters at the same opacity.
 
 Pure, synchronous functions: callers run them in a thread.
 """
+
 from __future__ import annotations
 
 import io
@@ -67,7 +68,12 @@ def page_view(page: PageObject) -> tuple[float, float, float, float]:
     overlap."""
     media = _box(page.mediabox)
     crop = _box(page.cropbox)
-    box = (max(crop[0], media[0]), max(crop[1], media[1]), min(crop[2], media[2]), min(crop[3], media[3]))
+    box = (
+        max(crop[0], media[0]),
+        max(crop[1], media[1]),
+        min(crop[2], media[2]),
+        min(crop[3], media[3]),
+    )
     if box[2] - box[0] > 0 and box[3] - box[1] > 0:
         return box
     return media
@@ -95,7 +101,9 @@ def user_unit(page: PageObject) -> float:
 def viewport_transform(view: Sequence[float], rotation: int, unit: float) -> Matrix:
     """pdf.js's PageViewport transform at scale 1: PDF user space to the
     viewer's page coordinates (origin top left, y down)."""
-    a, b, c, d = {0: (1, 0, 0, -1), 90: (0, 1, 1, 0), 180: (-1, 0, 0, 1), 270: (0, -1, -1, 0)}[rotation]
+    a, b, c, d = {0: (1, 0, 0, -1), 90: (0, 1, 1, 0), 180: (-1, 0, 0, 1), 270: (0, -1, -1, 0)}[
+        rotation
+    ]
     scale = unit
     center_x = (view[2] + view[0]) / 2
     center_y = (view[3] + view[1]) / 2
@@ -133,7 +141,10 @@ def path_operators(points: Sequence[float]) -> str:
     for index in range(1, count - 1):
         control = at[index]
         end = ((at[index][0] + at[index + 1][0]) / 2, (at[index][1] + at[index + 1][1]) / 2)
-        first = (current[0] + 2 / 3 * (control[0] - current[0]), current[1] + 2 / 3 * (control[1] - current[1]))
+        first = (
+            current[0] + 2 / 3 * (control[0] - current[0]),
+            current[1] + 2 / 3 * (control[1] - current[1]),
+        )
         second = (end[0] + 2 / 3 * (control[0] - end[0]), end[1] + 2 / 3 * (control[1] - end[1]))
         ops.append(" ".join(_number(value) for value in (*first, *second, *end)) + " c")
         current = end
@@ -171,7 +182,9 @@ def _highlighter_state(writer: PdfWriter, page: PageObject) -> str:
     """Name of an ExtGState with the highlighter's opacity, added to a copy
     of the page's resources (they may be shared with other pages)."""
     resources = page.get("/Resources")
-    resources = DictionaryObject(resources.get_object()) if resources is not None else DictionaryObject()
+    resources = (
+        DictionaryObject(resources.get_object()) if resources is not None else DictionaryObject()
+    )
     states = resources.get("/ExtGState")
     states = DictionaryObject(states.get_object()) if states is not None else DictionaryObject()
     name = "OCNotesHighlighter"

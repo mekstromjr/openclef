@@ -6,6 +6,7 @@ erases its file.
 The audio here is generated: a tenth of a second of silence and a
 one-note MIDI file. Nothing real is committed to the (public) repo.
 """
+
 from __future__ import annotations
 
 import io
@@ -42,8 +43,12 @@ def make_midi() -> bytes:
     """Format 0, one track: middle C on, then off a beat later."""
     events = bytes([0x00, 0x90, 60, 100, 0x60, 0x80, 60, 0, 0x00, 0xFF, 0x2F, 0x00])
     return (
-        b"MThd" + (6).to_bytes(4, "big") + bytes([0, 0, 0, 1, 0, 96])
-        + b"MTrk" + len(events).to_bytes(4, "big") + events
+        b"MThd"
+        + (6).to_bytes(4, "big")
+        + bytes([0, 0, 0, 1, 0, 96])
+        + b"MTrk"
+        + len(events).to_bytes(4, "big")
+        + events
     )
 
 
@@ -53,13 +58,12 @@ MIDI = make_midi()
 
 
 async def _track(kit, piece, data=WAV, name="Accompaniment.wav", **form):
-    r = await kit.client.post(
+    return await kit.client.post(
         f"/api/v1/arrangements/{piece}/tracks",
         # The browser's type is ignored: the bytes decide.
         files={"file": (name, data, "application/octet-stream")},
         data={key: str(value) for key, value in form.items()},
     )
-    return r
 
 
 async def _member(kit, name="member"):
@@ -160,17 +164,35 @@ async def test_upload_lists_the_track_on_its_piece(app_kit):
     r = await _track(app_kit, piece, duration_ms=100)
     assert r.status_code == 201, r.text
     whole = r.json()
-    assert (whole["label"], whole["format"], whole["media_type"], whole["part_id"], whole["duration_ms"]) == (
-        "Accompaniment", "wav", "audio/wav", None, 100,
+    assert (
+        whole["label"],
+        whole["format"],
+        whole["media_type"],
+        whole["part_id"],
+        whole["duration_ms"],
+    ) == (
+        "Accompaniment",
+        "wav",
+        "audio/wav",
+        None,
+        100,
     )
     assert whole["file_size_bytes"] == len(WAV)
-    r = await _track(app_kit, piece, data=MIDI, name="cello.mid", label="  Cello line  ", part_id=cello)
+    r = await _track(
+        app_kit, piece, data=MIDI, name="cello.mid", label="  Cello line  ", part_id=cello
+    )
     assert r.status_code == 201, r.text
     pinned = r.json()
     assert (pinned["label"], pinned["format"], pinned["media_type"], pinned["part_id"]) == (
-        "Cello line", "midi", "audio/midi", cello,
+        "Cello line",
+        "midi",
+        "audio/midi",
+        cello,
     )
-    assert [t["id"] for t in (await _detail(app_kit, piece))["tracks"]] == [whole["id"], pinned["id"]]
+    assert [t["id"] for t in (await _detail(app_kit, piece))["tracks"]] == [
+        whole["id"],
+        pinned["id"],
+    ]
 
 
 async def test_upload_refusals(app_kit, monkeypatch):
@@ -190,7 +212,9 @@ async def test_upload_refusals(app_kit, monkeypatch):
     assert r.status_code == 422
 
     second, cello = await _piece(app_kit, "Duo", extra_part="Cello")
-    assert (await app_kit.client.delete(f"/api/v1/arrangements/{second}/parts/{cello[1]}")).status_code == 204
+    assert (
+        await app_kit.client.delete(f"/api/v1/arrangements/{second}/parts/{cello[1]}")
+    ).status_code == 204
     r = await _track(app_kit, second, part_id=cello[1])
     assert (r.status_code, r.json()["detail"]) == (422, "part_not_found")
 
@@ -277,12 +301,18 @@ async def test_library_cards_offer_a_recording_before_midi(app_kit):
 
     listen = await _listen_ids(app_kit)
     # A recording wins over an earlier MIDI track; MIDI alone is still offered.
-    assert (listen[plain], listen[midi_only], listen[mixed]) == (None, only_midi["id"], on_cello["id"])
+    assert (listen[plain], listen[midi_only], listen[mixed]) == (
+        None,
+        only_midi["id"],
+        on_cello["id"],
+    )
     midi = await _listen_midi(app_kit)
     assert (midi[plain], midi[midi_only], midi[mixed]) == (False, True, False)
 
     # The cello part goes: its track does too, so the card offers the next.
-    assert (await app_kit.client.delete(f"/api/v1/arrangements/{mixed}/parts/{cello}")).status_code == 204
+    assert (
+        await app_kit.client.delete(f"/api/v1/arrangements/{mixed}/parts/{cello}")
+    ).status_code == 204
     assert (await _listen_ids(app_kit))[mixed] == later["id"]
     assert (await app_kit.client.delete(f"/api/v1/tracks/{later['id']}")).status_code == 204
     assert (await _listen_ids(app_kit))[mixed] == first_midi["id"]
@@ -303,14 +333,22 @@ TRACK_ROUTES = {
 
 
 def test_every_track_route_is_checked_below():
-    found = {(method, path) for method, path in api_routes() if "{track_id}" in path and not path.startswith(LIST)}
+    found = {
+        (method, path)
+        for method, path in api_routes()
+        if "{track_id}" in path and not path.startswith(LIST)
+    }
     assert found == set(TRACK_ROUTES)
 
 
 async def _refused_everywhere(kit, track_id):
     for (method, path), body in TRACK_ROUTES.items():
         r = await kit.client.request(method, path.format(track_id=track_id), json=body)
-        assert (r.status_code, r.json().get("detail")) == (404, "track_not_found"), (method, path, r.text)
+        assert (r.status_code, r.json().get("detail")) == (404, "track_not_found"), (
+            method,
+            path,
+            r.text,
+        )
 
 
 async def test_no_route_reaches_a_deleted_track(app_kit):
@@ -333,13 +371,18 @@ async def test_a_pinned_track_goes_and_comes_back_with_its_part(app_kit):
     pinned = (await _track(app_kit, piece, part_id=cello)).json()["id"]
     whole = (await _track(app_kit, piece)).json()["id"]
 
-    assert (await app_kit.client.delete(f"/api/v1/arrangements/{piece}/parts/{cello}")).status_code == 204
+    assert (
+        await app_kit.client.delete(f"/api/v1/arrangements/{piece}/parts/{cello}")
+    ).status_code == 204
     await _refused_everywhere(app_kit, pinned)
     assert [t["id"] for t in (await _detail(app_kit, piece))["tracks"]] == [whole]
     # Not listed on its own: it comes back with the part.
     assert (await app_kit.client.get(LIST)).json()["tracks"] == []
-    r = await app_kit.client.post(f"/api/v1/arrangements/{piece}/tracks", files={"file": ("x.wav", WAV)},
-                                  data={"part_id": cello})
+    r = await app_kit.client.post(
+        f"/api/v1/arrangements/{piece}/tracks",
+        files={"file": ("x.wav", WAV)},
+        data={"part_id": cello},
+    )
     assert r.status_code == 422  # nor can a new one be pinned to it
 
     assert (await app_kit.client.post(f"{LIST}/parts/{cello}/restore")).status_code == 200
@@ -370,14 +413,19 @@ async def test_recently_deleted_lists_and_restores_tracks(app_kit):
     await app_kit.client.post("/api/v1/auth/logout")
     await _member(app_kit, "someone")
     listed = (await app_kit.client.get(LIST)).json()["tracks"]
-    assert [(t["id"], t["label"], t["part_label"], t["arrangement_title"], t["deleted_by_username"]) for t in listed] == [
+    assert [
+        (t["id"], t["label"], t["part_label"], t["arrangement_title"], t["deleted_by_username"])
+        for t in listed
+    ] == [
         (pinned, "Cello line", "Cello", "Trio", "uploader"),
         (whole, "Full", None, "Trio", "uploader"),
     ]
     assert listed[0]["format"] == "wav" and listed[0]["purge_after"] > listed[0]["deleted_at"]
 
     # Its part went too: it can't come back without it.
-    assert (await app_kit.client.delete(f"/api/v1/arrangements/{piece}/parts/{cello}")).status_code == 204
+    assert (
+        await app_kit.client.delete(f"/api/v1/arrangements/{piece}/parts/{cello}")
+    ).status_code == 204
     assert [t["id"] for t in (await app_kit.client.get(LIST)).json()["tracks"]] == [whole]
     r = await app_kit.client.post(f"{LIST}/tracks/{pinned}/restore")
     assert (r.status_code, r.json()["detail"]) == (409, "part_deleted")
@@ -429,7 +477,9 @@ async def test_every_purge_erases_track_files(app_kit):
         assert await app_kit.storage.exists(key)
 
     assert (await app_kit.client.delete(f"/api/v1/tracks/{own}")).status_code == 204
-    assert (await app_kit.client.delete(f"/api/v1/arrangements/{piece}/parts/{cello}")).status_code == 204
+    assert (
+        await app_kit.client.delete(f"/api/v1/arrangements/{piece}/parts/{cello}")
+    ).status_code == 204
     assert (await app_kit.client.delete(f"/api/v1/arrangements/{doomed}")).status_code == 204
 
     # Not yet: nothing is due.

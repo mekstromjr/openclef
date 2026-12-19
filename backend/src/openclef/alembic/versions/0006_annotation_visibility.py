@@ -9,6 +9,7 @@
 Revision ID: 0006_annotation_visibility
 Revises: 0005_setlist_entry_ids
 """
+
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -24,7 +25,9 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    visibility = postgresql.ENUM("private", "general", name="annotation_visibility", create_type=False)
+    visibility = postgresql.ENUM(
+        "private", "general", name="annotation_visibility", create_type=False
+    )
     visibility.create(op.get_bind(), checkfirst=True)
     op.add_column(
         "annotations",

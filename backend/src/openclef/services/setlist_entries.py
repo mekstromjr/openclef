@@ -1,4 +1,5 @@
 """Setlist entries outliving their piece (openclef#64, openclef#65)."""
+
 from __future__ import annotations
 
 import uuid

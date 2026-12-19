@@ -7,6 +7,7 @@ with it. Starlette has already spooled the upload to a temp file, so the
 check reads it from there in one pass (size cap and SHA-256 together),
 as the PDF upload does.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -57,7 +58,12 @@ def _mpeg_frame(head: bytes) -> bool:
     bitrate = head[2] >> 4
     sample_rate = (head[2] >> 2) & 0b11
     # 01 is a reserved version; layer 00 is AAC in ADTS, not MPEG audio.
-    return version != 0b01 and layer != 0b00 and bitrate not in (0b0000, 0b1111) and sample_rate != 0b11
+    return (
+        version != 0b01
+        and layer != 0b00
+        and bitrate not in (0b0000, 0b1111)
+        and sample_rate != 0b11
+    )
 
 
 def sniff(head: bytes) -> TrackFormat:

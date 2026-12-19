@@ -3,6 +3,7 @@
 The restore replaces tables, so most of these tests are about when it
 must not run: over any library, it stops before changing a row.
 """
+
 from __future__ import annotations
 
 import io
@@ -50,19 +51,25 @@ async def _annotation_chain(kit) -> None:
     dump holds the child's row first (a load in dump order would break)."""
     async with kit.sessionmaker() as s:
         user = (await s.execute(select(User))).scalars().first()
-        part_id = (await s.execute(text("SELECT id FROM parts ORDER BY created_at LIMIT 1"))).scalar_one()
+        part_id = (
+            await s.execute(text("SELECT id FROM parts ORDER BY created_at LIMIT 1"))
+        ).scalar_one()
         note = Annotation(user_id=user.id, part_id=part_id, page_number=1)
         s.add(note)
         await s.flush()
         parent = AnnotationRevision(annotation_id=note.id, payload_jsonb={"strokes": []})
         s.add(parent)
         await s.flush()
-        child = AnnotationRevision(annotation_id=note.id, payload_jsonb={"strokes": [1]}, parent_revision_id=parent.id)
+        child = AnnotationRevision(
+            annotation_id=note.id, payload_jsonb={"strokes": [1]}, parent_revision_id=parent.id
+        )
         s.add(child)
         await s.flush()
         note.current_revision_id = child.id
         await s.execute(
-            update(AnnotationRevision).where(AnnotationRevision.id == parent.id).values(payload_jsonb={"strokes": [0]})
+            update(AnnotationRevision)
+            .where(AnnotationRevision.id == parent.id)
+            .values(payload_jsonb={"strokes": [0]})
         )
         await s.commit()
 
@@ -82,12 +89,26 @@ async def _empty_the_install(kit) -> None:
         await s.commit()
 
 
-def _archive(manifest: dict | None = None, dump: bytes = b"PGDMP", extra: dict[str, bytes] | None = None) -> bytes:
-    manifest = manifest if manifest is not None else {
-        "format": 1, "app": "openclef", "schema_revision": expected_revision(),
-        "created_at": "2026-12-16T00:00:00+00:00", "version": "v1", "files": [],
+def _archive(
+    manifest: dict | None = None, dump: bytes = b"PGDMP", extra: dict[str, bytes] | None = None
+) -> bytes:
+    manifest = (
+        manifest
+        if manifest is not None
+        else {
+            "format": 1,
+            "app": "openclef",
+            "schema_revision": expected_revision(),
+            "created_at": "2026-12-16T00:00:00+00:00",
+            "version": "v1",
+            "files": [],
+        }
+    )
+    members = {
+        "manifest.json": json.dumps(manifest).encode(),
+        "openclef.dump": dump,
+        **(extra or {}),
     }
-    members = {"manifest.json": json.dumps(manifest).encode(), "openclef.dump": dump, **(extra or {})}
     buffer = io.BytesIO()
     with tarfile.open(fileobj=buffer, mode="w") as tar:
         for name, body in members.items():
@@ -117,7 +138,10 @@ async def test_a_backup_restores_into_an_empty_install_exactly(app_kit):
     await _empty_the_install(app_kit)
     app_kit.client.cookies.clear()
 
-    assert (await app_kit.client.get("/api/v1/setup/status")).json() == {"users_exist": False, "can_restore": True}
+    assert (await app_kit.client.get("/api/v1/setup/status")).json() == {
+        "users_exist": False,
+        "can_restore": True,
+    }
     check = await _post(app_kit, "/api/v1/setup/restore", archive, dry_run=True)
     assert check.status_code == 200, check.text
     body = check.json()
@@ -150,7 +174,9 @@ async def test_a_lone_admin_can_restore_from_settings(app_kit):
     async with app_kit.sessionmaker() as s:
         s.add(UserSettings(user_id=(await s.execute(select(User.id))).scalar_one()))
         await s.commit()
-    assert (await app_kit.client.get("/api/v1/admin/operations")).json()["restore_available"] is True
+    assert (await app_kit.client.get("/api/v1/admin/operations")).json()[
+        "restore_available"
+    ] is True
 
     r = await _post(app_kit, "/api/v1/admin/restore", archive)
     assert r.status_code == 200, r.text
@@ -167,7 +193,9 @@ async def test_restore_refuses_a_library_and_changes_nothing(app_kit):
     await _library(app_kit)
     archive = await _real_archive(app_kit)
     before = await _snapshot(app_kit)
-    assert (await app_kit.client.get("/api/v1/admin/operations")).json()["restore_available"] is False
+    assert (await app_kit.client.get("/api/v1/admin/operations")).json()[
+        "restore_available"
+    ] is False
     r = await _post(app_kit, "/api/v1/admin/restore", archive)
     assert r.status_code == 409
     assert r.json()["detail"]["code"] == "not_empty"
@@ -175,7 +203,9 @@ async def test_restore_refuses_a_library_and_changes_nothing(app_kit):
 
 
 @needs_pg_tools
-async def test_the_guard_itself_refuses_when_the_first_check_is_skipped(app_kit, tmp_path, monkeypatch):
+async def test_the_guard_itself_refuses_when_the_first_check_is_skipped(
+    app_kit, tmp_path, monkeypatch
+):
     """The check before the load is only for a clear message: the guard in
     the load's own transaction is what protects a library."""
     await _library(app_kit)
@@ -210,7 +240,9 @@ async def test_the_guard_counts_every_table(app_kit, tmp_path, table):
             if table == "user_settings":
                 s.add(UserSettings(user_id=other.id))
         elif table == "storage_purges":
-            await s.execute(text("INSERT INTO storage_purges (key, purge_after) VALUES ('x', now())"))
+            await s.execute(
+                text("INSERT INTO storage_purges (key, purge_after) VALUES ('x', now())")
+            )
         elif table == "tags":
             await s.execute(text("INSERT INTO tags (id, name) VALUES (gen_random_uuid(), 'only')"))
         await s.commit()
@@ -228,7 +260,10 @@ async def test_the_guard_counts_every_table(app_kit, tmp_path, table):
 
 async def test_setup_restore_needs_an_install_with_no_accounts(app_kit):
     await _user(app_kit, "someone")
-    assert (await app_kit.client.get("/api/v1/setup/status")).json() == {"users_exist": True, "can_restore": False}
+    assert (await app_kit.client.get("/api/v1/setup/status")).json() == {
+        "users_exist": True,
+        "can_restore": False,
+    }
     r = await _post(app_kit, "/api/v1/setup/restore", _archive())
     assert r.status_code == 409 and r.json()["detail"]["code"] == "setup_already_complete"
 
@@ -256,8 +291,18 @@ async def test_a_second_account_blocks_a_settings_restore(app_kit):
         (b"not a tar at all", "not_a_backup"),
         (_archive({"format": 1, "app": "something-else", "files": []}), "not_a_backup"),
         (_archive({"format": 2, "app": "openclef", "files": []}), "unknown_format"),
-        (_archive({"format": 1, "app": "openclef", "schema_revision": "0001_baseline", "files": []}), "schema_mismatch"),
-        (_archive({"format": 1, "app": "openclef", "schema_revision": "9999_future", "files": []}), "schema_mismatch"),
+        (
+            _archive(
+                {"format": 1, "app": "openclef", "schema_revision": "0001_baseline", "files": []}
+            ),
+            "schema_mismatch",
+        ),
+        (
+            _archive(
+                {"format": 1, "app": "openclef", "schema_revision": "9999_future", "files": []}
+            ),
+            "schema_mismatch",
+        ),
     ],
 )
 async def test_archives_this_build_cant_restore_are_refused(app_kit, archive, code):
@@ -287,13 +332,22 @@ def test_only_the_two_members_are_read(tmp_path):
 
 
 async def test_the_check_reports_files_storage_lacks(app_kit):
-    files = [{"key": "scores/a/b.pdf", "kind": "upload"}, {"key": "thumbnails/c.png", "kind": "thumbnail"}]
+    files = [
+        {"key": "scores/a/b.pdf", "kind": "upload"},
+        {"key": "thumbnails/c.png", "kind": "thumbnail"},
+    ]
+
     async def body():
         yield b"%PDF"
+
     await app_kit.storage.put("scores/a/b.pdf", body())
     manifest = {
-        "format": 1, "app": "openclef", "schema_revision": expected_revision(),
-        "created_at": "2026-12-16T00:00:00+00:00", "version": "v1", "files": files,
+        "format": 1,
+        "app": "openclef",
+        "schema_revision": expected_revision(),
+        "created_at": "2026-12-16T00:00:00+00:00",
+        "version": "v1",
+        "files": files,
     }
     r = await _post(app_kit, "/api/v1/setup/restore", _archive(manifest), dry_run=True)
     assert r.status_code == 200, r.text
@@ -342,7 +396,9 @@ async def test_an_admin_downloads_a_backup_by_its_run(app_kit):
         run = await write_backup(s, app_kit.storage, reason="requested", dumper=_fake_dump)
     r = await app_kit.client.get(f"/api/v1/admin/operations/backups/{run.id}/download")
     assert r.status_code == 200
-    assert r.headers["content-disposition"] == f'attachment; filename="{Path(run.storage_key).name}"'
+    assert (
+        r.headers["content-disposition"] == f'attachment; filename="{Path(run.storage_key).name}"'
+    )
     stored = await _read_archive(app_kit, run.storage_key)
     with tarfile.open(fileobj=io.BytesIO(r.content)) as tar:
         assert sorted(m.name for m in tar.getmembers()) == sorted(stored)
@@ -358,15 +414,25 @@ async def test_downloads_are_for_admins_and_finished_runs(app_kit):
 
         await app_kit.storage.put("backups/partial.tar", body())
         failed = BackupRun(
-            status="failed", reason="changes", started_at=datetime.now(UTC), error="x", storage_key="backups/partial.tar"
+            status="failed",
+            reason="changes",
+            started_at=datetime.now(UTC),
+            error="x",
+            storage_key="backups/partial.tar",
         )
         s.add(failed)
         await s.commit()
-    assert (await app_kit.client.get(f"/api/v1/admin/operations/backups/{failed.id}/download")).status_code == 404
-    assert (await app_kit.client.get(f"/api/v1/admin/operations/backups/{uuid.uuid4()}/download")).status_code == 404
+    assert (
+        await app_kit.client.get(f"/api/v1/admin/operations/backups/{failed.id}/download")
+    ).status_code == 404
+    assert (
+        await app_kit.client.get(f"/api/v1/admin/operations/backups/{uuid.uuid4()}/download")
+    ).status_code == 404
     await _user(app_kit, "member")
     await _login(app_kit, "member")
-    assert (await app_kit.client.get(f"/api/v1/admin/operations/backups/{failed.id}/download")).status_code == 403
+    assert (
+        await app_kit.client.get(f"/api/v1/admin/operations/backups/{failed.id}/download")
+    ).status_code == 403
 
 
 @needs_pg_tools
@@ -392,7 +458,9 @@ async def test_a_row_written_while_the_restore_starts_stops_it(app_kit, tmp_path
     try:
         async with other.connect() as conn:
             transaction = await conn.begin()
-            await conn.execute(text("INSERT INTO tags (id, name) VALUES (gen_random_uuid(), 'mid-restore')"))
+            await conn.execute(
+                text("INSERT INTO tags (id, name) VALUES (gen_random_uuid(), 'mid-restore')")
+            )
             restoring = asyncio.create_task(
                 restore_mod.load_dump(archive, folder, allowed_user=None, settings=get_settings())
             )
@@ -433,14 +501,19 @@ async def test_a_load_that_fails_partway_leaves_nothing_behind(app_kit, tmp_path
         await restore_mod.load_dump(archive, folder, allowed_user=None, settings=get_settings())
     assert refused.value.code == "restore_failed"
     snapshot = await _snapshot(app_kit)
-    assert all(rows == [] for rows in snapshot.values()), {t: len(r) for t, r in snapshot.items() if r}
+    assert all(rows == [] for rows in snapshot.values()), {
+        t: len(r) for t, r in snapshot.items() if r
+    }
 
 
 async def test_rows_without_accounts_still_rule_out_a_setup_restore(app_kit):
     async with app_kit.sessionmaker() as s:
         await s.execute(text("INSERT INTO tags (id, name) VALUES (gen_random_uuid(), 'left over')"))
         await s.commit()
-    assert (await app_kit.client.get("/api/v1/setup/status")).json() == {"users_exist": False, "can_restore": False}
+    assert (await app_kit.client.get("/api/v1/setup/status")).json() == {
+        "users_exist": False,
+        "can_restore": False,
+    }
 
 
 async def test_the_workers_own_backups_never_stop_a_restore(app_kit):
@@ -449,7 +522,10 @@ async def test_the_workers_own_backups_never_stop_a_restore(app_kit):
     async with app_kit.sessionmaker() as s:
         s.add(BackupRun(status="ok", reason="changes", started_at=datetime.now(UTC)))
         await s.commit()
-    assert (await app_kit.client.get("/api/v1/setup/status")).json() == {"users_exist": False, "can_restore": True}
+    assert (await app_kit.client.get("/api/v1/setup/status")).json() == {
+        "users_exist": False,
+        "can_restore": True,
+    }
 
 
 @needs_pg_tools
@@ -458,7 +534,14 @@ async def test_a_restore_replaces_the_new_installs_backup_record(app_kit):
     archive = await _real_archive(app_kit)
     await _empty_the_install(app_kit)
     async with app_kit.sessionmaker() as s:
-        s.add(BackupRun(status="ok", reason="changes", started_at=datetime.now(UTC), storage_key="backups/new.tar"))
+        s.add(
+            BackupRun(
+                status="ok",
+                reason="changes",
+                started_at=datetime.now(UTC),
+                storage_key="backups/new.tar",
+            )
+        )
         await s.commit()
     app_kit.client.cookies.clear()
     r = await _post(app_kit, "/api/v1/setup/restore", archive)
@@ -508,8 +591,11 @@ async def test_a_compressed_archive_is_refused(app_kit):
 
 async def test_a_manifest_naming_an_invalid_file_is_refused(app_kit):
     manifest = {
-        "format": 1, "app": "openclef", "schema_revision": expected_revision(),
-        "created_at": "2026-12-16T00:00:00+00:00", "version": "v1",
+        "format": 1,
+        "app": "openclef",
+        "schema_revision": expected_revision(),
+        "created_at": "2026-12-16T00:00:00+00:00",
+        "version": "v1",
         "files": [{"key": "../../etc/passwd", "kind": "upload"}],
     }
     r = await _post(app_kit, "/api/v1/setup/restore", _archive(manifest), dry_run=True)

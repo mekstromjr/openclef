@@ -6,6 +6,7 @@ one piece on one setlist, and a viewer in each relationship to the owner.
 Each case checks every read and write path, including PDF and thumbnail
 bytes, so a single endpoint that forgets the filter fails here.
 """
+
 from __future__ import annotations
 
 import json
@@ -35,7 +36,9 @@ async def _user(kit, username, role=UserRole.USER) -> User:
 
 
 async def _login(kit, username):
-    r = await kit.client.post("/api/v1/auth/login", json={"username": username, "password": PASSWORD})
+    r = await kit.client.post(
+        "/api/v1/auth/login", json={"username": username, "password": PASSWORD}
+    )
     assert r.status_code == 200, r.text
 
 
@@ -54,7 +57,9 @@ async def _setlist(kit, name, *pieces):
     assert r.status_code == 201, r.text
     setlist_id = r.json()["id"]
     for piece in pieces:
-        r = await kit.client.post(f"/api/v1/setlists/{setlist_id}/items", json={"arrangement_id": piece})
+        r = await kit.client.post(
+            f"/api/v1/setlists/{setlist_id}/items", json={"arrangement_id": piece}
+        )
         assert r.status_code == 201, r.text
     return setlist_id
 
@@ -147,7 +152,9 @@ async def test_reads_follow_the_access_rule(app_kit, name, relate, sees_setlist,
     for gone in ("owner_id", "owner_username", "groups", "people"):
         assert gone not in detail.json()
     # The piece's setlists only name setlists the viewer can see.
-    assert [ref["id"] for ref in detail.json()["setlists"]] == ([world.setlist] if sees_setlist else [])
+    assert [ref["id"] for ref in detail.json()["setlists"]] == (
+        [world.setlist] if sees_setlist else []
+    )
 
     pdf = await client.get(f"/api/v1/parts/{world.part}/file")
     assert pdf.status_code == 200
@@ -175,7 +182,9 @@ async def test_writes_follow_the_access_rule(app_kit, name, relate, sees_setlist
     manages = viewer.id == world.owner.id
 
     # Any member edits a piece and adds or removes its parts.
-    edit = await client.patch(f"/api/v1/arrangements/{world.piece}", json={"notes": f"edited by {name}"})
+    edit = await client.patch(
+        f"/api/v1/arrangements/{world.piece}", json={"notes": f"edited by {name}"}
+    )
     assert edit.status_code == 200, edit.text
     assert edit.json()["notes"] == f"edited by {name}"
     add_part = await client.post(
@@ -187,7 +196,9 @@ async def test_writes_follow_the_access_rule(app_kit, name, relate, sees_setlist
 
     # Any piece goes on one's own setlist.
     own = (await client.post("/api/v1/setlists", json={"name": "Mine"})).json()["id"]
-    append = await client.post(f"/api/v1/setlists/{own}/items", json={"arrangement_id": world.piece})
+    append = await client.post(
+        f"/api/v1/setlists/{own}/items", json={"arrangement_id": world.piece}
+    )
     assert append.status_code == 201, append.text
 
     # Changing the owner's setlist: owner only; others get 403 if they
@@ -253,7 +264,10 @@ async def test_a_deleted_piece_shows_as_deleted_to_everyone_on_the_setlist(app_k
         await _login(kit, viewer)
         [entry] = (await kit.client.get(f"/api/v1/setlists/{setlist}")).json()["items"]
         assert (entry["available"], entry["removed"], entry["title"], entry["removed_by"]) == (
-            False, "deleted", "Doomed piece", "admin",
+            False,
+            "deleted",
+            "Doomed piece",
+            "admin",
         ), viewer
         assert entry["arrangement_id"] is None and entry["effective_part_id"] is None
 
@@ -273,7 +287,11 @@ async def test_reordering_keeps_who_added_each_piece(app_kit):
     await _login(kit, "contributor")
     contributed, _ = await _upload(kit, "Contributed piece")
     async with kit.sessionmaker() as s:
-        s.add(SetlistItem(setlist_id=setlist, position=1, arrangement_id=contributed, added_by=contributor.id))
+        s.add(
+            SetlistItem(
+                setlist_id=setlist, position=1, arrangement_id=contributed, added_by=contributor.id
+            )
+        )
         await s.commit()
 
     await _login(kit, "owner")

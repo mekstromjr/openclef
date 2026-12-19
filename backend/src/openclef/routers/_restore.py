@@ -1,5 +1,6 @@
 """Restoring a backup over HTTP: shared by Settings (a lone admin) and the
 setup wizard (no accounts yet). The restore itself is services.restore."""
+
 from __future__ import annotations
 
 import tempfile
@@ -30,7 +31,13 @@ def expected_revision() -> str:
 
 
 # What each refusal is, to whoever asked. Problems with the archive are 422.
-_REFUSED_STATUS = {"not_empty": 409, "busy": 503, "tools_missing": 503, "timed_out": 503, "restore_failed": 500}
+_REFUSED_STATUS = {
+    "not_empty": 409,
+    "busy": 503,
+    "tools_missing": 503,
+    "timed_out": 503,
+    "restore_failed": 500,
+}
 
 
 async def _saved_upload(file: UploadFile, folder: Path) -> Path:
@@ -48,7 +55,12 @@ async def _saved_upload(file: UploadFile, folder: Path) -> Path:
 
 
 async def run_restore(
-    file: UploadFile, db: AsyncSession, storage: Storage, *, allowed_user: uuid.UUID | None, dry_run: bool
+    file: UploadFile,
+    db: AsyncSession,
+    storage: Storage,
+    *,
+    allowed_user: uuid.UUID | None,
+    dry_run: bool,
 ) -> RestoreCheck:
     """Shared by Settings (a lone admin) and the setup wizard (no accounts)."""
     with tempfile.TemporaryDirectory(prefix="openclef-upload-") as tmp:
@@ -63,7 +75,12 @@ async def run_restore(
                 dry_run=dry_run,
             )
         except RestoreRefused as refused:
-            log.info("openclef.restore.refused", code=refused.code, detail=refused.detail, dry_run=dry_run)
+            log.info(
+                "openclef.restore.refused",
+                code=refused.code,
+                detail=refused.detail,
+                dry_run=dry_run,
+            )
             raise HTTPException(
                 status_code=_REFUSED_STATUS.get(refused.code, 422),
                 detail={"code": refused.code, "message": refused.detail},

@@ -1,4 +1,5 @@
 """How you have access to a setlist, and share requests."""
+
 from __future__ import annotations
 
 import uuid
@@ -25,7 +26,7 @@ class AccessReason(BaseModel):
 
 
 class AccessInfo(BaseModel):
-    owner: "Person"
+    owner: Person
     reasons: list[AccessReason]
 
 
@@ -40,8 +41,8 @@ class ShareRequestCreate(BaseModel):
 
 class ShareRequestRead(BaseModel):
     id: uuid.UUID
-    requester: "Person"
-    target: "Person"
+    requester: Person
+    target: Person
     created_at: datetime
 
 

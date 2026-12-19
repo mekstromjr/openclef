@@ -155,11 +155,7 @@ export async function logout(): Promise<void> {
   authState.user = null;
 }
 
-export async function setup(
-  username: string,
-  password: string,
-  email?: string
-): Promise<void> {
+export async function setup(username: string, password: string, email?: string): Promise<void> {
   await signedIn(
     await api.post<User>('/api/v1/setup', {
       username,

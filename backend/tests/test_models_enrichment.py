@@ -1,7 +1,8 @@
 """Round-trip + status-transition test for EnrichmentJob."""
+
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 
@@ -26,7 +27,7 @@ async def test_enrichment_job_completion(session):
     job.candidates_jsonb = [{"mbid": "abc-123", "score": 0.97}]
     job.selected_candidate_id = "abc-123"
     job.attempts = 1
-    job.completed_at = datetime.now(timezone.utc)
+    job.completed_at = datetime.now(UTC)
     await session.flush()
 
     fetched = (

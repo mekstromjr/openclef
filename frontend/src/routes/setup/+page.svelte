@@ -65,8 +65,7 @@
       <p class="text-sm text-clef-stone-300/70">Welcome to</p>
       <OpenClefWordmark class="text-3xl" />
       <p class="text-sm text-clef-stone-300 pt-2">
-        Create the administrator account to get started. You can add other users
-        later from the Settings page.
+        Create the administrator account to get started. You can add other users later from the Settings page.
       </p>
     </div>
 

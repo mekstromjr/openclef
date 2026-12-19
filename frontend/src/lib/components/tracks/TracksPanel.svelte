@@ -96,10 +96,15 @@
   }
 </script>
 
-<div class="max-w-3xl space-y-3 rounded border border-clef-graphite-500 bg-clef-graphite-700/40 p-3 text-sm" data-testid="tracks-panel">
+<div
+  class="max-w-3xl space-y-3 rounded border border-clef-graphite-500 bg-clef-graphite-700/40 p-3 text-sm"
+  data-testid="tracks-panel"
+>
   <div class="flex items-center justify-between gap-2">
     <h2 class="font-serif text-lg">Practice tracks</h2>
-    <button type="button" onclick={onClose} class="min-h-11 px-2 text-clef-stone-300 hover:text-clef-ivory">Close</button>
+    <button type="button" onclick={onClose} class="min-h-11 px-2 text-clef-stone-300 hover:text-clef-ivory">
+      Close
+    </button>
   </div>
 
   {#if tracks.length}
@@ -117,7 +122,13 @@
           </button>
           <div class="min-w-0 flex-1">
             {#if renaming === track.id}
-              <form onsubmit={(e) => { e.preventDefault(); void saveLabel(track); }} class="flex gap-2">
+              <form
+                onsubmit={(e) => {
+                  e.preventDefault();
+                  void saveLabel(track);
+                }}
+                class="flex gap-2"
+              >
                 <!-- svelte-ignore a11y_autofocus -->
                 <input bind:value={newLabel} maxlength="200" aria-label="Track name" class="oc-field" autofocus />
                 <button type="submit" class="px-2 text-clef-claret">Save</button>
@@ -126,7 +137,13 @@
             {:else}
               <p class="truncate">{track.label}</p>
               <p class="text-xs text-clef-stone-300/70">
-                {[track.format.toUpperCase(), trackLength(track), pinnedTo(track, arrangement.parts) ? `for ${pinnedTo(track, arrangement.parts)}` : ''].filter(Boolean).join(' · ')}
+                {[
+                  track.format.toUpperCase(),
+                  trackLength(track),
+                  pinnedTo(track, arrangement.parts) ? `for ${pinnedTo(track, arrangement.parts)}` : ''
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
               </p>
             {/if}
           </div>
@@ -144,13 +161,30 @@
           <span class="flex shrink-0 items-center">
             <button
               type="button"
-              onclick={() => { renaming = track.id; newLabel = track.label; }}
+              onclick={() => {
+                renaming = track.id;
+                newLabel = track.label;
+              }}
               class="min-h-11 px-2 text-clef-stone-300 hover:text-clef-ivory"
-            >Rename</button>
-            <a href={trackFileUrl(track.id, true)} aria-label="Download {track.label}" title="Download" class="flex min-h-11 items-center px-2 text-clef-stone-300 hover:text-clef-ivory">
+            >
+              Rename
+            </button>
+            <a
+              href={trackFileUrl(track.id, true)}
+              aria-label="Download {track.label}"
+              title="Download"
+              class="flex min-h-11 items-center px-2 text-clef-stone-300 hover:text-clef-ivory"
+            >
               <Icon name="download" />
             </a>
-            <button type="button" onclick={() => remove(track)} aria-label="Remove {track.label}" class="min-h-11 px-2 text-clef-stone-300/70 hover:text-clef-claret">✕</button>
+            <button
+              type="button"
+              onclick={() => remove(track)}
+              aria-label="Remove {track.label}"
+              class="min-h-11 px-2 text-clef-stone-300/70 hover:text-clef-claret"
+            >
+              ✕
+            </button>
           </span>
         </li>
       {/each}
@@ -176,7 +210,13 @@
     </label>
     <label class="sm:col-span-3">
       <span class="text-clef-stone-300">Name</span>
-      <input bind:value={label} maxlength="200" placeholder="Defaults to the file name" disabled={busy} class="oc-field" />
+      <input
+        bind:value={label}
+        maxlength="200"
+        placeholder="Defaults to the file name"
+        disabled={busy}
+        class="oc-field"
+      />
     </label>
     <label class="sm:col-span-3">
       <span class="text-clef-stone-300">For</span>
@@ -192,7 +232,11 @@
     {/if}
     {#if error}<p class="sm:col-span-6 text-clef-claret" role="alert">{error}</p>{/if}
     <div class="sm:col-span-6 flex justify-end">
-      <button type="submit" disabled={busy || !file} class="px-4 py-2 rounded bg-clef-claret text-clef-ivory font-medium hover:bg-clef-claret/90 disabled:opacity-50">
+      <button
+        type="submit"
+        disabled={busy || !file}
+        class="px-4 py-2 rounded bg-clef-claret text-clef-ivory font-medium hover:bg-clef-claret/90 disabled:opacity-50"
+      >
         {busy ? 'Uploading…' : 'Add track'}
       </button>
     </div>

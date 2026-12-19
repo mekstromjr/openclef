@@ -1,5 +1,6 @@
 """Recently deleted pieces: hidden, listed for every member, restorable
 until the purge (openclef#45). Parts and setlists: test_recently_deleted."""
+
 from __future__ import annotations
 
 import asyncio
@@ -26,7 +27,9 @@ async def _admin_with_setlist(kit):
     other, _ = await _piece(kit, "Other")
     setlist = await _setlist(kit, "Recital")
     url = f"{BASE}/{setlist['id']}/items"
-    assert (await kit.client.post(url, json={"arrangement_id": piece, "part_id": parts[1]})).status_code == 201
+    assert (
+        await kit.client.post(url, json={"arrangement_id": piece, "part_id": parts[1]})
+    ).status_code == 201
     assert (await kit.client.post(url, json={"arrangement_id": other})).status_code == 201
     return piece, parts, setlist
 
@@ -39,7 +42,12 @@ async def test_restore_brings_back_the_piece_and_its_setlist_entry(app_kit):
     listing = (await app_kit.client.get(LIST)).json()
     assert listing["retention_days"] == 30
     (deleted,) = listing["pieces"]
-    assert (deleted["id"], deleted["title"], deleted["parts"], deleted["setlist_entries"]) == (piece, "Elegy", 2, 1)
+    assert (deleted["id"], deleted["title"], deleted["parts"], deleted["setlist_entries"]) == (
+        piece,
+        "Elegy",
+        2,
+        1,
+    )
     assert deleted["deleted_by_username"] == "boss"
     # Adding a deleted piece to a setlist fails like adding a missing one.
     r = await app_kit.client.post(f"{BASE}/{setlist['id']}/items", json={"arrangement_id": piece})
@@ -55,15 +63,28 @@ async def test_restore_brings_back_the_piece_and_its_setlist_entry(app_kit):
     after = (await app_kit.client.get(f"{BASE}/{setlist['id']}")).json()
     entry = after["items"][0]
     assert (entry["arrangement_id"], entry["part_id"], entry["removed"], entry["available"]) == (
-        piece, parts[1], None, True,
+        piece,
+        parts[1],
+        None,
+        True,
     )
     assert entry["id"] == before["items"][0]["id"]
     # The setlist changed, so a tab holding the old copy must reload.
     assert after["updated_at"] != before["updated_at"]
     async with app_kit.sessionmaker() as s:
-        row = (await s.execute(select(SetlistItem).where(SetlistItem.id == uuid.UUID(entry["id"])))).scalar_one()
-        assert (row.deleted_at, row.title_snapshot, row.removed_arrangement_id, row.removed_part_id) == (
-            None, None, None, None,
+        row = (
+            await s.execute(select(SetlistItem).where(SetlistItem.id == uuid.UUID(entry["id"])))
+        ).scalar_one()
+        assert (
+            row.deleted_at,
+            row.title_snapshot,
+            row.removed_arrangement_id,
+            row.removed_part_id,
+        ) == (
+            None,
+            None,
+            None,
+            None,
         )
 
 
@@ -131,7 +152,9 @@ async def test_after_the_purge_the_entry_stays_deleted_for_good(app_kit):
     gone = (await app_kit.client.get(f"{BASE}/{setlist['id']}")).json()["items"][0]
     assert (gone["removed"], gone["title"]) == ("deleted", "Elegy")
     async with app_kit.sessionmaker() as s:
-        row = (await s.execute(select(SetlistItem).where(SetlistItem.id == uuid.UUID(gone["id"])))).scalar_one()
+        row = (
+            await s.execute(select(SetlistItem).where(SetlistItem.id == uuid.UUID(gone["id"])))
+        ).scalar_one()
         assert row.removed_arrangement_id is None and row.removed_part_id is None
 
 

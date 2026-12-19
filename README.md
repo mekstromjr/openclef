@@ -194,6 +194,11 @@ Next:
 - A light theme for the app's own screens.
 - Being explored: reading titles and key signatures from scanned pages with a vision model.
 
+## Releases and security
+
+Every release is listed in [CHANGELOG.md](CHANGELOG.md). To report a security problem, see
+[SECURITY.md](SECURITY.md).
+
 ## License
 
 Apache 2.0, see [LICENSE](LICENSE). The image also ships pdf.js, spessasynth and the GeneralUser

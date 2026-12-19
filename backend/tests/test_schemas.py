@@ -23,16 +23,35 @@ from openclef import schemas
 # JSON's own types, containers and the wrappers Pydantic puts around fields.
 # A strict float takes an int too.
 STRICT_IS_FINE = {
-    "str", "int", "float", "bool", "none", "any", "literal",
-    "list", "dict", "nullable", "default", "union", "tagged-union",
-    "model", "model-fields", "model-field", "definitions", "definition-ref",
-    "function-after", "function-before", "function-wrap", "function-plain",
+    "str",
+    "int",
+    "float",
+    "bool",
+    "none",
+    "any",
+    "literal",
+    "list",
+    "dict",
+    "nullable",
+    "default",
+    "union",
+    "tagged-union",
+    "model",
+    "model-fields",
+    "model-field",
+    "definitions",
+    "definition-ref",
+    "function-after",
+    "function-before",
+    "function-wrap",
+    "function-plain",
 }
 
 # Every module of the package, not only what __init__ re-exports, so a model
 # left out of the re-exports is still checked.
 _MODULES = [schemas] + [
-    importlib.import_module(f"{schemas.__name__}.{info.name}") for info in pkgutil.iter_modules(schemas.__path__)
+    importlib.import_module(f"{schemas.__name__}.{info.name}")
+    for info in pkgutil.iter_modules(schemas.__path__)
 ]
 STRICT_MODELS = sorted(
     {

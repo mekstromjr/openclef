@@ -1,6 +1,4 @@
 /** Accounts, sign-in and first-run setup. */
-import { api } from './client';
-
 export type UserRole = 'admin' | 'user';
 
 export interface User {

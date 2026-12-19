@@ -8,6 +8,7 @@ filesystem; LocalStorage rejects keys that would escape `root`.
 Reads stream in 64 KiB chunks (configurable) so a 100 MB PDF doesn't
 materialize in memory.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -18,7 +19,6 @@ from pathlib import Path
 import aiofiles
 
 from openclef.storage._protocol import KeyNotFoundError, StorageError, StorageMeta, temp_beside
-
 
 _CHUNK_SIZE = 64 * 1024
 
@@ -86,10 +86,8 @@ class LocalStorage:
 
     async def delete(self, key: str) -> None:
         path = self._resolve(key)
-        try:
-            await asyncio.to_thread(path.unlink)
-        except FileNotFoundError:
-            pass  # delete is idempotent
+        # delete is idempotent
+        await asyncio.to_thread(path.unlink, missing_ok=True)
 
     async def head(self, key: str) -> StorageMeta:
         path = self._resolve(key)

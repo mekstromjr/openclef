@@ -61,12 +61,7 @@ export interface Beat {
  * The beats from `next` up to `until`, continuing the bar from `index`.
  * Returns them and where to carry on from.
  */
-export function beatsDue(
-  next: Beat,
-  until: number,
-  bpm: number,
-  beatsPerBar: number
-): { due: Beat[]; next: Beat } {
+export function beatsDue(next: Beat, until: number, bpm: number, beatsPerBar: number): { due: Beat[]; next: Beat } {
   const step = beatLength(bpm);
   const bar = clampBeats(beatsPerBar);
   const due: Beat[] = [];

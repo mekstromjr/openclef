@@ -5,6 +5,7 @@ setlist changed meanwhile) without knowing about HTTP. The app answers a
 `Refused` exactly as it answers FastAPI's HTTPException: the status, and
 `{"detail": code}` as the body (see main.py).
 """
+
 from __future__ import annotations
 
 

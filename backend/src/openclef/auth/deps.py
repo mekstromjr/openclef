@@ -5,6 +5,7 @@ in main.py's lifespan. `get_current_user` reads the session cookie,
 verifies the signature + revocation, loads the user. `require_admin`
 is a thin wrapper that 403s non-admins.
 """
+
 from __future__ import annotations
 
 from typing import Annotated
@@ -44,9 +45,7 @@ async def get_current_user(
     if payload is None:
         # Bad signature, expired or logged out: the same answer for all.
         raise HTTPException(status_code=401, detail="invalid_session")
-    user = (
-        await db.execute(select(User).where(User.id == payload.user_id))
-    ).scalar_one_or_none()
+    user = (await db.execute(select(User).where(User.id == payload.user_id))).scalar_one_or_none()
     if user is None:
         # User was deleted while session was live; treat as auth failure.
         raise HTTPException(status_code=401, detail="user_not_found")
@@ -64,9 +63,7 @@ async def get_optional_current_user(
     payload = await resolve_session(redis, session_cookie)
     if payload is None:
         return None
-    return (
-        await db.execute(select(User).where(User.id == payload.user_id))
-    ).scalar_one_or_none()
+    return (await db.execute(select(User).where(User.id == payload.user_id))).scalar_one_or_none()
 
 
 async def require_admin(user: User = Depends(get_current_user)) -> User:

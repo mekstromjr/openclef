@@ -1,10 +1,11 @@
 """GET/PATCH/DELETE /api/v1/arrangements/{id}."""
-from __future__ import annotations
 
-from sqlalchemy import select
+from __future__ import annotations
 
 import json
 import uuid
+
+from sqlalchemy import select
 
 from openclef.auth.hashing import hash_password
 from openclef.models.enums import UserRole
@@ -106,7 +107,9 @@ async def test_patch_can_clear_an_optional_field(app_kit):
     await _user(app_kit, "member")
     await _login(app_kit, "member")
     arrangement_id = (await _upload(app_kit, difficulty=3))["arrangement"]["id"]
-    r = await app_kit.client.patch(f"/api/v1/arrangements/{arrangement_id}", json={"difficulty": None})
+    r = await app_kit.client.patch(
+        f"/api/v1/arrangements/{arrangement_id}", json={"difficulty": None}
+    )
     assert r.status_code == 200
     assert r.json()["difficulty"] is None
 
@@ -117,7 +120,14 @@ async def test_patch_refuses_null_for_a_list_and_clears_it_with_empty(app_kit):
     await _login(app_kit, "member")
     arrangement_id = (await _upload(app_kit, composer=["Fauré"]))["arrangement"]["id"]
     url = f"/api/v1/arrangements/{arrangement_id}"
-    for field in ("composer", "arranger", "lyricist", "instrumentation", "alternative_titles", "language"):
+    for field in (
+        "composer",
+        "arranger",
+        "lyricist",
+        "instrumentation",
+        "alternative_titles",
+        "language",
+    ):
         r = await app_kit.client.patch(url, json={field: None})
         assert (r.status_code, r.json()["detail"]) == (422, f"{field}_cannot_be_null"), r.text
     r = await app_kit.client.patch(url, json={"composer": []})
@@ -136,7 +146,9 @@ async def test_patch_sets_and_clears_the_musicbrainz_work(app_kit):
     assert r.json()["musicbrainz_work_id"] == work
     r = await app_kit.client.patch(url, json={"musicbrainz_work_id": None})
     assert r.status_code == 200 and r.json()["musicbrainz_work_id"] is None
-    assert (await app_kit.client.patch(url, json={"musicbrainz_work_id": "not-a-uuid"})).status_code == 422
+    assert (
+        await app_kit.client.patch(url, json={"musicbrainz_work_id": "not-a-uuid"})
+    ).status_code == 422
 
 
 async def test_delete_by_an_admin_hides_the_piece_until_the_purge(app_kit):
@@ -179,8 +191,12 @@ async def test_only_an_admin_deletes_a_piece(app_kit):
         assert (r.status_code, r.json()["detail"]) == (403, "admin_required"), member
     await _user(app_kit, "boss", UserRole.ADMIN)
     await _login(app_kit, "boss")
-    assert (await app_kit.client.delete(f"/api/v1/arrangements/{arrangement_id}")).status_code == 204
-    assert (await app_kit.client.delete(f"/api/v1/arrangements/{arrangement_id}")).status_code == 404
+    assert (
+        await app_kit.client.delete(f"/api/v1/arrangements/{arrangement_id}")
+    ).status_code == 204
+    assert (
+        await app_kit.client.delete(f"/api/v1/arrangements/{arrangement_id}")
+    ).status_code == 404
 
 
 async def test_delete_piece_on_a_setlist_marks_its_entry(app_kit):
@@ -193,10 +209,16 @@ async def test_delete_piece_on_a_setlist_marks_its_entry(app_kit):
         setlist = Setlist(name="Recital", owner_id=user.id)
         s.add(setlist)
         await s.flush()
-        s.add(SetlistItem(setlist_id=setlist.id, arrangement_id=uuid.UUID(arrangement_id), position=1))
+        s.add(
+            SetlistItem(setlist_id=setlist.id, arrangement_id=uuid.UUID(arrangement_id), position=1)
+        )
         await s.commit()
     r = await app_kit.client.delete(f"/api/v1/arrangements/{arrangement_id}")
     assert r.status_code == 204
     async with app_kit.sessionmaker() as s:
         item = (await s.execute(select(SetlistItem))).scalar_one()
-        assert (item.arrangement_id, item.title_snapshot, item.deleted_by) == (None, "Trio", admin.id)
+        assert (item.arrangement_id, item.title_snapshot, item.deleted_by) == (
+            None,
+            "Trio",
+            admin.id,
+        )

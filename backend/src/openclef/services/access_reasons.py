@@ -7,6 +7,7 @@ disagree with what the viewer can open. Names are added afterwards, and
 only the viewer's own groups: never who else has access. (Pieces need no
 answer: the library is shared.)
 """
+
 from __future__ import annotations
 
 from sqlalchemy import and_, select
@@ -23,7 +24,11 @@ async def setlist_access(db: AsyncSession, setlist: Setlist, user: User) -> Acce
     owner = await db.get(User, setlist.owner_id)
     paths = setlist_paths(user)
     row = (
-        await db.execute(select(*[path.label(name) for name, path in paths.items()]).where(Setlist.id == setlist.id))
+        await db.execute(
+            select(*[path.label(name) for name, path in paths.items()]).where(
+                Setlist.id == setlist.id
+            )
+        )
     ).one()
     found = [name for name in paths if getattr(row, name)]
     if "owner" in found:
@@ -51,7 +56,12 @@ async def setlist_access(db: AsyncSession, setlist: Setlist, user: User) -> Acce
                 .order_by(Group.name, Group.id)
             )
             reasons += [
-                AccessReason(kind="group", id=gid, name=gname, permission=perm) for gid, gname, perm in rows.all()
+                AccessReason(kind="group", id=gid, name=gname, permission=perm)
+                for gid, gname, perm in rows.all()
             ]
-    owner_ref = Person(id=owner.id, username=owner.username) if owner else Person(id=setlist.owner_id, username="")
+    owner_ref = (
+        Person(id=owner.id, username=owner.username)
+        if owner
+        else Person(id=setlist.owner_id, username="")
+    )
     return AccessInfo(owner=owner_ref, reasons=reasons)

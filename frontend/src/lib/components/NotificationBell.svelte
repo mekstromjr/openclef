@@ -47,7 +47,10 @@
     >
       <Icon name="bell" class="h-5 w-5" />
       {#if inbox.dot}
-        <span class="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-clef-charcoal" data-testid="bell-dot"></span>
+        <span
+          class="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-clef-charcoal"
+          data-testid="bell-dot"
+        ></span>
       {/if}
     </button>
 
@@ -68,25 +71,53 @@
         <div class="flex items-center justify-between border-b border-clef-graphite-500 px-3 py-2">
           <h2 class="text-sm font-medium">Notifications</h2>
           {#if inbox.items.length}
-            <button type="button" onclick={() => inbox.clearAll()} class="text-xs text-clef-stone-300 hover:text-clef-ivory" data-testid="clear-all">Clear all</button>
+            <button
+              type="button"
+              onclick={() => inbox.clearAll()}
+              class="text-xs text-clef-stone-300 hover:text-clef-ivory"
+              data-testid="clear-all"
+            >
+              Clear all
+            </button>
           {/if}
         </div>
 
         {#if updated.current}
-          <div class="flex items-center justify-between gap-3 border-b border-clef-graphite-500 bg-clef-claret/15 px-3 py-2 text-sm" data-testid="update-notice">
+          <div
+            class="flex items-center justify-between gap-3 border-b border-clef-graphite-500 bg-clef-claret/15 px-3 py-2 text-sm"
+            data-testid="update-notice"
+          >
             <span>OpenClef was updated. Reload to use the new version.</span>
-            <button type="button" onclick={() => location.reload()} class="shrink-0 rounded bg-clef-claret px-2.5 py-1 text-xs font-medium text-clef-ivory">Reload</button>
+            <button
+              type="button"
+              onclick={() => location.reload()}
+              class="shrink-0 rounded bg-clef-claret px-2.5 py-1 text-xs font-medium text-clef-ivory"
+            >
+              Reload
+            </button>
           </div>
         {/if}
 
         <ul class="max-h-[min(28rem,70vh)] overflow-y-auto">
           {#each inbox.items as item (item.id)}
             {const said = $derived(describe(item))}
-            <li class="group flex items-start gap-2 border-b border-clef-graphite-500/60 px-3 py-2.5 text-sm last:border-b-0" data-testid="notification">
-              <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full {item.read ? 'bg-transparent' : 'bg-red-500'}" aria-hidden="true"></span>
+            <li
+              class="group flex items-start gap-2 border-b border-clef-graphite-500/60 px-3 py-2.5 text-sm last:border-b-0"
+              data-testid="notification"
+            >
+              <span
+                class="mt-1.5 h-2 w-2 shrink-0 rounded-full {item.read ? 'bg-transparent' : 'bg-red-500'}"
+                aria-hidden="true"
+              ></span>
               <div class="min-w-0 flex-1">
                 {#if said.href}
-                  <a href={said.href} onclick={() => (open = false)} class="text-clef-stone-100 hover:text-clef-ivory hover:underline">{said.text}</a>
+                  <a
+                    href={said.href}
+                    onclick={() => (open = false)}
+                    class="text-clef-stone-100 hover:text-clef-ivory hover:underline"
+                  >
+                    {said.text}
+                  </a>
                 {:else}
                   <span class="text-clef-stone-100">{said.text}</span>
                 {/if}

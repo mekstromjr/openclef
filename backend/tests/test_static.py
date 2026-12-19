@@ -23,7 +23,9 @@ def test_midi_files_are_kept_a_year_under_their_versioned_folder(tmp_path):
     folder.mkdir(parents=True)
     for name in ("GeneralUserGS.sf3", "spessasynth_processor.min.js"):
         (folder / name).write_bytes(b"x")
-        headers = static_file(tmp_path, frontend_file(tmp_path, f"midi/{folder.name}/{name}")).headers
+        headers = static_file(
+            tmp_path, frontend_file(tmp_path, f"midi/{folder.name}/{name}")
+        ).headers
         assert headers["cache-control"] == "public, max-age=31536000, immutable"
 
 

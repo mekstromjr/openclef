@@ -92,14 +92,31 @@
           <span>New setlist</span>
         </label>
         {#if chosen === NEW}
-          <input bind:value={newName} maxlength="200" required placeholder="Name, e.g. Spring recital" class="oc-field" />
+          <input
+            bind:value={newName}
+            maxlength="200"
+            required
+            placeholder="Name, e.g. Spring recital"
+            class="oc-field"
+          />
         {/if}
       </fieldset>
     {/if}
     {#if error}<p class="text-clef-claret">{error}</p>{/if}
     <div class="flex justify-end gap-2">
-      <button type="button" onclick={() => (open = false)} disabled={busy} class="px-4 py-2 rounded text-clef-stone-300 hover:text-clef-ivory">Cancel</button>
-      <button type="submit" disabled={busy || setlists === null} class="px-4 py-2 rounded bg-clef-claret text-clef-ivory font-medium hover:bg-clef-claret/90 disabled:opacity-50">
+      <button
+        type="button"
+        onclick={() => (open = false)}
+        disabled={busy}
+        class="px-4 py-2 rounded text-clef-stone-300 hover:text-clef-ivory"
+      >
+        Cancel
+      </button>
+      <button
+        type="submit"
+        disabled={busy || setlists === null}
+        class="px-4 py-2 rounded bg-clef-claret text-clef-ivory font-medium hover:bg-clef-claret/90 disabled:opacity-50"
+      >
         {busy ? 'Adding…' : 'Add'}
       </button>
     </div>

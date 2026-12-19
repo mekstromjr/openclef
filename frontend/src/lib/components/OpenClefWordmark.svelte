@@ -15,6 +15,7 @@
 </script>
 
 <span class="inline-flex items-baseline tracking-tight {className}">
-  <span class="font-sans font-semibold">Open</span><span
-    class="font-serif font-semibold italic text-clef-claret">Clef</span>
+  <span class="font-sans font-semibold">Open</span><span class="font-serif font-semibold italic text-clef-claret">
+    Clef
+  </span>
 </span>

@@ -7,6 +7,7 @@ Create Date: 2026-05-07
 Empty baseline migration. Establishes the alembic_version table so the
 first real schema migration starts from a known revision.
 """
+
 from __future__ import annotations
 
 revision: str = "0001_baseline"

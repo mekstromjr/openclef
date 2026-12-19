@@ -73,14 +73,22 @@
   async function load(setlistId: string) {
     try {
       const saved = setlistId in offline.manifest.setlists;
-      const loaded = await api.get<SetlistDetail>(`/api/v1/setlists/${setlistId}`, saved ? { timeoutMs: OFFLINE_TIMEOUT_MS } : {});
+      const loaded = await api.get<SetlistDetail>(
+        `/api/v1/setlists/${setlistId}`,
+        saved ? { timeoutMs: OFFLINE_TIMEOUT_MS } : {}
+      );
       setlist = loaded;
       entries = loaded.items.map((item) => ({ ...item }));
       loadError = null;
       if (loaded.can_edit) void loadParts(openable(loaded.items));
     } catch (e) {
       unreachable = isUnreachable(e);
-      loadError = e instanceof ApiError && e.status === 404 ? "This setlist doesn't exist or isn't shared with you." : unreachable ? "The server can't be reached." : 'Could not load this setlist.';
+      loadError =
+        e instanceof ApiError && e.status === 404
+          ? "This setlist doesn't exist or isn't shared with you."
+          : unreachable
+            ? "The server can't be reached."
+            : 'Could not load this setlist.';
     }
   }
 
@@ -135,25 +143,23 @@
 
   function addPieces(pieces: ArrangementSummary[]) {
     const room = SETLIST_MAX_ITEMS - entries.length;
-    const added = pieces.slice(0, room).map(
-      (piece, offset): EditableEntry => ({
-        id: null,
-        position: entries.length + offset,
-        yours: true,
-        available: true,
-        removed: null,
-        removed_by: null,
-        arrangement_id: piece.id,
-        title: piece.title,
-        subtitle: piece.subtitle,
-        composer: piece.composer,
-        part_id: null,
-        effective_part_id: piece.cover_part_id,
-        part_label: null,
-        page_count: null,
-        thumbnail_ready: piece.cover_thumbnail_ready
-      })
-    );
+    const added = pieces.slice(0, room).map((piece, offset): EditableEntry => ({
+      id: null,
+      position: entries.length + offset,
+      yours: true,
+      available: true,
+      removed: null,
+      removed_by: null,
+      arrangement_id: piece.id,
+      title: piece.title,
+      subtitle: piece.subtitle,
+      composer: piece.composer,
+      part_id: null,
+      effective_part_id: piece.cover_part_id,
+      part_label: null,
+      page_count: null,
+      thumbnail_ready: piece.cover_thumbnail_ready
+    }));
     entries = [...entries, ...added];
     void loadParts(openable(added));
     if (pieces.length > room) saveError = `A setlist holds at most ${SETLIST_MAX_ITEMS} pieces.`;
@@ -194,7 +200,13 @@
   }
 
   async function deleteSetlist() {
-    if (!setlist || !confirm(`Delete the setlist "${setlist.name}"? The pieces stay in the library, and you can restore it from Recently deleted.`)) return;
+    if (
+      !setlist ||
+      !confirm(
+        `Delete the setlist "${setlist.name}"? The pieces stay in the library, and you can restore it from Recently deleted.`
+      )
+    )
+      return;
     try {
       const { id, name } = setlist;
       await api.delete(`/api/v1/setlists/${id}`);
@@ -305,7 +317,9 @@
   <div class="max-w-3xl mx-auto px-6 py-16 text-center space-y-4">
     <p class="text-clef-stone-300">{loadError}</p>
     {#if unreachable && id in offline.manifest.setlists}
-      <a href="/setlists/{id}/play" class="block text-clef-claret hover:underline">Play the copy saved on this device</a>
+      <a href="/setlists/{id}/play" class="block text-clef-claret hover:underline">
+        Play the copy saved on this device
+      </a>
     {/if}
     <a href="/setlists" class="text-clef-claret hover:underline">All setlists</a>
   </div>
@@ -317,21 +331,39 @@
       {#if renaming}
         <form onsubmit={rename} class="flex flex-1 flex-wrap gap-2">
           <label for="setlist-name" class="sr-only">Setlist name</label>
-          <input id="setlist-name" bind:value={newName} maxlength="200" required class="oc-field flex-1 min-w-[12rem]" />
+          <input
+            id="setlist-name"
+            bind:value={newName}
+            maxlength="200"
+            required
+            class="oc-field flex-1 min-w-[12rem]"
+          />
           <button type="submit" class="px-3 py-1.5 rounded bg-clef-claret text-clef-ivory">Rename</button>
-          <button type="button" onclick={() => (renaming = false)} class="px-3 py-1.5 rounded text-clef-stone-300 hover:text-clef-ivory">Cancel</button>
+          <button
+            type="button"
+            onclick={() => (renaming = false)}
+            class="px-3 py-1.5 rounded text-clef-stone-300 hover:text-clef-ivory"
+          >
+            Cancel
+          </button>
         </form>
       {:else}
         <div class="min-w-0 space-y-1">
           <h1 class="font-serif text-3xl leading-tight">{setlist.name}</h1>
           <p class="text-xs text-clef-stone-300/70">
-            {entries.length} {entries.length === 1 ? 'piece' : 'pieces'} · by {setlist.owner_username}
+            {entries.length}
+            {entries.length === 1 ? 'piece' : 'pieces'} · by {setlist.owner_username}
           </p>
         </div>
       {/if}
       <div class="flex flex-wrap gap-2 text-sm">
         {#if entries.some((entry) => entry.available) && !dirty}
-          <a href="/setlists/{setlist.id}/play" class="px-4 py-1.5 rounded bg-clef-claret text-clef-ivory font-medium hover:bg-clef-claret/90">Play</a>
+          <a
+            href="/setlists/{setlist.id}/play"
+            class="px-4 py-1.5 rounded bg-clef-claret text-clef-ivory font-medium hover:bg-clef-claret/90"
+          >
+            Play
+          </a>
         {/if}
         <button
           type="button"
@@ -339,22 +371,52 @@
           disabled={authState.offline}
           title={authState.offline ? 'Sharing needs the server' : undefined}
           class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret disabled:opacity-50"
-          data-testid="share-button">{isOwner && setlist.shared ? 'Shared' : 'Share'}</button
+          data-testid="share-button"
         >
+          {isOwner && setlist.shared ? 'Shared' : 'Share'}
+        </button>
         {#if setlist.can_edit && !renaming}
-          <button type="button" onclick={() => (addOpen = true)} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret">Add pieces</button>
+          <button
+            type="button"
+            onclick={() => (addOpen = true)}
+            class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret"
+          >
+            Add pieces
+          </button>
           {#if setlist.can_manage}
-            <button type="button" onclick={() => { newName = setlist?.name ?? ''; renaming = true; }} class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret">Rename</button>
+            <button
+              type="button"
+              onclick={() => {
+                newName = setlist?.name ?? '';
+                renaming = true;
+              }}
+              class="px-3 py-1.5 rounded border border-clef-graphite-500 hover:border-clef-claret"
+            >
+              Rename
+            </button>
           {/if}
         {/if}
       </div>
     </div>
 
     {#if dirty}
-      <div class="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-lg border border-clef-claret/50 bg-clef-charcoal/95 px-3 py-2 text-sm">
+      <div
+        class="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-lg border border-clef-claret/50 bg-clef-charcoal/95 px-3 py-2 text-sm"
+      >
         <span class="flex-1 text-clef-stone-300">Unsaved changes to the order.</span>
-        <button type="button" onclick={() => setlist && (entries = setlist.items.map((item) => ({ ...item })))} class="px-3 py-1.5 rounded text-clef-stone-300 hover:text-clef-ivory">Discard</button>
-        <button type="button" onclick={save} disabled={saving} class="px-4 py-1.5 rounded bg-clef-claret text-clef-ivory font-medium disabled:opacity-50">
+        <button
+          type="button"
+          onclick={() => setlist && (entries = setlist.items.map((item) => ({ ...item })))}
+          class="px-3 py-1.5 rounded text-clef-stone-300 hover:text-clef-ivory"
+        >
+          Discard
+        </button>
+        <button
+          type="button"
+          onclick={save}
+          disabled={saving}
+          class="px-4 py-1.5 rounded bg-clef-claret text-clef-ivory font-medium disabled:opacity-50"
+        >
           {saving ? 'Saving…' : 'Save order'}
         </button>
       </div>
@@ -364,10 +426,14 @@
     <OfflineCopy {setlist} {dirty} />
 
     {#if entries.length === 0}
-      <div class="rounded-lg border border-dashed border-clef-graphite-500 px-6 py-10 text-center text-sm text-clef-stone-300/80 space-y-2">
+      <div
+        class="rounded-lg border border-dashed border-clef-graphite-500 px-6 py-10 text-center text-sm text-clef-stone-300/80 space-y-2"
+      >
         <p>This setlist is empty.</p>
         {#if setlist.can_edit}
-          <button type="button" onclick={() => (addOpen = true)} class="text-clef-claret hover:underline">Add pieces from the library</button>
+          <button type="button" onclick={() => (addOpen = true)} class="text-clef-claret hover:underline">
+            Add pieces from the library
+          </button>
         {/if}
       </div>
     {:else}
@@ -392,49 +458,81 @@
                 onpointerup={(event) => endDrag(event, true)}
                 onpointercancel={(event) => endDrag(event, false)}
                 onkeydown={(event) => gripKey(event, index)}
-                class="-my-2 -ml-2 shrink-0 self-stretch px-2 text-clef-stone-300/60 hover:text-clef-ivory focus-visible:text-clef-ivory {drag?.from === index ? 'cursor-grabbing' : 'cursor-grab'}"
+                class="-my-2 -ml-2 shrink-0 self-stretch px-2 text-clef-stone-300/60 hover:text-clef-ivory focus-visible:text-clef-ivory {drag?.from ===
+                index
+                  ? 'cursor-grabbing'
+                  : 'cursor-grab'}"
                 style="touch-action: none"
                 aria-label="Move {label}: drag, or use the arrow keys"
                 title="Drag to reorder"
-              ><Icon name="grip" class="h-5 w-5" /></button>
+              >
+                <Icon name="grip" class="h-5 w-5" />
+              </button>
             {/if}
             <span class="w-6 shrink-0 text-right text-sm tabular-nums text-clef-stone-300/70">{index + 1}</span>
             <div class="h-14 w-10 shrink-0 overflow-hidden rounded bg-clef-graphite-700">
               {#if entry.effective_part_id && entry.thumbnail_ready}
-                <img src="/api/v1/parts/{entry.effective_part_id}/thumbnail" alt="" class="h-full w-full object-cover object-top" loading="lazy" />
+                <img
+                  src="/api/v1/parts/{entry.effective_part_id}/thumbnail"
+                  alt=""
+                  class="h-full w-full object-cover object-top"
+                  loading="lazy"
+                />
               {/if}
             </div>
             <div class="min-w-0 flex-1">
               {#if !entry.available}
-                <p class="line-clamp-2 break-words text-sm leading-snug text-clef-stone-300/80" data-testid="unavailable-entry">
-                  <em class="text-clef-ivory/80">{entry.title ?? 'A piece'}</em> {removedText(entry)}
+                <p
+                  class="line-clamp-2 break-words text-sm leading-snug text-clef-stone-300/80"
+                  data-testid="unavailable-entry"
+                >
+                  <em class="text-clef-ivory/80">{entry.title ?? 'A piece'}</em>
+                  {removedText(entry)}
                 </p>
               {:else}
-              <a href="/arrangements/{entry.arrangement_id}" class="block line-clamp-2 break-words font-medium leading-snug hover:text-clef-claret">{entry.title}</a>
-              <p class="truncate text-xs text-clef-stone-300/70">{entry.composer.join(' · ')}</p>
-              {#if setlist.can_edit && parts.length > 1}
-                <label class="mt-1 flex items-center gap-1 text-xs text-clef-stone-300">
-                  <span>Opens</span>
-                  <select
-                    value={entry.effective_part_id ?? ''}
-                    onchange={(event) => choosePart(index, event.currentTarget.value)}
-                    class="rounded border border-clef-graphite-500 bg-clef-graphite-700 px-1 py-0.5"
-                  >
-                    {#each parts as part (part.id)}<option value={part.id}>{part.label}</option>{/each}
-                  </select>
-                </label>
-              {:else if entry.part_label}
-                <p class="text-xs text-clef-stone-300/70">{entry.part_label}</p>
-              {/if}
+                <a
+                  href="/arrangements/{entry.arrangement_id}"
+                  class="block line-clamp-2 break-words font-medium leading-snug hover:text-clef-claret"
+                >
+                  {entry.title}
+                </a>
+                <p class="truncate text-xs text-clef-stone-300/70">{entry.composer.join(' · ')}</p>
+                {#if setlist.can_edit && parts.length > 1}
+                  <label class="mt-1 flex items-center gap-1 text-xs text-clef-stone-300">
+                    <span>Opens</span>
+                    <select
+                      value={entry.effective_part_id ?? ''}
+                      onchange={(event) => choosePart(index, event.currentTarget.value)}
+                      class="rounded border border-clef-graphite-500 bg-clef-graphite-700 px-1 py-0.5"
+                    >
+                      {#each parts as part (part.id)}<option value={part.id}>{part.label}</option>{/each}
+                    </select>
+                  </label>
+                {:else if entry.part_label}
+                  <p class="text-xs text-clef-stone-300/70">{entry.part_label}</p>
+                {/if}
               {/if}
             </div>
             {#if !dirty && entry.available}
-              <a href="/setlists/{setlist.id}/play?at={playPosition(entries, index)}" class="shrink-0 rounded px-2 py-1 text-xs text-clef-stone-300 hover:text-clef-ivory" aria-label="Play from {entry.title}"><Icon name="play" /></a>
+              <a
+                href="/setlists/{setlist.id}/play?at={playPosition(entries, index)}"
+                class="shrink-0 rounded px-2 py-1 text-xs text-clef-stone-300 hover:text-clef-ivory"
+                aria-label="Play from {entry.title}"
+              >
+                <Icon name="play" />
+              </a>
             {/if}
             {#if setlist.can_edit}
               <div class="flex shrink-0 items-center">
                 {#if setlist.can_manage || entry.yours}
-                  <button type="button" onclick={() => remove(index)} class="rounded px-2 py-1 text-clef-stone-300/70 hover:text-clef-claret" aria-label="Remove {label} from the setlist"><Icon name="close" /></button>
+                  <button
+                    type="button"
+                    onclick={() => remove(index)}
+                    class="rounded px-2 py-1 text-clef-stone-300/70 hover:text-clef-claret"
+                    aria-label="Remove {label} from the setlist"
+                  >
+                    <Icon name="close" />
+                  </button>
                 {/if}
               </div>
             {/if}
@@ -443,11 +541,19 @@
       </ol>
     {/if}
 
-    <ShareDialog bind:open={shareOpen} setlistId={setlist.id} name={setlist.name} ownerId={setlist.owner_id} onChanged={refreshShared} />
+    <ShareDialog
+      bind:open={shareOpen}
+      setlistId={setlist.id}
+      name={setlist.name}
+      ownerId={setlist.owner_id}
+      onChanged={refreshShared}
+    />
 
     {#if setlist.can_manage}
       <div class="pt-4">
-        <button type="button" onclick={deleteSetlist} class="text-sm text-clef-claret/80 hover:text-clef-claret">Delete setlist</button>
+        <button type="button" onclick={deleteSetlist} class="text-sm text-clef-claret/80 hover:text-clef-claret">
+          Delete setlist
+        </button>
       </div>
     {/if}
   </div>

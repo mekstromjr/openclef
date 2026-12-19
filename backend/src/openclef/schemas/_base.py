@@ -1,4 +1,5 @@
 """Shared configuration for the schema modules."""
+
 from __future__ import annotations
 
 import uuid

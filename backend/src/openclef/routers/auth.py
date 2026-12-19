@@ -12,6 +12,7 @@ both times. Revokes the session_id in Redis and clears the cookie.
 `/me` is a thin echo of `current_user` — the SPA hits this on every
 page load to confirm the cookie is still valid.
 """
+
 from __future__ import annotations
 
 from typing import Annotated

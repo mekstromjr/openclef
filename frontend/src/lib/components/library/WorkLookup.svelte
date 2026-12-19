@@ -121,10 +121,21 @@
 
 <svelte:window onkeydown={onKeydown} />
 
-<section class="space-y-3 rounded border border-clef-graphite-500 bg-clef-graphite-700/40 p-3 text-sm" aria-label="Details from MusicBrainz" data-testid="work-lookup">
+<section
+  class="space-y-3 rounded border border-clef-graphite-500 bg-clef-graphite-700/40 p-3 text-sm"
+  aria-label="Details from MusicBrainz"
+  data-testid="work-lookup"
+>
   <header class="flex items-center justify-between gap-3">
     <h3 class="font-medium text-clef-ivory">Details from MusicBrainz</h3>
-    <button type="button" onclick={() => onClose()} class="text-clef-stone-300 hover:text-clef-ivory" aria-label="Close the lookup">✕</button>
+    <button
+      type="button"
+      onclick={() => onClose()}
+      class="text-clef-stone-300 hover:text-clef-ivory"
+      aria-label="Close the lookup"
+    >
+      ✕
+    </button>
   </header>
 
   {#if stage === 'searching'}
@@ -139,7 +150,14 @@
       <p>
         {#if fromBest}<span class="text-clef-gold">Found:</span>{/if}
         <span class="text-clef-ivory">{chosen.title}</span>
-        <a href={proposal.url} target="_blank" rel="noopener" class="ml-1 text-xs text-clef-stone-300/70 underline hover:text-clef-ivory">View on MusicBrainz</a>
+        <a
+          href={proposal.url}
+          target="_blank"
+          rel="noopener"
+          class="ml-1 text-xs text-clef-stone-300/70 underline hover:text-clef-ivory"
+        >
+          View on MusicBrainz
+        </a>
       </p>
       {#if candidateLine(chosen)}<p class="text-xs text-clef-stone-300/70">{candidateLine(chosen)}</p>{/if}
 
@@ -183,7 +201,11 @@
           {applying ? 'Saving…' : found.length && picks.length ? applyLabel : 'Link to this work'}
         </button>
         {#if list.candidates.length > 1 || !fromBest}
-          <button type="button" onclick={() => (stage = 'list')} class="px-3 py-1.5 rounded text-clef-stone-300 hover:text-clef-ivory">
+          <button
+            type="button"
+            onclick={() => (stage = 'list')}
+            class="px-3 py-1.5 rounded text-clef-stone-300 hover:text-clef-ivory"
+          >
             {fromBest ? 'Not this one' : 'Back to the list'}
           </button>
         {/if}
@@ -194,26 +216,40 @@
       <p class="text-clef-stone-300">
         Pick the piece{list.candidates.length > 1 ? ' (or press its number)' : ''}, or choose none of these.
       </p>
-      <ol class="divide-y divide-clef-graphite-500 rounded border border-clef-graphite-500" data-testid="lookup-candidates">
+      <ol
+        class="divide-y divide-clef-graphite-500 rounded border border-clef-graphite-500"
+        data-testid="lookup-candidates"
+      >
         {#each list.candidates as candidate, index (candidate.id)}
           <li>
-            <button type="button" onclick={() => choose(candidate)} class="flex w-full items-start gap-3 px-3 py-2 text-left hover:bg-clef-graphite-700">
+            <button
+              type="button"
+              onclick={() => choose(candidate)}
+              class="flex w-full items-start gap-3 px-3 py-2 text-left hover:bg-clef-graphite-700"
+            >
               <span class="w-4 shrink-0 text-clef-stone-300/70">{index < 9 ? index + 1 : ''}</span>
               <span class="min-w-0">
                 <span class="block text-clef-ivory">{candidate.title}</span>
-                {#if candidateLine(candidate)}<span class="block text-xs text-clef-stone-300/70">{candidateLine(candidate)}</span>{/if}
+                {#if candidateLine(candidate)}<span class="block text-xs text-clef-stone-300/70">
+                    {candidateLine(candidate)}
+                  </span>{/if}
               </span>
             </button>
           </li>
         {/each}
       </ol>
     {:else}
-      <p class="text-clef-stone-300">MusicBrainz has nothing matching “{query.title}”. Check the spelling, or fill the details in yourself.</p>
+      <p class="text-clef-stone-300">
+        MusicBrainz has nothing matching “{query.title}”. Check the spelling, or fill the details in yourself.
+      </p>
     {/if}
-    <button type="button" onclick={() => onNone()} class="underline text-clef-stone-300 hover:text-clef-ivory">None of these</button>
+    <button type="button" onclick={() => onNone()} class="underline text-clef-stone-300 hover:text-clef-ivory">
+      None of these
+    </button>
   {/if}
 
   <p class="text-xs text-clef-stone-300/60">
-    Data from <a href="https://musicbrainz.org" target="_blank" rel="noopener" class="underline">MusicBrainz</a>. Values you typed are never replaced.
+    Data from <a href="https://musicbrainz.org" target="_blank" rel="noopener" class="underline">MusicBrainz</a>. Values
+    you typed are never replaced.
   </p>
 </section>

@@ -10,6 +10,7 @@ Pepper rotation, by contrast, requires re-hashing every password,
 which is why the pepper lives in env (the operator decides when to
 rotate) rather than in the DB.
 """
+
 from __future__ import annotations
 
 import secrets

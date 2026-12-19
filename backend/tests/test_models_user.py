@@ -1,8 +1,10 @@
 """Round-trip tests for the User and UserSettings models."""
+
 from __future__ import annotations
 
 import pytest
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
 from openclef.models.enums import Theme, UserRole
 from openclef.models.user import User, UserSettings
@@ -21,7 +23,7 @@ async def test_user_round_trip(session):
 
 async def test_username_is_case_insensitive_unique(session):
     await make_user(session, username="Bob")
-    with pytest.raises(Exception):  # IntegrityError variant; citext makes "BOB" collide with "Bob"
+    with pytest.raises(IntegrityError):  # citext makes "BOB" collide with "Bob"
         await make_user(session, username="BOB")
         await session.flush()
 

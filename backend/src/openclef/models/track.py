@@ -6,13 +6,24 @@ comes back with them, so deleting one never writes to its tracks; the
 foreign keys cascade when the worker finally erases the part or piece. A
 track deleted on its own keeps its own `deleted_at`, as a part does.
 """
+
 from __future__ import annotations
 
 import uuid
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import BigInteger, CheckConstraint, DateTime, ForeignKey, Index, Integer, Text, Uuid, text
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    Text,
+    Uuid,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from openclef.db import Base
@@ -68,5 +79,7 @@ class Track(Base):
         CheckConstraint("duration_ms IS NULL OR duration_ms >= 0", name="ck_tracks_duration"),
         Index("ix_tracks_arrangement_id", "arrangement_id"),
         Index("ix_tracks_part_id", "part_id"),
-        Index("ix_tracks_deleted_at", "deleted_at", postgresql_where=text("deleted_at IS NOT NULL")),
+        Index(
+            "ix_tracks_deleted_at", "deleted_at", postgresql_where=text("deleted_at IS NOT NULL")
+        ),
     )

@@ -21,6 +21,7 @@ container; unset means "start a testcontainer"):
     OPENCLEF_TEST_S3_ENDPOINT    http://host:9000
     OPENCLEF_TEST_S3_ACCESS_KEY / OPENCLEF_TEST_S3_SECRET_KEY
 """
+
 from __future__ import annotations
 
 import os
@@ -251,9 +252,7 @@ async def redis_client(redis_url: str):
 
 
 @pytest_asyncio.fixture
-async def app_kit(
-    database_url: str, redis_url: str, apply_migrations, monkeypatch, tmp_path
-):
+async def app_kit(database_url: str, redis_url: str, apply_migrations, monkeypatch, tmp_path):
     """FastAPI test kit: AsyncClient + a sessionmaker that commits.
 
     Use `kit.client` to drive the API and `kit.sessionmaker()` (async

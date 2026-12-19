@@ -97,7 +97,10 @@
       onSaved(answer);
       onClose();
     } catch (e) {
-      error = e instanceof ApiError && e.status === 422 ? `Use pages from 1 to ${pageCount}.` : "Couldn't save. Check the connection and try again.";
+      error =
+        e instanceof ApiError && e.status === 422
+          ? `Use pages from 1 to ${pageCount}.`
+          : "Couldn't save. Check the connection and try again.";
     } finally {
       busy = false;
     }
@@ -113,14 +116,29 @@
 >
   <div class="flex items-start justify-between gap-2">
     <h2 id="flow-heading" class="font-serif text-base font-semibold">Page flow</h2>
-    <button type="button" onclick={onClose} class="rounded p-1 text-clef-stone-300 hover:text-clef-ivory" aria-label="Close page flow"><Icon name="close" /></button>
+    <button
+      type="button"
+      onclick={onClose}
+      class="rounded p-1 text-clef-stone-300 hover:text-clef-ivory"
+      aria-label="Close page flow"
+    >
+      <Icon name="close" />
+    </button>
   </div>
   {#if saved}
     <label class="flex items-center gap-2 rounded bg-clef-graphite-700/60 px-3 py-2">
-      <input type="checkbox" checked={enabled} disabled={!online || switching} onchange={(e) => onSwitch(e.currentTarget.checked)} data-testid="flow-on-panel" />
+      <input
+        type="checkbox"
+        checked={enabled}
+        disabled={!online || switching}
+        onchange={(e) => onSwitch(e.currentTarget.checked)}
+        data-testid="flow-on-panel"
+      />
       <span>
         Use this flow
-        <span class="block text-xs text-clef-stone-300/70">{enabled ? 'Turns follow the order below.' : 'Off: pages play in order. The flow is kept.'}</span>
+        <span class="block text-xs text-clef-stone-300/70">
+          {enabled ? 'Turns follow the order below.' : 'Off: pages play in order. The flow is kept.'}
+        </span>
       </span>
     </label>
   {/if}
@@ -131,7 +149,14 @@
 
   <label class="block">
     <span class="text-clef-stone-300">Order (pages 1 to {pageCount})</span>
-    <input bind:value={text} disabled={!online || busy} placeholder={`1-${pageCount}`} class="oc-field" data-testid="flow-text" autocomplete="off" />
+    <input
+      bind:value={text}
+      disabled={!online || busy}
+      placeholder={`1-${pageCount}`}
+      class="oc-field"
+      data-testid="flow-text"
+      autocomplete="off"
+    />
   </label>
   {#if 'error' in parsed}
     <p class="text-xs text-clef-claret" role="status">{parsed.error}</p>
@@ -151,26 +176,102 @@
     <div class="space-y-2 border-t border-clef-graphite-500 pt-2">
       <p class="text-xs uppercase tracking-wider text-clef-stone-300/60">Or build it</p>
       <div class="flex flex-wrap gap-1.5">
-        <button type="button" onclick={() => (helper = 'repeat')} aria-pressed={helper === 'repeat'} class="rounded border border-clef-graphite-500 px-2 py-1 text-xs hover:border-clef-claret">Repeat pages</button>
-        <button type="button" onclick={() => (helper = 'skip')} aria-pressed={helper === 'skip'} class="rounded border border-clef-graphite-500 px-2 py-1 text-xs hover:border-clef-claret">Skip pages</button>
-        <button type="button" onclick={() => (helper = 'back')} aria-pressed={helper === 'back'} class="rounded border border-clef-graphite-500 px-2 py-1 text-xs hover:border-clef-claret">Go back (D.C., D.S.)</button>
+        <button
+          type="button"
+          onclick={() => (helper = 'repeat')}
+          aria-pressed={helper === 'repeat'}
+          class="rounded border border-clef-graphite-500 px-2 py-1 text-xs hover:border-clef-claret"
+        >
+          Repeat pages
+        </button>
+        <button
+          type="button"
+          onclick={() => (helper = 'skip')}
+          aria-pressed={helper === 'skip'}
+          class="rounded border border-clef-graphite-500 px-2 py-1 text-xs hover:border-clef-claret"
+        >
+          Skip pages
+        </button>
+        <button
+          type="button"
+          onclick={() => (helper = 'back')}
+          aria-pressed={helper === 'back'}
+          class="rounded border border-clef-graphite-500 px-2 py-1 text-xs hover:border-clef-claret"
+        >
+          Go back (D.C., D.S.)
+        </button>
       </div>
       {#if helper}
         <div class="flex flex-wrap items-center gap-1.5 text-xs" data-testid="flow-helper">
           {#if helper === 'repeat'}
-            Play pages <input bind:value={a} inputmode="numeric" class="w-12 rounded border border-clef-graphite-500 bg-clef-graphite-700 px-1.5 py-1" aria-label="From page" />
-            to <input bind:value={b} inputmode="numeric" class="w-12 rounded border border-clef-graphite-500 bg-clef-graphite-700 px-1.5 py-1" aria-label="To page" />
-            <input bind:value={n} inputmode="numeric" class="w-10 rounded border border-clef-graphite-500 bg-clef-graphite-700 px-1.5 py-1" aria-label="Times" /> times
+            Play pages <input
+              bind:value={a}
+              inputmode="numeric"
+              class="w-12 rounded border border-clef-graphite-500 bg-clef-graphite-700 px-1.5 py-1"
+              aria-label="From page"
+            />
+            to
+            <input
+              bind:value={b}
+              inputmode="numeric"
+              class="w-12 rounded border border-clef-graphite-500 bg-clef-graphite-700 px-1.5 py-1"
+              aria-label="To page"
+            />
+            <input
+              bind:value={n}
+              inputmode="numeric"
+              class="w-10 rounded border border-clef-graphite-500 bg-clef-graphite-700 px-1.5 py-1"
+              aria-label="Times"
+            /> times
           {:else if helper === 'skip'}
-            Skip pages <input bind:value={a} inputmode="numeric" class="w-12 rounded border border-clef-graphite-500 bg-clef-graphite-700 px-1.5 py-1" aria-label="From page" />
-            to <input bind:value={b} inputmode="numeric" class="w-12 rounded border border-clef-graphite-500 bg-clef-graphite-700 px-1.5 py-1" aria-label="To page" />
+            Skip pages <input
+              bind:value={a}
+              inputmode="numeric"
+              class="w-12 rounded border border-clef-graphite-500 bg-clef-graphite-700 px-1.5 py-1"
+              aria-label="From page"
+            />
+            to
+            <input
+              bind:value={b}
+              inputmode="numeric"
+              class="w-12 rounded border border-clef-graphite-500 bg-clef-graphite-700 px-1.5 py-1"
+              aria-label="To page"
+            />
           {:else}
-            After page <input bind:value={b} inputmode="numeric" class="w-12 rounded border border-clef-graphite-500 bg-clef-graphite-700 px-1.5 py-1" aria-label="Jump after page" />
-            go back to <input bind:value={a} inputmode="numeric" class="w-12 rounded border border-clef-graphite-500 bg-clef-graphite-700 px-1.5 py-1" aria-label="Back to page" />.
-            Coda (optional): from page <input bind:value={c} inputmode="numeric" class="w-12 rounded border border-clef-graphite-500 bg-clef-graphite-700 px-1.5 py-1" aria-label="To Coda page" />
-            jump to <input bind:value={d} inputmode="numeric" class="w-12 rounded border border-clef-graphite-500 bg-clef-graphite-700 px-1.5 py-1" aria-label="Coda page" />
+            After page <input
+              bind:value={b}
+              inputmode="numeric"
+              class="w-12 rounded border border-clef-graphite-500 bg-clef-graphite-700 px-1.5 py-1"
+              aria-label="Jump after page"
+            />
+            go back to
+            <input
+              bind:value={a}
+              inputmode="numeric"
+              class="w-12 rounded border border-clef-graphite-500 bg-clef-graphite-700 px-1.5 py-1"
+              aria-label="Back to page"
+            />. Coda (optional): from page
+            <input
+              bind:value={c}
+              inputmode="numeric"
+              class="w-12 rounded border border-clef-graphite-500 bg-clef-graphite-700 px-1.5 py-1"
+              aria-label="To Coda page"
+            />
+            jump to
+            <input
+              bind:value={d}
+              inputmode="numeric"
+              class="w-12 rounded border border-clef-graphite-500 bg-clef-graphite-700 px-1.5 py-1"
+              aria-label="Coda page"
+            />
           {/if}
-          <button type="button" onclick={useHelper} class="rounded bg-clef-graphite-700 px-2 py-1 hover:bg-clef-graphite-500">Use</button>
+          <button
+            type="button"
+            onclick={useHelper}
+            class="rounded bg-clef-graphite-700 px-2 py-1 hover:bg-clef-graphite-500"
+          >
+            Use
+          </button>
         </div>
       {/if}
     </div>
@@ -180,13 +281,35 @@
   <div class="flex flex-wrap items-center justify-end gap-2">
     {#if online}
       {#if segments.length}
-        <button type="button" disabled={busy} onclick={() => save(true)} class="mr-auto rounded px-2 py-1 text-xs text-clef-stone-300 hover:text-clef-claret" data-testid="flow-clear">Back to page order</button>
+        <button
+          type="button"
+          disabled={busy}
+          onclick={() => save(true)}
+          class="mr-auto rounded px-2 py-1 text-xs text-clef-stone-300 hover:text-clef-claret"
+          data-testid="flow-clear"
+        >
+          Back to page order
+        </button>
       {/if}
-      <button type="button" onclick={onClose} class="rounded px-3 py-1.5 text-clef-stone-300 hover:text-clef-ivory">Cancel</button>
-      <button type="button" disabled={busy || 'error' in parsed} onclick={() => save()} class="rounded bg-clef-claret px-3 py-1.5 font-medium text-clef-ivory disabled:opacity-50" data-testid="flow-save">Save</button>
+      <button type="button" onclick={onClose} class="rounded px-3 py-1.5 text-clef-stone-300 hover:text-clef-ivory">
+        Cancel
+      </button>
+      <button
+        type="button"
+        disabled={busy || 'error' in parsed}
+        onclick={() => save()}
+        class="rounded bg-clef-claret px-3 py-1.5 font-medium text-clef-ivory disabled:opacity-50"
+        data-testid="flow-save"
+      >
+        Save
+      </button>
     {:else}
-      <p class="mr-auto text-xs text-clef-stone-300/70">Offline: the flow plays but can't be changed until the server can be reached.</p>
-      <button type="button" onclick={onClose} class="rounded px-3 py-1.5 text-clef-stone-300 hover:text-clef-ivory">Close</button>
+      <p class="mr-auto text-xs text-clef-stone-300/70">
+        Offline: the flow plays but can't be changed until the server can be reached.
+      </p>
+      <button type="button" onclick={onClose} class="rounded px-3 py-1.5 text-clef-stone-300 hover:text-clef-ivory">
+        Close
+      </button>
     {/if}
   </div>
 </div>

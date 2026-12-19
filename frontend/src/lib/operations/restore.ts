@@ -22,7 +22,8 @@ const REFUSALS: Record<string, string> = {
   schema_mismatch:
     'That backup is from a different OpenClef version. Restore it with the version that wrote it, then upgrade.',
   not_empty: 'This install already has music or other accounts, so a backup can’t be restored over it.',
-  setup_already_complete: 'This install already has an account. Sign in, then restore from Settings if it has no music yet.',
+  setup_already_complete:
+    'This install already has an account. Sign in, then restore from Settings if it has no music yet.',
   busy: 'The database is busy. Try again in a moment.',
   tools_missing: 'This server is missing the PostgreSQL tools a restore needs.',
   timed_out: 'The restore took too long and was stopped. Nothing was changed.',

@@ -79,7 +79,8 @@
   <div class="space-y-1">
     <h1 class="font-serif text-3xl">Setlists</h1>
     <p class="text-sm text-clef-stone-300/80">
-      A running order for a rehearsal, service or recital. Yours are private until you share them; only a setlist's owner can change it.
+      A running order for a rehearsal, service or recital. Yours are private until you share them; only a setlist's
+      owner can change it.
     </p>
   </div>
 
@@ -107,9 +108,15 @@
     <div class="space-y-2 rounded border border-clef-gold/40 px-4 py-3" data-testid="notes-waiting">
       <div class="flex items-center gap-3">
         <p class="flex-1 text-sm text-clef-ivory">
-          Notes on {notesWaiting.length === 1 ? 'one piece are' : `${notesWaiting.length} pieces are`} kept on this device, waiting to be saved
+          Notes on {notesWaiting.length === 1 ? 'one piece are' : `${notesWaiting.length} pieces are`} kept on this device,
+          waiting to be saved
         </p>
-        <button type="button" onclick={sendNow} disabled={sending} class="shrink-0 px-3 py-1.5 rounded border border-clef-graphite-500 text-sm hover:border-clef-claret disabled:opacity-50">
+        <button
+          type="button"
+          onclick={sendNow}
+          disabled={sending}
+          class="shrink-0 px-3 py-1.5 rounded border border-clef-graphite-500 text-sm hover:border-clef-claret disabled:opacity-50"
+        >
           {sending ? 'Saving…' : 'Save now'}
         </button>
       </div>
@@ -118,8 +125,16 @@
           <li class="flex items-center gap-2">
             <span class="min-w-0 flex-1 truncate">{note.title}</span>
             {#if note.refused}
-              <span class="text-xs text-clef-claret">The server won't take these: the piece may be gone or no longer shared.</span>
-              <button type="button" onclick={() => discard(note.partId, note.title)} class="text-xs text-clef-stone-300 hover:text-clef-claret">Delete</button>
+              <span class="text-xs text-clef-claret">
+                The server won't take these: the piece may be gone or no longer shared.
+              </span>
+              <button
+                type="button"
+                onclick={() => discard(note.partId, note.title)}
+                class="text-xs text-clef-stone-300 hover:text-clef-claret"
+              >
+                Delete
+              </button>
             {/if}
           </li>
         {/each}
@@ -141,7 +156,12 @@
           {#each saved as setlist (setlist.id)}
             <li class="flex items-center gap-3 py-3">
               <span class="min-w-0 flex-1 truncate font-medium">{setlist.name}</span>
-              <a href="/setlists/{setlist.id}/play" class="shrink-0 px-3 py-1.5 rounded border border-clef-graphite-500 text-sm hover:border-clef-claret">Play</a>
+              <a
+                href="/setlists/{setlist.id}/play"
+                class="shrink-0 px-3 py-1.5 rounded border border-clef-graphite-500 text-sm hover:border-clef-claret"
+              >
+                Play
+              </a>
             </li>
           {/each}
         </ul>
@@ -158,7 +178,12 @@
           <a href="/setlists/{setlist.id}" class="min-w-0 flex-1 group">
             <span class="block truncate font-medium group-hover:text-clef-claret">{setlist.name}</span>
             <span class="block text-xs text-clef-stone-300/70">
-              {setlist.item_count} {setlist.item_count === 1 ? 'piece' : 'pieces'} · {setlist.owner_username}{setlist.shared ? ' · shared' : ''}{setlist.id in offline.manifest.setlists ? ' · saved on this device' : ''} · {updated(setlist.updated_at)}
+              {setlist.item_count}
+              {setlist.item_count === 1 ? 'piece' : 'pieces'} · {setlist.owner_username}{setlist.shared
+                ? ' · shared'
+                : ''}{setlist.id in offline.manifest.setlists ? ' · saved on this device' : ''} · {updated(
+                setlist.updated_at
+              )}
             </span>
           </a>
           {#if setlist.item_count > 0}

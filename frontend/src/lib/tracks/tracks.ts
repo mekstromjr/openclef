@@ -15,7 +15,13 @@ export function listening(
   track: Pick<Track, 'id' | 'label' | 'format'>,
   piece: { id: string; title: string }
 ): Listening {
-  return { id: track.id, label: track.label, piece: piece.title, arrangementId: piece.id, midi: track.format === 'midi' };
+  return {
+    id: track.id,
+    label: track.label,
+    piece: piece.title,
+    arrangementId: piece.id,
+    midi: track.format === 'midi'
+  };
 }
 
 export function trackFileUrl(id: string, download = false): string {

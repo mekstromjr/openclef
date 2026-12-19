@@ -13,6 +13,7 @@ text). The keys in use:
 We keep it minimal — anything more elaborate (etags, content-types) is
 backend-specific and would leak abstraction.
 """
+
 from __future__ import annotations
 
 import uuid
@@ -38,8 +39,7 @@ class KeyNotFoundError(StorageError):
 
 @runtime_checkable
 class Storage(Protocol):
-    async def put(self, key: str, body: AsyncIterator[bytes]) -> StorageMeta:
-        ...
+    async def put(self, key: str, body: AsyncIterator[bytes]) -> StorageMeta: ...
 
     async def get(self, key: str) -> AsyncIterator[bytes]:
         """The file's bytes. A missing key raises KeyNotFoundError here,
@@ -53,14 +53,11 @@ class Storage(Protocol):
         Raises KeyNotFoundError up front, like `get`."""
         ...
 
-    async def delete(self, key: str) -> None:
-        ...
+    async def delete(self, key: str) -> None: ...
 
-    async def head(self, key: str) -> StorageMeta:
-        ...
+    async def head(self, key: str) -> StorageMeta: ...
 
-    async def exists(self, key: str) -> bool:
-        ...
+    async def exists(self, key: str) -> bool: ...
 
     async def ping(self) -> bool:
         """Backend reachability check used by /health. Swallows

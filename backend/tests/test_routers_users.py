@@ -1,6 +1,6 @@
 """End-to-end tests for /api/v1/users (admin CRUD + /me/settings)."""
-from __future__ import annotations
 
+from __future__ import annotations
 
 from openclef.auth.hashing import hash_password
 from openclef.models.enums import UserRole
@@ -19,9 +19,7 @@ async def _seed_user(session, *, username, password="hunter2hunter2", role=UserR
 
 
 async def _login(client, username, password="hunter2hunter2"):
-    r = await client.post(
-        "/api/v1/auth/login", json={"username": username, "password": password}
-    )
+    r = await client.post("/api/v1/auth/login", json={"username": username, "password": password})
     assert r.status_code == 200, r.text
 
 
@@ -199,9 +197,7 @@ async def test_two_admins_demoting_each_other_leave_one(app_kit):
     await _login(app_kit.client, "ben")
 
     async with app_kit.sessionmaker() as anna_txn:
-        await anna_txn.execute(
-            select(User.id).where(User.role == UserRole.ADMIN).with_for_update()
-        )
+        await anna_txn.execute(select(User.id).where(User.role == UserRole.ADMIN).with_for_update())
         await anna_txn.execute(update(User).where(User.id == ben.id).values(role=UserRole.USER))
 
         ben_request = asyncio.create_task(
@@ -303,13 +299,17 @@ async def test_deleting_an_admin_lets_their_setlist_save_finish(app_kit):
     await _login(app_kit.client, "anna")
 
     async with app_kit.sessionmaker() as bens_save:
-        await bens_save.execute(select(Setlist.id).where(Setlist.id == setlist.id).with_for_update())
+        await bens_save.execute(
+            select(Setlist.id).where(Setlist.id == setlist.id).with_for_update()
+        )
         delete_ben = asyncio.create_task(app_kit.client.delete(f"/api/v1/users/{ben.id}"))
         await _wait_until_blocked_on_a_lock(app_kit.sessionmaker)
         # What the save's insert does to check `added_by`: blocks forever
         # (a deadlock) if the delete holds Ben's row FOR UPDATE.
         await asyncio.wait_for(
-            bens_save.execute(text("SELECT id FROM users WHERE id = :id FOR KEY SHARE"), {"id": ben.id}),
+            bens_save.execute(
+                text("SELECT id FROM users WHERE id = :id FOR KEY SHARE"), {"id": ben.id}
+            ),
             timeout=5,
         )
         await bens_save.commit()

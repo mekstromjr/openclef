@@ -4,6 +4,7 @@ These tests stub the DB and storage checks rather than requiring a live
 Postgres. The Compose stack covers the integrated path; this layer just
 confirms the FastAPI wiring.
 """
+
 from __future__ import annotations
 
 import pytest
@@ -21,6 +22,7 @@ def client(monkeypatch):
         return True
 
     monkeypatch.setattr(main, "_check_db", _ok_db)
+
     async def _ok_storage():
         return True
 
@@ -50,6 +52,7 @@ async def test_health_db_down(monkeypatch):
         return True
 
     monkeypatch.setattr(main, "_check_db", _bad_db)
+
     async def _ok_storage():
         return True
 

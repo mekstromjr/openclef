@@ -86,9 +86,13 @@
                 type="button"
                 aria-pressed={scoreTheme.choice === theme.value}
                 onclick={() => void setTheme(theme.value).catch(() => {})}
-                class="flex-1 px-1.5 py-1 max-sm:py-2.5 text-xs {scoreTheme.choice === theme.value ? 'bg-clef-claret text-clef-ivory' : 'text-clef-stone-300 hover:bg-clef-graphite-500'}"
+                class="flex-1 px-1.5 py-1 max-sm:py-2.5 text-xs {scoreTheme.choice === theme.value
+                  ? 'bg-clef-claret text-clef-ivory'
+                  : 'text-clef-stone-300 hover:bg-clef-graphite-500'}"
                 data-testid="theme-{theme.value}"
-              >{theme.label}</button>
+              >
+                {theme.label}
+              </button>
             {/each}
           </div>
         </div>
@@ -96,22 +100,30 @@
           href="/docs"
           onclick={close}
           class="block px-3 py-2 max-sm:py-3 text-sm text-clef-ivory hover:bg-clef-graphite-500"
-        >Documentation</a>
+        >
+          Documentation
+        </a>
         <a
           href="/recently-deleted"
           onclick={close}
           class="block px-3 py-2 max-sm:py-3 text-sm text-clef-ivory hover:bg-clef-graphite-500"
-        >Recently deleted</a>
+        >
+          Recently deleted
+        </a>
         <a
           href="/settings"
           onclick={close}
           class="block px-3 py-2 max-sm:py-3 text-sm text-clef-ivory hover:bg-clef-graphite-500"
-        >Settings</a>
+        >
+          Settings
+        </a>
         <button
           type="button"
           onclick={doLogout}
           class="w-full text-left px-3 py-2 max-sm:py-3 text-sm text-clef-ivory hover:bg-clef-graphite-500"
-        >Log out</button>
+        >
+          Log out
+        </button>
       </div>
     {/if}
   </div>

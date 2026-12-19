@@ -5,12 +5,7 @@
   import { onDestroy, onMount } from 'svelte';
   import { ApiError, api } from '$lib/api';
   import RestoreBackup from './RestoreBackup.svelte';
-  import {
-    failedSinceLastGood,
-    formatSize,
-    nextBackup,
-    type Operations
-  } from '$lib/operations/operations';
+  import { failedSinceLastGood, formatSize, nextBackup, type Operations } from '$lib/operations/operations';
 
   let ops = $state<Operations | null>(null);
   let error = $state<string | null>(null);
@@ -23,7 +18,6 @@
 
   const when = (iso: string) =>
     new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-  const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 
   onMount(load);
   onDestroy(() => clearTimeout(poll));
@@ -108,9 +102,10 @@
         Back up now
       </button>
       <p class="text-xs text-clef-stone-300/70">
-        Each backup holds the database and a list of the stored files, kept {ops.backups.retention_days} days
-        under <code>backups/</code> in OpenClef's storage. Back up that storage too: a download holds the
-        library, setlists, notes and accounts, not the music files.
+        Each backup holds the database and a list of the stored files, kept {ops.backups.retention_days} days under
+        <code>backups/</code>
+        in OpenClef's storage. Back up that storage too: a download holds the library, setlists, notes and accounts, not the
+        music files.
         <a href="/docs/guides/backups" class="underline hover:text-clef-ivory">How to restore</a>
       </p>
       {#if ops.backups.recent.length}
@@ -129,8 +124,10 @@
                     href="/api/v1/admin/operations/backups/{run.id}/download"
                     download
                     class="underline text-clef-stone-300 hover:text-clef-ivory"
-                    data-testid="backup-download">Download</a
+                    data-testid="backup-download"
                   >
+                    Download
+                  </a>
                 {/if}
               </li>
             {/each}
@@ -143,8 +140,8 @@
       <div class="space-y-2" data-testid="restore-section">
         <h3 class="text-xs uppercase tracking-wide text-clef-stone-300/70">Restore a backup</h3>
         <p class="text-xs text-clef-stone-300/70">
-          This install has no music and no other accounts yet, so it can be filled from a backup. Your account here
-          is replaced by the backup's accounts. Once anything is added, this goes away.
+          This install has no music and no other accounts yet, so it can be filled from a backup. Your account here is
+          replaced by the backup's accounts. Once anything is added, this goes away.
         </p>
         <RestoreBackup endpoint="/api/v1/admin/restore" onRestored={() => {}} />
       </div>
@@ -153,7 +150,9 @@
     <div class="space-y-1" data-testid="library-totals">
       <h3 class="text-xs uppercase tracking-wide text-clef-stone-300/70">Library</h3>
       <p class="text-sm">
-        {ops.totals.pieces} piece{ops.totals.pieces === 1 ? '' : 's'}, {ops.totals.parts} part{ops.totals.parts === 1 ? '' : 's'},
+        {ops.totals.pieces} piece{ops.totals.pieces === 1 ? '' : 's'}, {ops.totals.parts} part{ops.totals.parts === 1
+          ? ''
+          : 's'},
         {formatSize(ops.totals.stored_bytes)} stored
       </p>
       <p class="text-xs text-clef-stone-300/70">
@@ -161,7 +160,9 @@
         {#if ops.schema_status.up_to_date}
           database up to date
         {:else}
-          <span class="text-clef-claret">database at {ops.schema_status.current ?? 'nothing'}, expected {ops.schema_status.expected}</span>
+          <span class="text-clef-claret">
+            database at {ops.schema_status.current ?? 'nothing'}, expected {ops.schema_status.expected}
+          </span>
         {/if}
       </p>
       {#if missing}
@@ -181,7 +182,9 @@
   {/if}
 
   <p class="text-xs text-clef-stone-300/70">
-    Deleted pieces, parts and setlists wait in <a href="/recently-deleted" class="underline hover:text-clef-ivory">Recently deleted</a>, where anyone can restore them.
+    Deleted pieces, parts and setlists wait in <a href="/recently-deleted" class="underline hover:text-clef-ivory">
+      Recently deleted
+    </a>, where anyone can restore them.
   </p>
 
   {#if notice}<p class="text-sm text-clef-gold" role="status">{notice}</p>{/if}

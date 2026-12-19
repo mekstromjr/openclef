@@ -8,6 +8,7 @@ can fill. Nothing is saved here: the upload dialog fills its form, and
 An unreachable or busy MusicBrainz is a 503 `lookup_unavailable`, never
 a failed upload: the person types the details in themselves.
 """
+
 from __future__ import annotations
 
 import uuid

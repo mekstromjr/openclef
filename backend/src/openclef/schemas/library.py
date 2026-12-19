@@ -1,4 +1,5 @@
 """Pieces, parts, tracks, uploads, lookups and the library listing."""
+
 from __future__ import annotations
 
 import uuid
@@ -220,7 +221,7 @@ class ArrangementDetail(ArrangementRead):
     tracks: list[TrackRead] = []
     tags: list[str]
     # Setlists this piece is on. Deleting it leaves a "deleted" entry there.
-    setlists: list["SetlistRef"] = []
+    setlists: list[SetlistRef] = []
     # Setlists the viewer can't see that still hold the piece, so the delete
     # confirmation can count them. A count only: names would leak (openclef#62).
     hidden_setlist_count: int = 0

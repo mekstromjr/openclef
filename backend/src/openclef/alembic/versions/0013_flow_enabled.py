@@ -3,6 +3,7 @@
 Revision ID: 0013_flow_enabled
 Revises: 0012_display_copies
 """
+
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -18,7 +19,9 @@ depends_on: str | Sequence[str] | None = None
 
 def upgrade() -> None:
     # Existing flows stay on.
-    op.add_column("part_flows", sa.Column("enabled", sa.Boolean(), server_default=sa.true(), nullable=False))
+    op.add_column(
+        "part_flows", sa.Column("enabled", sa.Boolean(), server_default=sa.true(), nullable=False)
+    )
 
 
 def downgrade() -> None:

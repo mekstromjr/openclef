@@ -4,6 +4,7 @@ The fake provider has its own RSA key and serves discovery, JWKS and a
 token endpoint through httpx.MockTransport, so the real code path runs:
 redirect, PKCE, code exchange, signature and claim checks.
 """
+
 from __future__ import annotations
 
 import base64
@@ -49,12 +50,15 @@ class FakeProvider:
     def handler(self, request: httpx.Request) -> httpx.Response:
         path = request.url.path
         if path.endswith("/.well-known/openid-configuration"):
-            return httpx.Response(200, json={
-                "issuer": ISSUER + "/",
-                "authorization_endpoint": "https://idp.example.test/application/o/authorize/",
-                "token_endpoint": "https://idp.example.test/application/o/token/",
-                "jwks_uri": f"{ISSUER}/jwks/",
-            })
+            return httpx.Response(
+                200,
+                json={
+                    "issuer": ISSUER + "/",
+                    "authorization_endpoint": "https://idp.example.test/application/o/authorize/",
+                    "token_endpoint": "https://idp.example.test/application/o/token/",
+                    "jwks_uri": f"{ISSUER}/jwks/",
+                },
+            )
         if path.endswith("/jwks/"):
             return httpx.Response(200, json={"keys": [self.key.as_dict(private=False)]})
         if path.endswith("/token/"):
@@ -69,9 +73,11 @@ class FakeProvider:
         issued = self.issued_codes.pop(form.get("code"), None)
         if issued is None:
             return httpx.Response(400, json={"error": "invalid_grant"})
-        challenge = base64.urlsafe_b64encode(
-            hashlib.sha256(form["code_verifier"].encode()).digest()
-        ).rstrip(b"=").decode()
+        challenge = (
+            base64.urlsafe_b64encode(hashlib.sha256(form["code_verifier"].encode()).digest())
+            .rstrip(b"=")
+            .decode()
+        )
         if challenge != issued["code_challenge"]:
             return httpx.Response(400, json={"error": "invalid_grant", "detail": "pkce"})
         now = int(time.time())
@@ -86,7 +92,9 @@ class FakeProvider:
         }
         signing_key = self.sign_with or self.key
         token = jwt.encode({"alg": "RS256", "kid": "key-1"}, claims, signing_key)
-        return httpx.Response(200, json={"id_token": token, "access_token": "x", "token_type": "Bearer"})
+        return httpx.Response(
+            200, json={"id_token": token, "access_token": "x", "token_type": "Bearer"}
+        )
 
 
 @pytest.fixture
@@ -98,7 +106,9 @@ def provider(monkeypatch):
     monkeypatch.setenv("OPENCLEF_OIDC_REDIRECT_URI", REDIRECT_URI)
     monkeypatch.setenv("OPENCLEF_OIDC_PROVIDER_NAME", "Authentik")
     monkeypatch.setenv("OPENCLEF_OIDC_ADMIN_GROUP", "openclef-admins")
-    monkeypatch.setattr(oidc, "http_client", lambda: httpx.AsyncClient(transport=httpx.MockTransport(fake.handler)))
+    monkeypatch.setattr(
+        oidc, "http_client", lambda: httpx.AsyncClient(transport=httpx.MockTransport(fake.handler))
+    )
     oidc.reset_cache()
     yield fake
     oidc.reset_cache()
@@ -159,7 +169,8 @@ async def test_no_sso_before_first_run_setup(app_kit, provider):
 async def test_first_sign_in_creates_regular_user(app_kit, provider):
     await _seed(app_kit)
     r = await _sign_in_with_sso(
-        app_kit, provider,
+        app_kit,
+        provider,
         {"sub": "sub-relative", "preferred_username": "relative"},
         next_path="/arrangements/abc",
     )
@@ -185,7 +196,11 @@ async def test_second_sign_in_matches_by_sub(app_kit, provider):
 
 async def test_admin_group_grants_admin(app_kit, provider):
     await _seed(app_kit)
-    await _sign_in_with_sso(app_kit, provider, {"sub": "sub-2", "preferred_username": "helper", "groups": ["openclef-admins"]})
+    await _sign_in_with_sso(
+        app_kit,
+        provider,
+        {"sub": "sub-2", "preferred_username": "helper", "groups": ["openclef-admins"]},
+    )
     assert (await app_kit.client.get("/api/v1/auth/me")).json()["role"] == "admin"
 
 
@@ -207,7 +222,9 @@ async def test_name_clash_never_takes_over_native_account(app_kit, provider):
 
 async def test_open_redirect_is_neutralised(app_kit, provider):
     await _seed(app_kit)
-    r = await _sign_in_with_sso(app_kit, provider, {"sub": "sub-3"}, next_path="//evil.example/steal")
+    r = await _sign_in_with_sso(
+        app_kit, provider, {"sub": "sub-3"}, next_path="//evil.example/steal"
+    )
     assert r.headers["location"] == "/"
 
 
@@ -219,7 +236,9 @@ async def test_state_mismatch_is_rejected(app_kit, provider):
     provider.claims = {"sub": "sub-4"}
     start = await app_kit.client.get("/api/v1/auth/oidc/login")
     callback = provider.authorize(start.headers["location"])
-    r = await app_kit.client.get("/api/v1/auth/oidc/callback", params={**callback, "state": "forged"})
+    r = await app_kit.client.get(
+        "/api/v1/auth/oidc/callback", params={**callback, "state": "forged"}
+    )
     assert _sso_error(r) == "state_mismatch"
     assert (await app_kit.client.get("/api/v1/auth/me")).status_code == 401
 
@@ -255,7 +274,9 @@ async def test_expired_token_is_rejected(app_kit, provider):
 async def test_user_cancelling_at_provider(app_kit, provider):
     await _seed(app_kit)
     await app_kit.client.get("/api/v1/auth/oidc/login")
-    r = await app_kit.client.get("/api/v1/auth/oidc/callback", params={"error": "access_denied", "state": "x"})
+    r = await app_kit.client.get(
+        "/api/v1/auth/oidc/callback", params={"error": "access_denied", "state": "x"}
+    )
     assert _sso_error(r) == "access_denied"
 
 
@@ -269,19 +290,25 @@ async def test_callback_without_flow_cookie(app_kit, provider):
 
 
 async def _native_login(kit, username="owner"):
-    r = await kit.client.post("/api/v1/auth/login", json={"username": username, "password": PASSWORD})
+    r = await kit.client.post(
+        "/api/v1/auth/login", json={"username": username, "password": PASSWORD}
+    )
     assert r.status_code == 200
 
 
 async def test_link_existing_account_then_sign_in_with_sso(app_kit, provider):
     await _seed(app_kit, "owner")
     await _native_login(app_kit)
-    r = await _sign_in_with_sso(app_kit, provider, {"sub": "sub-owner"}, next_path="/settings", link=True)
+    r = await _sign_in_with_sso(
+        app_kit, provider, {"sub": "sub-owner"}, next_path="/settings", link=True
+    )
     assert r.headers["location"] == "/settings"
     assert (await app_kit.client.get("/api/v1/auth/me")).json()["sso_linked"] is True
 
     await app_kit.client.post("/api/v1/auth/logout")
-    await _sign_in_with_sso(app_kit, provider, {"sub": "sub-owner", "preferred_username": "whoever"})
+    await _sign_in_with_sso(
+        app_kit, provider, {"sub": "sub-owner", "preferred_username": "whoever"}
+    )
     me = (await app_kit.client.get("/api/v1/auth/me")).json()
     assert me["username"] == "owner" and me["role"] == "admin"
 
@@ -350,5 +377,12 @@ async def test_sso_only_account_cannot_unlink(app_kit, provider):
 
 def test_safe_next():
     assert oidc.safe_next("/arrangements/1?x=2") == "/arrangements/1?x=2"
-    for hostile in ("//evil.example", "https://evil.example", "/\\evil.example", "", None, "settings"):
+    for hostile in (
+        "//evil.example",
+        "https://evil.example",
+        "/\\evil.example",
+        "",
+        None,
+        "settings",
+    ):
         assert oidc.safe_next(hostile) == "/"

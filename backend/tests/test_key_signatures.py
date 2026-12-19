@@ -1,4 +1,5 @@
 """The key_signature DB enum and the Python enum stay identical, in order."""
+
 from __future__ import annotations
 
 import json
@@ -13,8 +14,10 @@ from tests.pdf_fixtures import make_pdf
 
 async def test_db_enum_matches_python_enum_in_order(session):
     labels = (
-        await session.execute(text("SELECT unnest(enum_range(NULL::key_signature))::text"))
-    ).scalars().all()
+        (await session.execute(text("SELECT unnest(enum_range(NULL::key_signature))::text")))
+        .scalars()
+        .all()
+    )
     assert labels == [key.value for key in KeySignature]
     assert len([key for key in KeySignature if key.value.endswith(("major", "minor"))]) == 30
 

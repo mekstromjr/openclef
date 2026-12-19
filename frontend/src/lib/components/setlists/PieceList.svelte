@@ -57,7 +57,14 @@
 >
   <div class="flex items-center gap-2 border-b border-clef-graphite-500 px-4 py-3">
     <h2 class="min-w-0 flex-1 truncate text-sm font-medium">{name}</h2>
-    <button type="button" onclick={onClose} class="rounded p-1.5 text-clef-stone-300 hover:bg-clef-graphite-700 hover:text-clef-ivory" aria-label="Close piece list"><Icon name="close" /></button>
+    <button
+      type="button"
+      onclick={onClose}
+      class="rounded p-1.5 text-clef-stone-300 hover:bg-clef-graphite-700 hover:text-clef-ivory"
+      aria-label="Close piece list"
+    >
+      <Icon name="close" />
+    </button>
   </div>
   <ol bind:this={list} class="flex-1 overflow-y-auto py-1">
     {#each rows as row (row.id)}
@@ -68,12 +75,18 @@
             type="button"
             onclick={() => onChoose(playIndex)}
             aria-current={row.current ? 'true' : undefined}
-            class="flex w-full items-baseline gap-3 px-4 py-2.5 text-left hover:bg-clef-graphite-700 focus-visible:bg-clef-graphite-700 focus-visible:outline-none {row.current ? 'border-l-2 border-clef-claret bg-clef-graphite-700/60 pl-3.5' : ''}"
+            class="flex w-full items-baseline gap-3 px-4 py-2.5 text-left hover:bg-clef-graphite-700 focus-visible:bg-clef-graphite-700 focus-visible:outline-none {row.current
+              ? 'border-l-2 border-clef-claret bg-clef-graphite-700/60 pl-3.5'
+              : ''}"
             data-testid="piece-row"
           >
             <span class="w-6 shrink-0 text-right text-sm tabular-nums text-clef-stone-300/70">{row.position}</span>
             <span class="min-w-0 flex-1">
-              <span class="block line-clamp-2 break-words leading-snug {row.current ? 'font-medium text-clef-ivory' : ''}">{row.title}</span>
+              <span
+                class="block line-clamp-2 break-words leading-snug {row.current ? 'font-medium text-clef-ivory' : ''}"
+              >
+                {row.title}
+              </span>
               {#if row.part}<span class="block truncate text-xs text-clef-stone-300/70">{row.part}</span>{/if}
             </span>
             {#if row.current}<span class="shrink-0 text-xs text-clef-claret">Playing</span>{/if}

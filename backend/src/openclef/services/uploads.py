@@ -6,6 +6,7 @@ magic bytes, enforces the size cap and computes the SHA-256, pypdf then
 inspects the same file, and a second pass streams it to storage. Nothing
 holds the whole PDF in memory, and nothing re-downloads it from storage.
 """
+
 from __future__ import annotations
 
 import hashlib

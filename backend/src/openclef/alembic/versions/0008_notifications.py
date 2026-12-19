@@ -3,6 +3,7 @@
 Revision ID: 0008_notifications
 Revises: 0007_part_type_part
 """
+
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -21,21 +22,44 @@ def upgrade() -> None:
     op.create_table(
         "notifications",
         sa.Column("id", sa.Uuid(), primary_key=True),
-        sa.Column("user_id", sa.Uuid(), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+        sa.Column(
+            "user_id", sa.Uuid(), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        ),
         sa.Column("kind", sa.Text(), nullable=False),
-        sa.Column("actor_id", sa.Uuid(), sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
+        sa.Column(
+            "actor_id", sa.Uuid(), sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+        ),
         sa.Column("actor_name", sa.Text(), nullable=True),
-        sa.Column("arrangement_id", sa.Uuid(), sa.ForeignKey("arrangements.id", ondelete="SET NULL"), nullable=True),
+        sa.Column(
+            "arrangement_id",
+            sa.Uuid(),
+            sa.ForeignKey("arrangements.id", ondelete="SET NULL"),
+            nullable=True,
+        ),
         sa.Column("arrangement_name", sa.Text(), nullable=True),
-        sa.Column("setlist_id", sa.Uuid(), sa.ForeignKey("setlists.id", ondelete="SET NULL"), nullable=True),
+        sa.Column(
+            "setlist_id",
+            sa.Uuid(),
+            sa.ForeignKey("setlists.id", ondelete="SET NULL"),
+            nullable=True,
+        ),
         sa.Column("setlist_name", sa.Text(), nullable=True),
-        sa.Column("group_id", sa.Uuid(), sa.ForeignKey("groups.id", ondelete="SET NULL"), nullable=True),
+        sa.Column(
+            "group_id", sa.Uuid(), sa.ForeignKey("groups.id", ondelete="SET NULL"), nullable=True
+        ),
         sa.Column("group_name", sa.Text(), nullable=True),
         sa.Column("data", postgresql.JSONB(), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("clock_timestamp()"), nullable=False),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("clock_timestamp()"),
+            nullable=False,
+        ),
         sa.Column("read_at", sa.DateTime(timezone=True), nullable=True),
     )
-    op.create_index("ix_notifications_user_created", "notifications", ["user_id", sa.text("created_at DESC")])
+    op.create_index(
+        "ix_notifications_user_created", "notifications", ["user_id", sa.text("created_at DESC")]
+    )
 
 
 def downgrade() -> None:

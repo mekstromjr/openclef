@@ -2,6 +2,7 @@
 setlists (test_setlist_shares); pieces need no sharing, since the library is
 shared (openclef#85). These tests drive the API.
 """
+
 from __future__ import annotations
 
 import pytest
@@ -17,7 +18,9 @@ async def _group(kit, name="Choir") -> dict:
 
 
 async def _add(kit, group, member) -> None:
-    r = await kit.client.post(f"/api/v1/groups/{group['id']}/members", json={"user_id": str(member.id)})
+    r = await kit.client.post(
+        f"/api/v1/groups/{group['id']}/members", json={"user_id": str(member.id)}
+    )
     assert r.status_code == 201, r.text
 
 
@@ -68,7 +71,9 @@ async def test_only_the_owner_manages(app_kit):
     r = await app_kit.client.post(f"/api/v1/groups/{gid}/members", json={"user_id": str(bob.id)})
     assert (r.status_code, r.json()["detail"]) == (409, "already_member")
     tombstone = await _user(app_kit, "__deleted__")
-    r = await app_kit.client.post(f"/api/v1/groups/{gid}/members", json={"user_id": str(tombstone.id)})
+    r = await app_kit.client.post(
+        f"/api/v1/groups/{gid}/members", json={"user_id": str(tombstone.id)}
+    )
     assert (r.status_code, r.json()["detail"]) == (422, "user_not_found")
     r = await app_kit.client.patch(f"/api/v1/groups/{gid}", json={"name": "Chamber Choir"})
     assert r.json()["name"] == "Chamber Choir"

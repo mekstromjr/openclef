@@ -54,7 +54,12 @@
     }
     try {
       const fresh = await api.get<DeletionPlan>(`/api/v1/users/${user.id}/deletion-plan`);
-      if (reload) picks = keepPicks(fresh, picks, candidates.map((p) => p.id));
+      if (reload)
+        picks = keepPicks(
+          fresh,
+          picks,
+          candidates.map((p) => p.id)
+        );
       plan = fresh;
     } catch (e) {
       error = deletionErrorMessage(e);
@@ -90,7 +95,6 @@
   function plural(count: number, one: string, many: string) {
     return `${count} ${count === 1 ? one : many}`;
   }
-
 </script>
 
 <Modal
@@ -121,7 +125,9 @@
         {/if}
       </p>
       {#if !keepsNothing}
-        <p class="text-clef-stone-300">These are shared with others, so they're kept and handed on. Pick who gets each one.</p>
+        <p class="text-clef-stone-300">
+          These are shared with others, so they're kept and handed on. Pick who gets each one.
+        </p>
       {/if}
 
       {#if plan.setlists.length}
@@ -154,7 +160,9 @@
             <label class="flex flex-wrap items-center gap-2" data-testid="kept-group">
               <span class="flex-1 min-w-40 truncate">
                 {group.name}
-                <span class="text-xs text-clef-stone-300/70">{plural(group.members.length, 'other member', 'other members')}, shares kept</span>
+                <span class="text-xs text-clef-stone-300/70">
+                  {plural(group.members.length, 'other member', 'other members')}, shares kept
+                </span>
               </span>
               <select
                 value={groupOwner(plan, picks, group.id)}
@@ -182,11 +190,20 @@
     {#if error}<p class="text-clef-claret" role="alert">{error}</p>{/if}
 
     <div class="flex justify-end gap-2">
-      <button type="button" onclick={() => (user = null)} disabled={busy} class="px-4 py-2 rounded text-clef-stone-300 hover:text-clef-ivory">
+      <button
+        type="button"
+        onclick={() => (user = null)}
+        disabled={busy}
+        class="px-4 py-2 rounded text-clef-stone-300 hover:text-clef-ivory"
+      >
         {refused ? 'Close' : 'Cancel'}
       </button>
       {#if !refused}
-        <button type="submit" disabled={busy || plan === null} class="px-4 py-2 rounded bg-clef-claret text-clef-ivory font-medium hover:bg-clef-claret/90 disabled:opacity-50">
+        <button
+          type="submit"
+          disabled={busy || plan === null}
+          class="px-4 py-2 rounded bg-clef-claret text-clef-ivory font-medium hover:bg-clef-claret/90 disabled:opacity-50"
+        >
           {busy ? 'Deleting…' : `Delete ${user?.username ?? ''}`}
         </button>
       {/if}

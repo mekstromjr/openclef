@@ -1,10 +1,11 @@
 """Background MusicBrainz lookups after a multi-file upload (openclef#42)."""
+
 from __future__ import annotations
 
 import asyncio
 import json
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
@@ -22,6 +23,7 @@ from openclef.workers.tasks import look_up_piece
 from tests.pdf_fixtures import make_pdf
 from tests.test_musicbrainz import MOONLIGHT, FakeMusicBrainz
 from tests.test_routers_lookup import _signed_in
+
 
 class NothingFound(FakeMusicBrainz):
     def __call__(self, request: httpx.Request) -> httpx.Response:
@@ -61,7 +63,10 @@ async def _upload(kit, *, enrich=True, batch=None, **meta):
 async def _run(kit, redis_client, job_id, fake=None, attempts=6):
     async with kit.sessionmaker() as s:
         return await run_lookup(
-            s, musicbrainz(redis_client, fake or FakeMusicBrainz()), uuid.UUID(job_id), attempts_allowed=attempts
+            s,
+            musicbrainz(redis_client, fake or FakeMusicBrainz()),
+            uuid.UUID(job_id),
+            attempts_allowed=attempts,
         )
 
 
@@ -72,7 +77,11 @@ async def _job(kit, job_id) -> EnrichmentJob:
 
 async def _notifications(kit) -> list[Notification]:
     async with kit.sessionmaker() as s:
-        return list((await s.execute(select(Notification).where(Notification.kind == "lookups_finished"))).scalars())
+        return list(
+            (
+                await s.execute(select(Notification).where(Notification.kind == "lookups_finished"))
+            ).scalars()
+        )
 
 
 def _queued() -> list[str]:
@@ -104,7 +113,9 @@ async def test_a_stored_default_no_longer_starts_lookups(app_kit):
     """The per-user default lost its switch: only an upload that asks gets
     a lookup, whatever is stored."""
     await _signed_in(app_kit)
-    r = await app_kit.client.patch("/api/v1/users/me/settings", json={"enrichment_default_enabled": True})
+    r = await app_kit.client.patch(
+        "/api/v1/users/me/settings", json={"enrichment_default_enabled": True}
+    )
     assert r.status_code == 200, r.text
     r = await app_kit.client.post(
         "/api/v1/arrangements/upload",
@@ -128,7 +139,9 @@ async def test_a_lookup_lost_for_a_day_stops_showing(app_kit):
     body = await _upload(app_kit, title="Moonlight Sonata")
     async with app_kit.sessionmaker() as s:
         await s.execute(
-            update(EnrichmentJob).values(created_at=datetime.now(timezone.utc) - timedelta(days=1, minutes=1))
+            update(EnrichmentJob).values(
+                created_at=datetime.now(UTC) - timedelta(days=1, minutes=1)
+            )
         )
         await s.commit()
     detail = (await app_kit.client.get(f"/api/v1/arrangements/{body['arrangement']['id']}")).json()
@@ -164,7 +177,11 @@ async def test_the_lookup_searches_with_the_pieces_current_details(app_kit, redi
     piece_id = body["arrangement"]["id"]
     await app_kit.client.patch(
         f"/api/v1/arrangements/{piece_id}",
-        json={"title": "Piano Sonata No. 14", "opus_catalog_number": "Op. 27 No. 2", "arranger": ["Liszt"]},
+        json={
+            "title": "Piano Sonata No. 14",
+            "opus_catalog_number": "Op. 27 No. 2",
+            "arranger": ["Liszt"],
+        },
     )
     fake = FakeMusicBrainz()
     await _run(app_kit, redis_client, body["enrichment_job_id"], fake)
@@ -175,7 +192,10 @@ async def test_the_lookup_searches_with_the_pieces_current_details(app_kit, redi
 async def test_nothing_found_is_no_match_and_shows_nothing(app_kit, redis_client):
     await _signed_in(app_kit)
     body = await _upload(app_kit, title="My Own Tune", composer=["Nobody"])
-    assert await _run(app_kit, redis_client, body["enrichment_job_id"], NothingFound()) == Status.NO_MATCH
+    assert (
+        await _run(app_kit, redis_client, body["enrichment_job_id"], NothingFound())
+        == Status.NO_MATCH
+    )
     piece = (await app_kit.client.get(f"/api/v1/arrangements/{body['arrangement']['id']}")).json()
     assert piece["lookup"] is None
 
@@ -227,7 +247,7 @@ async def test_a_deleted_piece_is_not_looked_up(app_kit, redis_client):
     await _signed_in(app_kit)
     body = await _upload(app_kit, title="Moonlight Sonata")
     async with app_kit.sessionmaker() as s:
-        await s.execute(update(Arrangement).values(deleted_at=datetime.now(timezone.utc)))
+        await s.execute(update(Arrangement).values(deleted_at=datetime.now(UTC)))
         await s.commit()
     fake = FakeMusicBrainz()
     assert await _run(app_kit, redis_client, body["enrichment_job_id"], fake) == Status.NO_MATCH
@@ -238,7 +258,9 @@ async def test_busy_musicbrainz_is_tried_again_later(app_kit, redis_client):
     await _signed_in(app_kit)
     body = await _upload(app_kit, title="Moonlight Sonata")
     with pytest.raises(TryLater):
-        await _run(app_kit, redis_client, body["enrichment_job_id"], FakeMusicBrainz(busy=100), attempts=2)
+        await _run(
+            app_kit, redis_client, body["enrichment_job_id"], FakeMusicBrainz(busy=100), attempts=2
+        )
     job = await _job(app_kit, body["enrichment_job_id"])
     assert job.status == Status.PENDING and job.attempts == 1
     assert await _notifications(app_kit) == []
@@ -250,7 +272,10 @@ async def test_the_last_try_marks_the_job_failed_and_tells_the_uploader(app_kit,
     job_id = body["enrichment_job_id"]
     with pytest.raises(TryLater):
         await _run(app_kit, redis_client, job_id, FakeMusicBrainz(busy=100), attempts=2)
-    assert await _run(app_kit, redis_client, job_id, FakeMusicBrainz(busy=100), attempts=2) == Status.FAILED
+    assert (
+        await _run(app_kit, redis_client, job_id, FakeMusicBrainz(busy=100), attempts=2)
+        == Status.FAILED
+    )
     job = await _job(app_kit, job_id)
     assert job.attempts == 2 and job.error_message
     [sent] = await _notifications(app_kit)
@@ -291,9 +316,11 @@ async def test_two_lookups_ending_together_notify_once(app_kit, redis_client):
     await _signed_in(app_kit)
     batch = uuid.uuid4()
     jobs = [
-        (await _upload(app_kit, batch=batch, title=f"Moonlight Sonata {n}", composer=["Beethoven"]))[
-            "enrichment_job_id"
-        ]
+        (
+            await _upload(
+                app_kit, batch=batch, title=f"Moonlight Sonata {n}", composer=["Beethoven"]
+            )
+        )["enrichment_job_id"]
         for n in range(8)
     ]
     await asyncio.gather(*(_run(app_kit, redis_client, job_id) for job_id in jobs))
@@ -331,7 +358,8 @@ async def test_filling_from_musicbrainz_answers_the_suggestion(app_kit, redis_cl
     piece_id = body["arrangement"]["id"]
     await _run(app_kit, redis_client, body["enrichment_job_id"])
     r = await app_kit.client.post(
-        f"/api/v1/arrangements/{piece_id}/musicbrainz", json={"work_id": MOONLIGHT, "fields": ["key_signature"]}
+        f"/api/v1/arrangements/{piece_id}/musicbrainz",
+        json={"work_id": MOONLIGHT, "fields": ["key_signature"]},
     )
     assert r.status_code == 200, r.text
     assert r.json()["lookup"] is None
@@ -380,10 +408,18 @@ def test_lookup_retries_follow_one_rule_and_end_in_giving_up():
     assert options["on_retry_exhausted"] == "lookup_gave_up"
     assert broker.get_actor("lookup_gave_up") is not None
     assert _retry_lookup(50, TryLater("busy")) is True
-    assert [_retry_lookup(n, RuntimeError("db down")) for n in range(5)] == [True, True, True, False, False]
+    assert [_retry_lookup(n, RuntimeError("db down")) for n in range(5)] == [
+        True,
+        True,
+        True,
+        False,
+        False,
+    ]
 
 
-async def test_a_lookup_that_ran_out_of_retries_fails_and_its_batch_is_reported(app_kit, redis_client):
+async def test_a_lookup_that_ran_out_of_retries_fails_and_its_batch_is_reported(
+    app_kit, redis_client
+):
     from openclef.services.lookups import give_up
 
     await _signed_in(app_kit)
@@ -403,7 +439,10 @@ async def test_a_lookup_that_ran_out_of_retries_fails_and_its_batch_is_reported(
     assert await _notifications(app_kit) == []
 
     async with app_kit.sessionmaker() as s:
-        assert await give_up(s, uuid.UUID(second["enrichment_job_id"]), error="kept failing") == Status.FAILED
+        assert (
+            await give_up(s, uuid.UUID(second["enrichment_job_id"]), error="kept failing")
+            == Status.FAILED
+        )
     job = await _job(app_kit, second["enrichment_job_id"])
     assert (job.status, job.error_message) == (Status.FAILED, "kept failing")
     (note,) = await _notifications(app_kit)

@@ -76,9 +76,7 @@
 <svelte:document onvisibilitychange={() => document.visibilityState === 'visible' && reconnected()} />
 
 <div class="min-h-screen flex flex-col">
-  <header
-    class="h-14 flex items-center justify-between gap-2 px-3 sm:px-6 border-b border-clef-graphite-500"
-  >
+  <header class="h-14 flex items-center justify-between gap-2 px-3 sm:px-6 border-b border-clef-graphite-500">
     <div class="flex min-w-0 items-center gap-3 sm:gap-5">
       <a href="/" class="flex min-h-11 items-center text-lg" aria-label="OpenClef home">
         <OpenClefWordmark />
@@ -86,11 +84,32 @@
       {#if authState.user}
         <!-- Links fill the bar's height, so they're easy to tap on a phone (openclef#44). -->
         <nav aria-label="Main" class="flex items-center gap-1 sm:gap-2 text-sm">
-          <a href="/" class="flex min-h-11 items-center px-1.5 {section === 'library' ? 'text-clef-ivory' : 'text-clef-stone-300 hover:text-clef-ivory'}" aria-current={section === 'library' ? 'page' : undefined}>Library</a>
-          <a href="/setlists" class="flex min-h-11 items-center px-1.5 {section === 'setlists' ? 'text-clef-ivory' : 'text-clef-stone-300 hover:text-clef-ivory'}" aria-current={section === 'setlists' ? 'page' : undefined}>Setlists</a>
+          <a
+            href="/"
+            class="flex min-h-11 items-center px-1.5 {section === 'library'
+              ? 'text-clef-ivory'
+              : 'text-clef-stone-300 hover:text-clef-ivory'}"
+            aria-current={section === 'library' ? 'page' : undefined}
+          >
+            Library
+          </a>
+          <a
+            href="/setlists"
+            class="flex min-h-11 items-center px-1.5 {section === 'setlists'
+              ? 'text-clef-ivory'
+              : 'text-clef-stone-300 hover:text-clef-ivory'}"
+            aria-current={section === 'setlists' ? 'page' : undefined}
+          >
+            Setlists
+          </a>
         </nav>
         {#if authState.offline}
-          <span class="rounded-full border border-clef-gold/50 px-2 py-0.5 text-xs text-clef-gold" title="The server can't be reached. Setlists saved on this device still play.">Offline</span>
+          <span
+            class="rounded-full border border-clef-gold/50 px-2 py-0.5 text-xs text-clef-gold"
+            title="The server can't be reached. Setlists saved on this device still play."
+          >
+            Offline
+          </span>
         {/if}
       {/if}
     </div>
@@ -102,11 +121,7 @@
 
   <main class="flex-1">
     {#if authState.loading}
-      <div
-        class="min-h-[60vh] flex items-center justify-center text-clef-stone-300/70 text-sm"
-      >
-        Loading…
-      </div>
+      <div class="min-h-[60vh] flex items-center justify-center text-clef-stone-300/70 text-sm">Loading…</div>
     {:else}
       {@render children()}
     {/if}

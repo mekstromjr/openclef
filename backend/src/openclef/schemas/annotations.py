@@ -1,4 +1,5 @@
 """Pencil markings over a part."""
+
 from __future__ import annotations
 
 import uuid

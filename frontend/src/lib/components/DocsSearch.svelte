@@ -69,8 +69,7 @@
             type="button"
             onclick={() => pick(hit)}
             onmouseenter={() => (activeIndex = i)}
-            class="block w-full text-left px-3 py-2 text-sm hover:bg-clef-graphite-500 {i ===
-            activeIndex
+            class="block w-full text-left px-3 py-2 text-sm hover:bg-clef-graphite-500 {i === activeIndex
               ? 'bg-clef-graphite-500'
               : ''}"
           >

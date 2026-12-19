@@ -6,6 +6,7 @@ and records how the suggestion was settled: a work chosen
 (`selected_candidate_id`) or put away (`dismissed_at`). Answers from
 MusicBrainz are cached in Redis (services.musicbrainz), not here.
 """
+
 from __future__ import annotations
 
 import uuid

@@ -11,6 +11,7 @@ Every save is a new revision; the layer points at the latest. A save
 names the revision it was based on, so a second device editing the same
 layer gets 409 instead of overwriting.
 """
+
 from __future__ import annotations
 
 import uuid
@@ -83,11 +84,16 @@ async def visible_layers(
 
 
 @router.get("/{part_id}/annotations", response_model=list[AnnotationLayerRead])
-async def list_annotations(part_id: uuid.UUID, user: CurrentUser, db: DbSession) -> list[AnnotationLayerRead]:
+async def list_annotations(
+    part_id: uuid.UUID, user: CurrentUser, db: DbSession
+) -> list[AnnotationLayerRead]:
     """The current user's layers on this part, and everyone else's general
     ones."""
     await load_part(db, part_id, user)
-    return [_read(layer, author, strokes, user) for layer, author, strokes in await visible_layers(db, part_id, user)]
+    return [
+        _read(layer, author, strokes, user)
+        for layer, author, strokes in await visible_layers(db, part_id, user)
+    ]
 
 
 @router.put(
@@ -123,11 +129,15 @@ async def save_annotations(
         raise HTTPException(status_code=409, detail="annotation_changed")
     try:
         if layer is None:
-            layer = Annotation(user_id=user.id, part_id=part_id, page_number=page_number, visibility=visibility)
+            layer = Annotation(
+                user_id=user.id, part_id=part_id, page_number=page_number, visibility=visibility
+            )
             db.add(layer)
             await db.flush()
         strokes = [stroke.model_dump() for stroke in payload.strokes]
-        revision = AnnotationRevision(annotation_id=layer.id, parent_revision_id=head, payload_jsonb={"strokes": strokes})
+        revision = AnnotationRevision(
+            annotation_id=layer.id, parent_revision_id=head, payload_jsonb={"strokes": strokes}
+        )
         db.add(revision)
         await db.flush()
         layer.current_revision_id = revision.id
@@ -176,7 +186,11 @@ async def export_with_notes(
         (True, AnnotationVisibility.GENERAL): mine_general,
         (False, AnnotationVisibility.GENERAL): others,
     }
-    order = {(False, AnnotationVisibility.GENERAL): 0, (True, AnnotationVisibility.GENERAL): 1, (True, AnnotationVisibility.PRIVATE): 2}
+    order = {
+        (False, AnnotationVisibility.GENERAL): 0,
+        (True, AnnotationVisibility.GENERAL): 1,
+        (True, AnnotationVisibility.PRIVATE): 2,
+    }
     chosen = sorted(
         (
             (order[key], layer, strokes)
@@ -199,7 +213,9 @@ async def export_with_notes(
     return Response(
         drawn,
         media_type="application/pdf",
-        headers={"Content-Disposition": content_disposition("attachment", f"{part.label} (notes).pdf")},
+        headers={
+            "Content-Disposition": content_disposition("attachment", f"{part.label} (notes).pdf")
+        },
     )
 
 

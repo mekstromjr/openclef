@@ -23,6 +23,7 @@ password unusable.
 rows (pg_stat_user_tables) moved since the last good backup, so no write
 path needs to remember to mark anything.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -155,7 +156,9 @@ def pg_dump_dumper(settings: Settings | None = None) -> Dumper:
         except FileNotFoundError:
             raise BackupError(f"{settings.pg_dump_path} not found") from None
         try:
-            _, stderr = await asyncio.wait_for(process.communicate(), settings.backup_dump_timeout_seconds)
+            _, stderr = await asyncio.wait_for(
+                process.communicate(), settings.backup_dump_timeout_seconds
+            )
         except TimeoutError:
             process.kill()
             await process.wait()
@@ -171,7 +174,9 @@ async def manifest(db: AsyncSession, *, created_at: datetime, version: str) -> d
     thumbnail and viewing copy, each practice track (those waiting in
     Recently deleted included), and removed parts' files still waiting to
     be erased."""
-    revision = (await db.execute(text("SELECT version_num FROM alembic_version"))).scalar_one_or_none()
+    revision = (
+        await db.execute(text("SELECT version_num FROM alembic_version"))
+    ).scalar_one_or_none()
     files: dict[str, dict] = {}
     rows = await db.execute(
         select(
@@ -185,19 +190,41 @@ async def manifest(db: AsyncSession, *, created_at: datetime, version: str) -> d
         ).order_by(Part.created_at, Part.id)
     )
     for part_id, key, size, sha256, thumb, display, display_size in rows:
-        files[key] = {"key": key, "kind": "upload", "part_id": str(part_id), "size": size, "sha256": sha256}
+        files[key] = {
+            "key": key,
+            "kind": "upload",
+            "part_id": str(part_id),
+            "size": size,
+            "sha256": sha256,
+        }
         if thumb and thumb not in files:
             files[thumb] = {"key": thumb, "kind": "thumbnail", "part_id": str(part_id)}
         if display and display not in files:
-            files[display] = {"key": display, "kind": "viewing_copy", "part_id": str(part_id), "size": display_size}
+            files[display] = {
+                "key": display,
+                "kind": "viewing_copy",
+                "part_id": str(part_id),
+                "size": display_size,
+            }
     for track_id, key, size, sha256 in await db.execute(
         select(Track.id, Track.storage_key, Track.file_size_bytes, Track.file_hash_sha256).order_by(
             Track.created_at, Track.id
         )
     ):
-        files.setdefault(key, {"key": key, "kind": "track", "track_id": str(track_id), "size": size, "sha256": sha256})
+        files.setdefault(
+            key,
+            {
+                "key": key,
+                "kind": "track",
+                "track_id": str(track_id),
+                "size": size,
+                "sha256": sha256,
+            },
+        )
     for key, purge_after in await db.execute(select(StoragePurge.key, StoragePurge.purge_after)):
-        files.setdefault(key, {"key": key, "kind": "removed", "purge_after": purge_after.isoformat()})
+        files.setdefault(
+            key, {"key": key, "kind": "removed", "purge_after": purge_after.isoformat()}
+        )
     return {
         "format": FORMAT_VERSION,
         "app": "openclef",
@@ -273,7 +300,9 @@ async def write_backup(
             )
         )
         await db.commit()
-        log.info("openclef.backup.done", key=key, bytes=size, files=len(listing["files"]), reason=reason)
+        log.info(
+            "openclef.backup.done", key=key, bytes=size, files=len(listing["files"]), reason=reason
+        )
     except Exception as exc:
         await db.rollback()
         message = str(exc) if isinstance(exc, BackupError) else f"{type(exc).__name__}: {exc}"
@@ -287,11 +316,16 @@ async def write_backup(
     return (await db.execute(select(BackupRun).where(BackupRun.id == run.id))).scalar_one()
 
 
-async def prune_backups(db: AsyncSession, storage: Storage, *, now: datetime, keep: timedelta) -> int:
+async def prune_backups(
+    db: AsyncSession, storage: Storage, *, now: datetime, keep: timedelta
+) -> int:
     """Delete archives older than `keep`, but never the newest good one:
     a library that hasn't changed in months still has a backup."""
     newest_ok = (
-        select(BackupRun.id).where(BackupRun.status == "ok").order_by(BackupRun.started_at.desc()).limit(1)
+        select(BackupRun.id)
+        .where(BackupRun.status == "ok")
+        .order_by(BackupRun.started_at.desc())
+        .limit(1)
     ).scalar_subquery()
     old = (
         await db.execute(
@@ -341,7 +375,10 @@ async def backup_step(
 
     last_ok = (
         await db.execute(
-            select(BackupRun.fingerprint).where(BackupRun.status == "ok").order_by(BackupRun.started_at.desc()).limit(1)
+            select(BackupRun.fingerprint)
+            .where(BackupRun.status == "ok")
+            .order_by(BackupRun.started_at.desc())
+            .limit(1)
         )
     ).scalar_one_or_none()
     last_attempt = (await db.execute(select(func.max(BackupRun.started_at)))).scalar_one()
@@ -356,7 +393,11 @@ async def backup_step(
     if not decision.due:
         return None
     return await write_backup(
-        db, storage, reason="requested" if requested else "changes", dumper=dumper, settings=settings
+        db,
+        storage,
+        reason="requested" if requested else "changes",
+        dumper=dumper,
+        settings=settings,
     )
 
 

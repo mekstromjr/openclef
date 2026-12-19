@@ -10,6 +10,7 @@ If users already exist, this is a no-op regardless of the env vars —
 operators can leave the env vars in place across deploys without
 risking accidental overwrites.
 """
+
 from __future__ import annotations
 
 import structlog
@@ -20,7 +21,6 @@ from openclef.auth.hashing import hash_password
 from openclef.config import get_settings
 from openclef.models.enums import UserRole
 from openclef.models.user import User
-
 
 log = structlog.get_logger()
 

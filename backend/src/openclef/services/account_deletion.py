@@ -14,6 +14,7 @@ The plan and the delete call the same `build_plan`, and the delete calls
 it again after taking its locks, so a setlist shared after the dialog
 opened is kept with its suggested owner.
 """
+
 from __future__ import annotations
 
 import uuid
@@ -76,7 +77,9 @@ async def build_plan(db: AsyncSession, account: User, admin: User) -> Plan:
     for gid, name, member in (
         await db.execute(
             select(Group.id, Group.name, GroupMember.user_id)
-            .outerjoin(GroupMember, and_(GroupMember.group_id == Group.id, GroupMember.user_id != uid))
+            .outerjoin(
+                GroupMember, and_(GroupMember.group_id == Group.id, GroupMember.user_id != uid)
+            )
             .outerjoin(User, User.id == GroupMember.user_id)
             .where(Group.owner_id == uid)
             .order_by(Group.name, Group.id, User.username)
@@ -130,10 +133,16 @@ async def build_plan(db: AsyncSession, account: User, admin: User) -> Plan:
             plan.private_setlists.append(sid)
 
     plan.pieces_kept = (
-        await db.execute(select(func.count()).select_from(Arrangement).where(Arrangement.added_by == uid))
+        await db.execute(
+            select(func.count()).select_from(Arrangement).where(Arrangement.added_by == uid)
+        )
     ).scalar_one()
 
-    named = {admin.id} | {s.default_owner for s in plan.setlists} | {m for g in plan.groups for m in g.members}
+    named = (
+        {admin.id}
+        | {s.default_owner for s in plan.setlists}
+        | {m for g in plan.groups for m in g.members}
+    )
     plan.names = await _usernames(db, named)
     return plan
 
@@ -178,12 +187,20 @@ async def _notify_new_owners(
     real = set(
         (
             await db.execute(
-                select(User.id).where(User.id.in_(counts), User.id != admin.id, User.username != tombstone_name)
+                select(User.id).where(
+                    User.id.in_(counts), User.id != admin.id, User.username != tombstone_name
+                )
             )
         ).scalars()
     )
     for user_id in sorted(real):
-        notify(db, [user_id], NotificationKind.ITEMS_TRANSFERRED, actor_name=account.username, data=counts[user_id])
+        notify(
+            db,
+            [user_id],
+            NotificationKind.ITEMS_TRANSFERRED,
+            actor_name=account.username,
+            data=counts[user_id],
+        )
 
 
 async def delete_account(
@@ -211,7 +228,12 @@ async def delete_account(
     own_setlists = {s.id for s in plan.setlists} | set(plan.private_setlists)
     kept_groups = {g.id: g for g in plan.groups}
     setlist_owner = await _resolve(
-        db, account, tombstone_name, setlists, {s.id: s.default_owner for s in plan.setlists}, own_setlists
+        db,
+        account,
+        tombstone_name,
+        setlists,
+        {s.id: s.default_owner for s in plan.setlists},
+        own_setlists,
     )
     if set(groups) - set(kept_groups):
         raise DeletionError("group_not_found")
@@ -230,7 +252,9 @@ async def delete_account(
         await db.execute(update(Setlist).where(Setlist.id == sid).values(owner_id=new_owner))
         # An owner isn't also shared with.
         await db.execute(
-            delete(SetlistShare).where(SetlistShare.setlist_id == sid, SetlistShare.user_id == new_owner)
+            delete(SetlistShare).where(
+                SetlistShare.setlist_id == sid, SetlistShare.user_id == new_owner
+            )
         )
 
     await _notify_new_owners(db, account, admin, tombstone_name, setlist_owner, group_owner)

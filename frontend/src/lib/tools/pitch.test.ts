@@ -65,7 +65,10 @@ describe('detectPitch', () => {
     expect(detectPitch(new Float32Array(2048), RATE, 0.01)).toBeNull();
     expect(detectPitch(tone(440, { amplitude: 0.001 }), RATE, 0.01)).toBeNull();
     let seed = 1;
-    const noise = Float32Array.from({ length: 2048 }, () => ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5) * 0.8);
+    const noise = Float32Array.from(
+      { length: 2048 },
+      () => ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5) * 0.8
+    );
     expect(detectPitch(noise, RATE, 0.01)).toBeNull();
   });
 

@@ -1,6 +1,7 @@
 """Shared setlists: shares, view vs contribute, the adding rules and the
 dry run before sharing (openclef#64, revised by openclef#85: any piece goes
 on any setlist and reaches everyone who sees it)."""
+
 from __future__ import annotations
 
 import uuid
@@ -53,7 +54,10 @@ async def test_owner_shares_with_people_and_groups(app_kit):
     await _add(app_kit, choir, bob)
     r = await _share(app_kit, setlist, group=choir, permission="contribute")
     assert r.status_code == 201, r.text
-    assert [(s["user"] and s["user"]["username"], s["group"] and s["group"]["name"], s["permission"]) for s in r.json()] == [
+    assert [
+        (s["user"] and s["user"]["username"], s["group"] and s["group"]["name"], s["permission"])
+        for s in r.json()
+    ] == [
         ("bob", None, "contribute"),
         ("carol", None, "view"),
         (None, "Choir", "contribute"),
@@ -62,7 +66,10 @@ async def test_owner_shares_with_people_and_groups(app_kit):
 
     r = await _share(app_kit, setlist, user=carol, permission="contribute")
     assert (r.status_code, r.json()["detail"]) == (409, "already_shared")
-    for bad in ({"permission": "view"}, {"user_id": str(bob.id), "group_id": choir["id"], "permission": "view"}):
+    for bad in (
+        {"permission": "view"},
+        {"user_id": str(bob.id), "group_id": choir["id"], "permission": "view"},
+    ):
         r = await app_kit.client.post(f"{BASE}/{setlist}/shares", json=bad)
         assert (r.status_code, r.json()["detail"]) == (422, "one_target")
     r = await _share(app_kit, setlist, user=alice)
@@ -76,10 +83,18 @@ async def test_owner_shares_with_people_and_groups(app_kit):
     assert r.status_code == 422
 
     # Permission changes and removal.
-    carols = next(s for s in r_list(await app_kit.client.get(f"{BASE}/{setlist}/shares")) if s["user"] and s["user"]["username"] == "carol")
-    r = await app_kit.client.patch(f"{BASE}/{setlist}/shares/{carols['id']}", json={"permission": "contribute"})
+    carols = next(
+        s
+        for s in r_list(await app_kit.client.get(f"{BASE}/{setlist}/shares"))
+        if s["user"] and s["user"]["username"] == "carol"
+    )
+    r = await app_kit.client.patch(
+        f"{BASE}/{setlist}/shares/{carols['id']}", json={"permission": "contribute"}
+    )
     assert next(s for s in r.json() if s["id"] == carols["id"])["permission"] == "contribute"
-    assert (await app_kit.client.delete(f"{BASE}/{setlist}/shares/{carols['id']}")).status_code == 204
+    assert (
+        await app_kit.client.delete(f"{BASE}/{setlist}/shares/{carols['id']}")
+    ).status_code == 204
     r = await app_kit.client.delete(f"{BASE}/{setlist}/shares/{carols['id']}")
     assert (r.status_code, r.json()["detail"]) == (404, "share_not_found")
     await _login(app_kit, "carol")
@@ -128,7 +143,9 @@ async def test_leaving_a_group_ends_ones_setlist_shares_into_it(app_kit):
     await _login(app_kit, "alice")
     assert (await app_kit.client.get(f"{BASE}/{bobs}")).status_code == 200
     await _login(app_kit, "bob")
-    assert (await app_kit.client.delete(f"/api/v1/groups/{choir['id']}/members/{bob.id}")).status_code == 204
+    assert (
+        await app_kit.client.delete(f"/api/v1/groups/{choir['id']}/members/{bob.id}")
+    ).status_code == 204
     assert (await app_kit.client.get(f"{BASE}/{bobs}/shares")).json() == []
     await _login(app_kit, "alice")
     assert (await app_kit.client.get(f"{BASE}/{bobs}")).status_code == 404
@@ -139,12 +156,20 @@ async def test_leaving_a_group_ends_ones_setlist_shares_into_it(app_kit):
 
 async def test_flags_say_what_each_person_may_do(app_kit):
     _, _, _, setlist, _ = await _band(app_kit)
-    for viewer, edit, manage in (("alice", True, True), ("bob", True, False), ("carol", False, False)):
+    for viewer, edit, manage in (
+        ("alice", True, True),
+        ("bob", True, False),
+        ("carol", False, False),
+    ):
         await _login(app_kit, viewer)
         detail = (await app_kit.client.get(f"{BASE}/{setlist}")).json()
         [summary] = (await app_kit.client.get(BASE)).json()
         for body in (detail, summary):
-            assert (body["can_edit"], body["can_manage"], body["shared"]) == (edit, manage, True), viewer
+            assert (body["can_edit"], body["can_manage"], body["shared"]) == (
+                edit,
+                manage,
+                True,
+            ), viewer
 
 
 async def test_a_viewer_changes_nothing(app_kit):
@@ -168,10 +193,11 @@ async def test_a_contributor_adds_pieces_reorders_and_removes_their_own(app_kit)
     alice_entry, bob_entry = r.json()["items"]
     assert (alice_entry["yours"], bob_entry["yours"]) == (False, True)
 
-
     # Reordering is fine, and so is removing his own entry; not Alice's.
     url = f"{BASE}/{setlist}/items"
-    r = await app_kit.client.put(url, json={"entries": [{"id": bob_entry["id"]}, {"id": alice_entry["id"]}]})
+    r = await app_kit.client.put(
+        url, json={"entries": [{"id": bob_entry["id"]}, {"id": alice_entry["id"]}]}
+    )
     assert [entry["title"] for entry in r.json()["items"]] == ["Bob's piece", "Alice's piece"]
     r = await app_kit.client.put(url, json={"entries": [{"id": bob_entry["id"]}]})
     assert (r.status_code, r.json()["detail"]) == (403, "not_your_entry")
@@ -230,7 +256,10 @@ async def test_dry_run_holds_nothing_back(app_kit):
     setlist = await _setlist(app_kit, "Recital", own, lent)
 
     choir = await _group(app_kit)
-    for body in ({"user_id": str(friend.id), "permission": "view"}, {"group_id": choir["id"], "permission": "contribute"}):
+    for body in (
+        {"user_id": str(friend.id), "permission": "view"},
+        {"group_id": choir["id"], "permission": "contribute"},
+    ):
         r = await app_kit.client.post(f"{BASE}/{setlist}/shares?dry_run=true", json=body)
         assert r.status_code == 200, r.text
         assert r.json() == {"held_back": [], "hidden_count": 0}

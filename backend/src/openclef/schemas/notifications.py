@@ -1,4 +1,5 @@
 """The notifications bell."""
+
 from __future__ import annotations
 
 import uuid
@@ -33,7 +34,7 @@ class NotificationRead(BaseModel):
     data: dict[str, Any] | None
 
     @classmethod
-    def from_row(cls, row: Any) -> "NotificationRead":
+    def from_row(cls, row: Any) -> NotificationRead:
         def ref(item_id: uuid.UUID | None, name: str | None) -> NamedRef | None:
             return NamedRef(id=item_id, name=name) if name is not None else None
 

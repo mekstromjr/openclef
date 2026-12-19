@@ -1,4 +1,5 @@
 """Setlists, their entries and their shares."""
+
 from __future__ import annotations
 
 import uuid
@@ -148,8 +149,8 @@ class SetlistShareUpdate(BaseModel):
 
 class SetlistShareRead(BaseModel):
     id: uuid.UUID
-    user: "Person | None" = None
-    group: "GroupRef | None" = None
+    user: Person | None = None
+    group: GroupRef | None = None
     permission: SharePermission
 
 

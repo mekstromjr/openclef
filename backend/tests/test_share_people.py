@@ -1,6 +1,7 @@
 """Share dialog backend for setlists (openclef#84, setlists only since #85):
 how a viewer has access, and asking the owner to share. Pieces need neither:
 the library is shared."""
+
 from __future__ import annotations
 
 from openclef.auth.hashing import hash_password
@@ -19,7 +20,9 @@ async def _user(kit, username, role=UserRole.USER) -> User:
 
 
 async def _as(kit, username):
-    r = await kit.client.post("/api/v1/auth/login", json={"username": username, "password": PASSWORD})
+    r = await kit.client.post(
+        "/api/v1/auth/login", json={"username": username, "password": PASSWORD}
+    )
     assert r.status_code == 200
 
 
@@ -34,7 +37,9 @@ async def _kinds(kit):
 
 async def _reasons(kit, path):
     body = _ok(await kit.client.get(path))
-    return body["owner"]["username"], [(r["kind"], r["name"], r["permission"]) for r in body["reasons"]]
+    return body["owner"]["username"], [
+        (r["kind"], r["name"], r["permission"]) for r in body["reasons"]
+    ]
 
 
 async def _setlist(kit, name="Concert") -> str:
@@ -42,9 +47,12 @@ async def _setlist(kit, name="Concert") -> str:
 
 
 async def _share_with(kit, setlist, user, permission="view"):
-    _ok(await kit.client.post(
-        f"/api/v1/setlists/{setlist}/shares", json={"user_id": str(user.id), "permission": permission}
-    ))
+    _ok(
+        await kit.client.post(
+            f"/api/v1/setlists/{setlist}/shares",
+            json={"user_id": str(user.id), "permission": permission},
+        )
+    )
 
 
 # --- How you have access ------------------------------------------------
@@ -57,13 +65,24 @@ async def test_access_reasons_name_each_route_and_only_the_viewers(app_kit):
     await _as(app_kit, "owner")
     setlist = await _setlist(app_kit)
     group = _ok(await app_kit.client.post("/api/v1/groups", json={"name": "Choir"}))["id"]
-    _ok(await app_kit.client.post(f"/api/v1/groups/{group}/members", json={"user_id": str(viewer.id)}))
+    _ok(
+        await app_kit.client.post(
+            f"/api/v1/groups/{group}/members", json={"user_id": str(viewer.id)}
+        )
+    )
     secret = _ok(await app_kit.client.post("/api/v1/groups", json={"name": "Secret"}))["id"]
-    _ok(await app_kit.client.post(f"/api/v1/groups/{secret}/members", json={"user_id": str(other.id)}))
+    _ok(
+        await app_kit.client.post(
+            f"/api/v1/groups/{secret}/members", json={"user_id": str(other.id)}
+        )
+    )
     for target in (group, secret):
-        _ok(await app_kit.client.post(
-            f"/api/v1/setlists/{setlist}/shares", json={"group_id": target, "permission": "view"}
-        ))
+        _ok(
+            await app_kit.client.post(
+                f"/api/v1/setlists/{setlist}/shares",
+                json={"group_id": target, "permission": "view"},
+            )
+        )
     await _share_with(app_kit, setlist, viewer, "contribute")
 
     await _as(app_kit, "viewer")
@@ -73,7 +92,9 @@ async def test_access_reasons_name_each_route_and_only_the_viewers(app_kit):
     assert reasons == [("direct", None, "contribute"), ("group", "Choir", "view")]
 
     await _as(app_kit, "owner")
-    assert (await _reasons(app_kit, f"/api/v1/setlists/{setlist}/access"))[1] == [("owner", None, None)]
+    assert (await _reasons(app_kit, f"/api/v1/setlists/{setlist}/access"))[1] == [
+        ("owner", None, None)
+    ]
 
 
 async def test_reasons_appear_exactly_when_the_setlist_is_visible(app_kit):
@@ -86,7 +107,9 @@ async def test_reasons_appear_exactly_when_the_setlist_is_visible(app_kit):
     await _as(app_kit, "owner")
     await _share_with(app_kit, setlist, viewer)
     await _as(app_kit, "viewer")
-    assert (await _reasons(app_kit, f"/api/v1/setlists/{setlist}/access"))[1] == [("direct", None, "view")]
+    assert (await _reasons(app_kit, f"/api/v1/setlists/{setlist}/access"))[1] == [
+        ("direct", None, "view")
+    ]
 
 
 async def test_admin_sees_nothing_extra(app_kit):
@@ -122,13 +145,25 @@ async def test_ask_approve_flow_for_a_setlist(app_kit):
 
     await _as(app_kit, "owner")
     assert (await _kinds(app_kit)) == ["share_requested"]
-    pending = _ok(await app_kit.client.get("/api/v1/share-requests", params={"setlist_id": setlist}))
-    assert [(p["requester"]["username"], p["target"]["username"]) for p in pending] == [("asker", "target")]
-    _ok(await app_kit.client.post(f"/api/v1/share-requests/{pending[0]['id']}/approve", json={}), 204)
-    assert _ok(await app_kit.client.get("/api/v1/share-requests", params={"setlist_id": setlist})) == []
+    pending = _ok(
+        await app_kit.client.get("/api/v1/share-requests", params={"setlist_id": setlist})
+    )
+    assert [(p["requester"]["username"], p["target"]["username"]) for p in pending] == [
+        ("asker", "target")
+    ]
+    _ok(
+        await app_kit.client.post(f"/api/v1/share-requests/{pending[0]['id']}/approve", json={}),
+        204,
+    )
+    assert (
+        _ok(await app_kit.client.get("/api/v1/share-requests", params={"setlist_id": setlist}))
+        == []
+    )
 
     await _as(app_kit, "target")
-    assert (await _reasons(app_kit, f"/api/v1/setlists/{setlist}/access"))[1] == [("direct", None, "view")]
+    assert (await _reasons(app_kit, f"/api/v1/setlists/{setlist}/access"))[1] == [
+        ("direct", None, "view")
+    ]
     assert await _kinds(app_kit) == ["setlist_shared"]
     await _as(app_kit, "asker")
     assert (await _kinds(app_kit))[0] == "share_request_approved"
@@ -142,27 +177,46 @@ async def test_decline_and_setlist_permission(app_kit):
     setlist = await _setlist(app_kit, "Gig")
     await _share_with(app_kit, setlist, asker)
     await _as(app_kit, "asker")
-    _ok(await app_kit.client.post("/api/v1/share-requests", json={"setlist_id": setlist, "user_id": str(target.id)}), 202)
+    _ok(
+        await app_kit.client.post(
+            "/api/v1/share-requests", json={"setlist_id": setlist, "user_id": str(target.id)}
+        ),
+        202,
+    )
 
     await _as(app_kit, "owner")
-    [request] = _ok(await app_kit.client.get("/api/v1/share-requests", params={"setlist_id": setlist}))
+    [request] = _ok(
+        await app_kit.client.get("/api/v1/share-requests", params={"setlist_id": setlist})
+    )
     # Someone else can't answer it.
     await _as(app_kit, "asker")
     r = await app_kit.client.post(f"/api/v1/share-requests/{request['id']}/decline")
     assert (r.status_code, r.json()["detail"]) == (403, "not_setlist_owner")
     await _as(app_kit, "owner")
-    _ok(await app_kit.client.post(
-        f"/api/v1/share-requests/{request['id']}/approve", json={"permission": "contribute"}
-    ), 204)
+    _ok(
+        await app_kit.client.post(
+            f"/api/v1/share-requests/{request['id']}/approve", json={"permission": "contribute"}
+        ),
+        204,
+    )
     await _as(app_kit, "target")
-    assert (await _reasons(app_kit, f"/api/v1/setlists/{setlist}/access"))[1] == [("direct", None, "contribute")]
+    assert (await _reasons(app_kit, f"/api/v1/setlists/{setlist}/access"))[1] == [
+        ("direct", None, "contribute")
+    ]
 
     # Another request, declined: no access, the asker hears.
     other = await _user(app_kit, "other")
     await _as(app_kit, "asker")
-    _ok(await app_kit.client.post("/api/v1/share-requests", json={"setlist_id": setlist, "user_id": str(other.id)}), 202)
+    _ok(
+        await app_kit.client.post(
+            "/api/v1/share-requests", json={"setlist_id": setlist, "user_id": str(other.id)}
+        ),
+        202,
+    )
     await _as(app_kit, "owner")
-    [request] = _ok(await app_kit.client.get("/api/v1/share-requests", params={"setlist_id": setlist}))
+    [request] = _ok(
+        await app_kit.client.get("/api/v1/share-requests", params={"setlist_id": setlist})
+    )
     _ok(await app_kit.client.post(f"/api/v1/share-requests/{request['id']}/decline"), 204)
     await _as(app_kit, "other")
     assert (await app_kit.client.get(f"/api/v1/setlists/{setlist}")).status_code == 404
@@ -182,7 +236,9 @@ async def test_who_may_ask_and_for_whom(app_kit):
 
     # Someone who can't see it gets the usual 404.
     await _as(app_kit, "outsider")
-    r = await app_kit.client.post("/api/v1/share-requests", json={"setlist_id": setlist, "user_id": str(target.id)})
+    r = await app_kit.client.post(
+        "/api/v1/share-requests", json={"setlist_id": setlist, "user_id": str(target.id)}
+    )
     assert r.status_code == 404
 
     await _as(app_kit, "asker")
@@ -195,11 +251,18 @@ async def test_who_may_ask_and_for_whom(app_kit):
         {"user_id": str(target.id)},
         piece_body,
     ):
-        assert (await app_kit.client.post("/api/v1/share-requests", json=body)).status_code == 422, body
+        assert (
+            await app_kit.client.post("/api/v1/share-requests", json=body)
+        ).status_code == 422, body
     # Asking for someone who already has it is accepted all the same.
-    _ok(await app_kit.client.post(
-        "/api/v1/share-requests", json={"setlist_id": setlist, "user_id": str(target.id)}
-    ), 202)
+    _ok(
+        await app_kit.client.post(
+            "/api/v1/share-requests", json={"setlist_id": setlist, "user_id": str(target.id)}
+        ),
+        202,
+    )
     await _as(app_kit, "owner")
-    r = await app_kit.client.post("/api/v1/share-requests", json={"setlist_id": setlist, "user_id": str(asker.id)})
+    r = await app_kit.client.post(
+        "/api/v1/share-requests", json={"setlist_id": setlist, "user_id": str(asker.id)}
+    )
     assert (r.status_code, r.json()["detail"]) == (422, "you_are_the_owner")

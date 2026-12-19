@@ -6,6 +6,7 @@ are kept (set null when the item goes) for links. Nothing here widens
 access: every notification is written about something the recipient
 could see, or just lost.
 """
+
 from __future__ import annotations
 
 import uuid

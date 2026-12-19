@@ -321,7 +321,14 @@
         const drawn = cache.get(number);
         if (drawn) pages.set(number, drawn);
       }
-      standby.set(url, { url, doc: leaving, flow: { segments: flowSegments, enabled: flowOn }, pages, shapes: new Map(shapes), key: cacheKey });
+      standby.set(url, {
+        url,
+        doc: leaving,
+        flow: { segments: flowSegments, enabled: flowOn },
+        pages,
+        shapes: new Map(shapes),
+        key: cacheKey
+      });
     } else {
       void leaving?.loadingTask.destroy();
     }
@@ -348,22 +355,42 @@
       // A copy: pdf.js takes the buffer it's given, and the player may still
       // hand its own to the viewer if this one is closed unused.
       const fetched = next.bytes?.() ?? null;
-      const data = fetched ? await fetched.then((b) => new Uint8Array(b).slice(), () => null) : null;
-      loaded = await lib.getDocument({ ...DOCUMENT_OPTIONS, ...(data ? { data } : { url: next.url, withCredentials: true }) }).promise;
+      const data = fetched
+        ? await fetched.then(
+            (b) => new Uint8Array(b).slice(),
+            () => null
+          )
+        : null;
+      loaded = await lib.getDocument({
+        ...DOCUMENT_OPTIONS,
+        ...(data ? { data } : { url: next.url, withCredentials: true })
+      }).promise;
       const flow = await loadFlow(next.partId);
       const stillNext = () => token === loadToken && untrack(() => neighbours?.next?.url) === next.url;
       if (!stillNext()) return;
       const pairedAs = pairsFor(flow, loaded.numPages);
-      const entry: Standby = { url: next.url, doc: loaded, flow, pages: new Map(), shapes: new Map(), key: keyFor(pairedAs) };
+      const entry: Standby = {
+        url: next.url,
+        doc: loaded,
+        flow,
+        pages: new Map(),
+        shapes: new Map(),
+        key: keyFor(pairedAs)
+      };
       standby.set(next.url, entry);
       const source = loaded;
       loaded = null;
       if (next.drawAhead === false) return;
       const first = sequence(playing(flow), source.numPages)[0] ?? 1;
-      const pages = pairedAs ? [pairStart(first), partner(pairStart(first), source.numPages)].filter((n): n is number => !!n) : [first];
+      const pages = pairedAs
+        ? [pairStart(first), partner(pairStart(first), source.numPages)].filter((n): n is number => !!n)
+        : [first];
       for (const number of pages) {
         const job = renderQueue.then(() => drawPage(source, number, pairedAs, () => standby.get(next.url) === entry));
-        renderQueue = job.then(() => undefined, () => undefined);
+        renderQueue = job.then(
+          () => undefined,
+          () => undefined
+        );
         const { canvas: drawn, base } = await job;
         if (standby.get(next.url) !== entry) return;
         entry.pages.set(number, drawn);
@@ -420,8 +447,16 @@
     try {
       const lib = await loadPdfjs();
       // pdf.js hands the buffer to its worker, so each preload opens once.
-      const data = bytes ? await bytes.then((b) => new Uint8Array(b), () => null) : null;
-      const loaded = await lib.getDocument({ ...DOCUMENT_OPTIONS, ...(data ? { data } : { url: source, withCredentials: true }) }).promise;
+      const data = bytes
+        ? await bytes.then(
+            (b) => new Uint8Array(b),
+            () => null
+          )
+        : null;
+      const loaded = await lib.getDocument({
+        ...DOCUMENT_OPTIONS,
+        ...(data ? { data } : { url: source, withCredentials: true })
+      }).promise;
       if (token !== loadToken) return void loaded.loadingTask.destroy();
       doc = loaded;
       // Clear again: a render for the previous document may have finished
@@ -555,7 +590,10 @@
       for (const key of cache.keys()) if (Math.abs(key - page) > 3) cache.delete(key);
       return offscreen;
     });
-    renderQueue = job.then(() => undefined, () => undefined);
+    renderQueue = job.then(
+      () => undefined,
+      () => undefined
+    );
     return job;
   }
 
@@ -692,7 +730,17 @@
         context.fillStyle = look === 'dark' ? '#000' : '#fff';
         context.fillRect(0, topRows, rendered.width, fromRows - topRows);
       }
-      context?.drawImage(above, 0, 0, above.width, Math.round(above.height * splitAt.top), 0, 0, rendered.width, topRows);
+      context?.drawImage(
+        above,
+        0,
+        0,
+        above.width,
+        Math.round(above.height * splitAt.top),
+        0,
+        0,
+        rendered.width,
+        topRows
+      );
     } else {
       splitAt = HALF;
     }
@@ -740,7 +788,10 @@
       gestures.reset();
       return;
     }
-    gestures.down(event, Boolean(partId) && penDraws({ pencil: pencil.on, tools: annotator.drawing, editable: annotator.editable }));
+    gestures.down(
+      event,
+      Boolean(partId) && penDraws({ pencil: pencil.on, tools: annotator.drawing, editable: annotator.editable })
+    );
   }
 
   function onPointerUp(event: PointerEvent) {
@@ -839,16 +890,14 @@
     else if (event.key === 'm' || event.key === 'M') {
       if (menuOpen) closeMenu();
       else void openMenuFromKeyboard();
-    }
-    else if (event.key === 'End') void goStep(order.length - 1);
+    } else if (event.key === 'End') void goStep(order.length - 1);
     else if (event.key === 'f' || event.key === 'F') {
       // F makes the score bigger: fill the window, or (already filling)
       // go fullscreen.
       if (filled && !fullscreen) void toggleFullscreen();
       else if (!filled) toggleFill();
       else void toggleFullscreen();
-    }
-    else if (event.key === 'Escape' && annotator.drawing) stopDrawing();
+    } else if (event.key === 'Escape' && annotator.drawing) stopDrawing();
     else if (event.key === 'Escape' && filled && !alwaysFill && !document.fullscreenElement) filled = false;
     else return;
     event.preventDefault();
@@ -909,7 +958,11 @@
 
 <!-- Capture: the notes overlay stops a drawing stylus's events from
      bubbling, and the stylus lifting must still be seen. -->
-<svelte:window onkeydown={onKeydown} onpointerupcapture={onPointerUp} onpointercancelcapture={(event) => gestures.cancel(event)} />
+<svelte:window
+  onkeydown={onKeydown}
+  onpointerupcapture={onPointerUp}
+  onpointercancelcapture={(event) => gestures.cancel(event)}
+/>
 <svelte:document
   onvisibilitychange={() => document.visibilityState === 'hidden' && void annotator.flush()}
   onfullscreenchange={() => {
@@ -930,7 +983,6 @@
   aria-label="Score viewer"
   onpointermove={(event) => event.pointerType === 'mouse' && showHud()}
 >
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
   <!-- touch-action pan-y: the browser may scroll the page up and down, but
        a sideways swipe is ours (a page turn). With pan in every direction
        it took a swipe for the start of a pan and cancelled it. -->
@@ -980,8 +1032,15 @@
       {/if}
     </div>
     {#if status === 'loading' || (status === 'ready' && !painted)}
-      <p class="absolute flex items-center gap-2 text-clef-stone-300/70 text-sm" role="status" data-testid="score-loading">
-        <span class="inline-block size-4 animate-spin rounded-full border-2 border-clef-stone-300/30 border-t-clef-stone-300/80" aria-hidden="true"></span>
+      <p
+        class="absolute flex items-center gap-2 text-clef-stone-300/70 text-sm"
+        role="status"
+        data-testid="score-loading"
+      >
+        <span
+          class="inline-block size-4 animate-spin rounded-full border-2 border-clef-stone-300/30 border-t-clef-stone-300/80"
+          aria-hidden="true"
+        ></span>
         Loading score…
       </p>
     {:else if status === 'failed'}
@@ -1014,9 +1073,19 @@
   {/if}
   {#if annotator.notice}
     <!-- At the bottom: the drawing tools and the menu use the top. -->
-    <p class="absolute bottom-12 left-1/2 z-10 max-w-[90%] -translate-x-1/2 rounded bg-clef-charcoal/95 px-3 py-1.5 text-xs text-clef-gold shadow" role="status">
+    <p
+      class="absolute bottom-12 left-1/2 z-10 max-w-[90%] -translate-x-1/2 rounded bg-clef-charcoal/95 px-3 py-1.5 text-xs text-clef-gold shadow"
+      role="status"
+    >
       {annotator.notice}
-      <button type="button" class="ml-2 text-clef-stone-300 hover:text-clef-ivory" onclick={() => (annotator.notice = null)} aria-label="Dismiss">✕</button>
+      <button
+        type="button"
+        class="ml-2 text-clef-stone-300 hover:text-clef-ivory"
+        onclick={() => (annotator.notice = null)}
+        aria-label="Dismiss"
+      >
+        ✕
+      </button>
     </p>
   {/if}
 
@@ -1053,7 +1122,9 @@
       class="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-20 focus:rounded focus:bg-clef-charcoal focus:px-3 focus:py-1 focus:text-sm focus:text-clef-ivory"
       data-viewer-menu-button
       data-testid="viewer-menu-button"
-    >Menu (M)</button>
+    >
+      Menu (M)
+    </button>
   {/if}
   {#if menuOpen}
     <ViewerMenu

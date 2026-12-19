@@ -171,13 +171,19 @@
               aria-label="Remove filter {sectionLabel(filter.name)}: {display(filter.name, filter.value)}"
             >
               <span class="text-clef-stone-300/80">{sectionLabel(filter.name)}:</span>
-              <span class={filter.name === 'difficulty' ? 'text-clef-gold' : ''}>{display(filter.name, filter.value)}</span>
+              <span class={filter.name === 'difficulty' ? 'text-clef-gold' : ''}>
+                {display(filter.name, filter.value)}
+              </span>
               <Icon name="close" class="h-3 w-3" />
             </button>
           </li>
         {/each}
       </ul>
-      <button type="button" onclick={() => onNavigate(withoutFilters(params))} class="max-md:min-h-11 text-xs text-clef-stone-300/70 hover:text-clef-ivory">
+      <button
+        type="button"
+        onclick={() => onNavigate(withoutFilters(params))}
+        class="max-md:min-h-11 text-xs text-clef-stone-300/70 hover:text-clef-ivory"
+      >
         Clear all filters
       </button>
     </div>
@@ -205,7 +211,14 @@
                 <span class="normal-case tracking-normal">({section.name === 'composer' ? 'any of' : 'all of'})</span>
               {/if}
             </span>
-            <svg viewBox="0 0 24 24" class="h-3.5 w-3.5 transition-transform {open ? 'rotate-90' : ''}" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              class="h-3.5 w-3.5 transition-transform {open ? 'rotate-90' : ''}"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
               <path d="m9 6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </button>
@@ -232,11 +245,19 @@
             {/each}
           </ul>
           {#if more > 0 || (!all && entries.length >= LISTING_LIMIT)}
-            <button type="button" onclick={() => showAll(section.name, entries)} class="mt-1 px-2 max-md:min-h-11 text-xs text-clef-stone-300/70 hover:text-clef-ivory">
+            <button
+              type="button"
+              onclick={() => showAll(section.name, entries)}
+              class="mt-1 px-2 max-md:min-h-11 text-xs text-clef-stone-300/70 hover:text-clef-ivory"
+            >
               Show all{more > 0 && entries.length < LISTING_LIMIT ? ` (${entries.length})` : ''}
             </button>
           {:else if all && entries.length > PREVIEW}
-            <button type="button" onclick={() => showFewer(section.name)} class="mt-1 px-2 max-md:min-h-11 text-xs text-clef-stone-300/70 hover:text-clef-ivory">
+            <button
+              type="button"
+              onclick={() => showFewer(section.name)}
+              class="mt-1 px-2 max-md:min-h-11 text-xs text-clef-stone-300/70 hover:text-clef-ivory"
+            >
               Show fewer
             </button>
           {/if}

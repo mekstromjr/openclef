@@ -7,6 +7,7 @@ hears back. The asker never learns whether that person already had
 access: the request is accepted either way. Pieces need no asking: the
 library is shared.
 """
+
 from __future__ import annotations
 
 import uuid
@@ -57,14 +58,19 @@ async def ask(body: ShareRequestCreate, user: CurrentUser, db: DbSession) -> Res
         raise HTTPException(status_code=422, detail="cannot_ask_for_this_person")
     added = await db.execute(
         insert(ShareRequest)
-        .values(id=uuid.uuid4(), setlist_id=body.setlist_id, requester_id=user.id, target_id=target.id)
+        .values(
+            id=uuid.uuid4(), setlist_id=body.setlist_id, requester_id=user.id, target_id=target.id
+        )
         # Someone already asked for this person: one request is enough.
         .on_conflict_do_nothing()
         .returning(ShareRequest.id)
     )
     if added.first() is not None:
         notify(
-            db, [item.owner_id], NotificationKind.SHARE_REQUESTED, actor=user,
+            db,
+            [item.owner_id],
+            NotificationKind.SHARE_REQUESTED,
+            actor=user,
             data={"target_id": str(target.id), "target_name": target.username},
             setlist=(item.id, item.name),
         )
@@ -104,7 +110,9 @@ async def pending(
 async def _owned_request(db: AsyncSession, request_id: uuid.UUID, user: User):
     """The request and its item, locked, if `user` owns the item now."""
     request = (
-        await db.execute(select(ShareRequest).where(ShareRequest.id == request_id).with_for_update())
+        await db.execute(
+            select(ShareRequest).where(ShareRequest.id == request_id).with_for_update()
+        )
     ).scalar_one_or_none()
     if request is None:
         raise HTTPException(status_code=404, detail="request_not_found")
@@ -116,13 +124,19 @@ async def _owned_request(db: AsyncSession, request_id: uuid.UUID, user: User):
 
 
 @router.post("/{request_id}/approve", status_code=204)
-async def approve(request_id: uuid.UUID, body: ShareRequestApprove, user: CurrentUser, db: DbSession) -> Response:
+async def approve(
+    request_id: uuid.UUID, body: ShareRequestApprove, user: CurrentUser, db: DbSession
+) -> Response:
     request, item = await _owned_request(db, request_id, user)
     await share_setlist_with(db, item, request.target_id, body.permission, user)
     target = await db.get(User, request.target_id)
     notify(
-        db, [request.requester_id], NotificationKind.SHARE_REQUEST_APPROVED, actor=user,
-        data={"target_name": target.username if target else None}, setlist=(item.id, item.name),
+        db,
+        [request.requester_id],
+        NotificationKind.SHARE_REQUEST_APPROVED,
+        actor=user,
+        data={"target_name": target.username if target else None},
+        setlist=(item.id, item.name),
     )
     await db.delete(request)
     await db.commit()
@@ -134,8 +148,12 @@ async def decline(request_id: uuid.UUID, user: CurrentUser, db: DbSession) -> Re
     request, item = await _owned_request(db, request_id, user)
     target = await db.get(User, request.target_id)
     notify(
-        db, [request.requester_id], NotificationKind.SHARE_REQUEST_DECLINED, actor=user,
-        data={"target_name": target.username if target else None}, setlist=(item.id, item.name),
+        db,
+        [request.requester_id],
+        NotificationKind.SHARE_REQUEST_DECLINED,
+        actor=user,
+        data={"target_name": target.username if target else None},
+        setlist=(item.id, item.name),
     )
     await db.delete(request)
     await db.commit()

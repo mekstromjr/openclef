@@ -7,12 +7,23 @@ stable `id` so an editor can send back entries it can't see (openclef#64).
 An entry outlives its piece: deleting the piece marks the entry deleted and
 keeps the title it had.
 """
+
 from __future__ import annotations
 
 import uuid
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, SmallInteger, Text, UniqueConstraint, Uuid, text
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    SmallInteger,
+    Text,
+    UniqueConstraint,
+    Uuid,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from openclef.db import Base
@@ -23,7 +34,9 @@ class Setlist(Base):
     __tablename__ = "setlists"
     __table_args__ = (
         Index("ix_setlists_owner_id", "owner_id"),
-        Index("ix_setlists_deleted_at", "deleted_at", postgresql_where=text("deleted_at IS NOT NULL")),
+        Index(
+            "ix_setlists_deleted_at", "deleted_at", postgresql_where=text("deleted_at IS NOT NULL")
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(), primary_key=True, default=uuid.uuid4)
@@ -35,7 +48,10 @@ class Setlist(Base):
         DateTime(timezone=True), server_default=utcnow_aware(), nullable=False
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=utcnow_aware(), onupdate=utcnow_aware(), nullable=False
+        DateTime(timezone=True),
+        server_default=utcnow_aware(),
+        onupdate=utcnow_aware(),
+        nullable=False,
     )
     # A deleted setlist keeps its entries and shares, hidden, until the
     # worker purges it; its owner may restore it until then.
@@ -44,7 +60,7 @@ class Setlist(Base):
         Uuid(), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
 
-    items: Mapped[list["SetlistItem"]] = relationship(
+    items: Mapped[list[SetlistItem]] = relationship(
         back_populates="setlist",
         cascade="all, delete-orphan",
         order_by="SetlistItem.position",
@@ -56,7 +72,8 @@ class SetlistItem(Base):
     __tablename__ = "setlist_items"
     __table_args__ = (
         CheckConstraint(
-            "arrangement_id IS NOT NULL OR deleted_at IS NOT NULL", name="ck_setlist_items_piece_or_deleted"
+            "arrangement_id IS NOT NULL OR deleted_at IS NOT NULL",
+            name="ck_setlist_items_piece_or_deleted",
         ),
         Index("ix_setlist_items_arrangement_id", "arrangement_id"),
         Index(

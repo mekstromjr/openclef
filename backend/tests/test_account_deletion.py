@@ -1,6 +1,7 @@
 """Deleting an account: what's kept, for whom, and what goes (openclef#65,
 simplified by openclef#85). Pieces belong to the shared library, so they
 always stay; only setlists and groups are handed on or deleted."""
+
 from __future__ import annotations
 
 import asyncio
@@ -39,7 +40,9 @@ async def _delete(kit, user, **owners):
 
 async def _owner_of(kit, model, item_id) -> uuid.UUID | None:
     async with kit.sessionmaker() as s:
-        row = (await s.execute(select(model.owner_id).where(model.id == uuid.UUID(str(item_id))))).first()
+        row = (
+            await s.execute(select(model.owner_id).where(model.id == uuid.UUID(str(item_id))))
+        ).first()
         return row[0] if row else None
 
 
@@ -110,7 +113,11 @@ async def test_a_piece_still_opens_after_its_adder_is_deleted(app_kit):
     r = await app_kit.client.get(f"/api/v1/arrangements/{piece}")
     assert r.status_code == 200, r.text
     detail = r.json()
-    assert (detail["title"], detail["added_by"], detail["added_by_username"]) == ("Diary", None, None)
+    assert (detail["title"], detail["added_by"], detail["added_by_username"]) == (
+        "Diary",
+        None,
+        None,
+    )
     assert [part["uploaded_by"] for part in detail["parts"]] == [None]
 
 
@@ -227,7 +234,9 @@ async def test_entries_on_others_setlists_stay(app_kit):
     await _share_setlist(app_kit, setlist, user=alice, permission="contribute")
     await _login(app_kit, "alice")
     piece, _ = await _upload(app_kit, "Anthem")
-    r = await app_kit.client.post(f"/api/v1/setlists/{setlist}/items", json={"arrangement_id": piece})
+    r = await app_kit.client.post(
+        f"/api/v1/setlists/{setlist}/items", json={"arrangement_id": piece}
+    )
     assert r.status_code == 201, r.text
 
     await _admin(app_kit)
@@ -254,7 +263,10 @@ async def test_an_add_in_flight_lands_before_the_delete(app_kit):
     async with app_kit.sessionmaker() as adding:
         adding.add(
             SetlistItem(
-                setlist_id=uuid.UUID(setlist), position=0, arrangement_id=uuid.UUID(piece), added_by=alice.id
+                setlist_id=uuid.UUID(setlist),
+                position=0,
+                arrangement_id=uuid.UUID(piece),
+                added_by=alice.id,
             )
         )
         await adding.flush()  # key-share lock on Alice's row

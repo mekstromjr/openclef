@@ -1,4 +1,5 @@
 """Housekeeping state the worker keeps (openclef#45)."""
+
 from __future__ import annotations
 
 import uuid

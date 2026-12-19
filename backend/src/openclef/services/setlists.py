@@ -6,6 +6,7 @@ with a contribute share. Every change locks the setlist row first (SELECT
 ... FOR UPDATE), so saves and appends to one setlist take turns, and a
 piece delete takes the same locks in the same order (setlist, then piece).
 """
+
 from __future__ import annotations
 
 import uuid
@@ -103,7 +104,9 @@ async def check_entries(db: AsyncSession, items: list[SetlistItemWrite], user: U
     found = set(
         (
             await db.execute(
-                select(Arrangement.id).where(Arrangement.id.in_(arrangement_ids), visible_arrangements(user))
+                select(Arrangement.id).where(
+                    Arrangement.id.in_(arrangement_ids), visible_arrangements(user)
+                )
             )
         ).scalars()
     )
@@ -114,7 +117,9 @@ async def check_entries(db: AsyncSession, items: list[SetlistItemWrite], user: U
         owner_of = dict(
             (
                 await db.execute(
-                    select(Part.id, Part.arrangement_id).where(Part.id.in_(part_ids), visible_parts(user))
+                    select(Part.id, Part.arrangement_id).where(
+                        Part.id.in_(part_ids), visible_parts(user)
+                    )
                 )
             ).all()
         )
@@ -132,14 +137,18 @@ async def commit_entries(db: AsyncSession) -> None:
         raise Refused(409, "arrangement_not_found") from None
 
 
-async def save_order(db: AsyncSession, setlist: Setlist, payload: SetlistItemsReplace, user: User) -> None:
+async def save_order(
+    db: AsyncSession, setlist: Setlist, payload: SetlistItemsReplace, user: User
+) -> None:
     """Replace the running order with `payload.entries`, on a setlist the
     caller has locked with load_for_change. The caller touches and commits."""
     setlist_id = setlist.id
     current = {
         row["id"]: dict(row)
         for row in (
-            await db.execute(select(SetlistItem.__table__).where(SetlistItem.setlist_id == setlist_id))
+            await db.execute(
+                select(SetlistItem.__table__).where(SetlistItem.setlist_id == setlist_id)
+            )
         ).mappings()
     }
     kept = [entry for entry in payload.entries if isinstance(entry, SetlistItemKeep)]
@@ -180,7 +189,9 @@ async def save_order(db: AsyncSession, setlist: Setlist, payload: SetlistItemsRe
         db,
         new
         + [
-            SetlistItemWrite(arrangement_id=current[entry.id]["arrangement_id"], part_id=entry.part_id)
+            SetlistItemWrite(
+                arrangement_id=current[entry.id]["arrangement_id"], part_id=entry.part_id
+            )
             for entry in repartitioned
         ],
         user,
@@ -214,14 +225,18 @@ async def save_order(db: AsyncSession, setlist: Setlist, payload: SetlistItemsRe
         await db.execute(insert(SetlistItem.__table__), rows)
 
 
-async def append_entry(db: AsyncSession, setlist: Setlist, payload: SetlistItemWrite, user: User) -> None:
+async def append_entry(
+    db: AsyncSession, setlist: Setlist, payload: SetlistItemWrite, user: User
+) -> None:
     """Add one piece to the end of a setlist the caller has locked with
     load_for_change. The caller touches and commits."""
     setlist_id = setlist.id
     await check_entries(db, [payload], user)
     last = (
         await db.execute(
-            select(func.max(SetlistItem.position), func.count()).where(SetlistItem.setlist_id == setlist_id)
+            select(func.max(SetlistItem.position), func.count()).where(
+                SetlistItem.setlist_id == setlist_id
+            )
         )
     ).one()
     if last[1] >= SETLIST_MAX_ITEMS:

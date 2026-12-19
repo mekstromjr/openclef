@@ -84,10 +84,7 @@ export function groupLines(pieces: Line[]): Line[] {
     const line = lines.find((l) => {
       // Horizontal gap on whichever side the piece falls (negative = overlap).
       const gap = Math.max(piece.left - l.right, l.left - piece.right);
-      return (
-        Math.abs(l.top - piece.top) < Math.max(2, piece.size * 0.4) &&
-        gap < Math.max(l.size, piece.size) * 3
-      );
+      return Math.abs(l.top - piece.top) < Math.max(2, piece.size * 0.4) && gap < Math.max(l.size, piece.size) * 3;
     });
     if (line) {
       line.text += (piece.left > line.right + piece.size * 0.2 ? ' ' : '') + piece.text;
@@ -128,9 +125,25 @@ const KEY_PATTERN =
 const GERMAN_KEY_PATTERN =
   /(?:^|[^\p{L}])(ces|ges|des|as|es|b|fis|cis|gis|dis|ais|eis|[cdefgah])\s*-?\s*(dur|moll)(?!\p{L})/iu;
 const GERMAN_TONIC: Record<string, string> = {
-  ces: 'Cb', ges: 'Gb', des: 'Db', as: 'Ab', es: 'Eb', b: 'Bb',
-  fis: 'F#', cis: 'C#', gis: 'G#', dis: 'D#', ais: 'A#', eis: 'E#',
-  c: 'C', d: 'D', e: 'E', f: 'F', g: 'G', a: 'A', h: 'B'
+  ces: 'Cb',
+  ges: 'Gb',
+  des: 'Db',
+  as: 'Ab',
+  es: 'Eb',
+  b: 'Bb',
+  fis: 'F#',
+  cis: 'C#',
+  gis: 'G#',
+  dis: 'D#',
+  ais: 'A#',
+  eis: 'E#',
+  c: 'C',
+  d: 'D',
+  e: 'E',
+  f: 'F',
+  g: 'G',
+  a: 'A',
+  h: 'B'
 };
 
 function findGermanKey(text: string): string | undefined {

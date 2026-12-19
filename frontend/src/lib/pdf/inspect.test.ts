@@ -47,7 +47,11 @@ describe('findKey with German key names', () => {
 
 describe('suggestFromLines', () => {
   const line = (text: string, size: number, top: number, left: number, right: number): Line => ({
-    text, size, top, left, right
+    text,
+    size,
+    top,
+    left,
+    right
   });
 
   it('ignores music-font symbols that are larger than the title (LilyPond engravings)', () => {
@@ -88,9 +92,12 @@ describe('isReadableText', () => {
   it.each([['Clair de Lune'], ['Op. 10'], ['J.S. Bach'], ['Andante très expressif']])('keeps %s', (text) => {
     expect(isReadableText(text)).toBe(true);
   });
-  it.each([['\u0000\u0001'], ['2\u0000'], ['PP'], ['pp'], ['mf'], ['sfz'], ['P'], [' '], ['\uE050']])('drops %j', (text) => {
-    expect(isReadableText(text)).toBe(false);
-  });
+  it.each([['\u0000\u0001'], ['2\u0000'], ['PP'], ['pp'], ['mf'], ['sfz'], ['P'], [' '], ['\uE050']])(
+    'drops %j',
+    (text) => {
+      expect(isReadableText(text)).toBe(false);
+    }
+  );
 });
 
 describe('suggestFromLines title placement', () => {

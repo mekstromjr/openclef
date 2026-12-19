@@ -12,6 +12,7 @@ second worker ever start (or a deploy overlap the old pod and the new).
 Run one pass by hand with `python -m openclef.workers.housekeeping`, adding
 `--backup-now` to write a backup whether or not one is due.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -25,15 +26,14 @@ from sqlalchemy.pool import NullPool
 
 from openclef.config import get_settings
 from openclef.services.backup import backup_step
-from openclef.services.schema_guard import SchemaAhead, check_schema
 from openclef.services.recovery import purge_deleted
+from openclef.services.schema_guard import SchemaAhead, check_schema
 from openclef.storage import build_storage
 
 log = structlog.get_logger()
 
 # pg_try_advisory_lock key: "openclef" + housekeeping, any stable bigint.
 LOCK_KEY = 0x0C1EF_45
-
 
 
 async def run_once(*, requested_backup: bool = False) -> bool:
@@ -44,7 +44,9 @@ async def run_once(*, requested_backup: bool = False) -> bool:
     storage = build_storage()
     try:
         async with engine.connect() as lock_conn:
-            got = (await lock_conn.execute(text("SELECT pg_try_advisory_lock(:k)"), {"k": LOCK_KEY})).scalar()
+            got = (
+                await lock_conn.execute(text("SELECT pg_try_advisory_lock(:k)"), {"k": LOCK_KEY})
+            ).scalar()
             if not got:
                 log.info("openclef.housekeeping.busy")
                 return False
@@ -85,7 +87,9 @@ class Housekeeping(dramatiq.Middleware):
             log.info("openclef.housekeeping.disabled")
             return
         self._stop.clear()
-        self._thread = threading.Thread(target=self._loop, args=(interval,), name="housekeeping", daemon=True)
+        self._thread = threading.Thread(
+            target=self._loop, args=(interval,), name="housekeeping", daemon=True
+        )
         self._thread.start()
 
     def before_worker_shutdown(self, broker: dramatiq.Broker, worker: dramatiq.Worker) -> None:
@@ -132,4 +136,3 @@ class SchemaGuard(dramatiq.Middleware):
         except SchemaAhead as exc:
             log.critical("openclef.schema_check.refused", process="worker", error=str(exc))
             raise SchemaRefused(str(exc)) from exc
-
