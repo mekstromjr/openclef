@@ -930,7 +930,6 @@
   aria-label="Score viewer"
   onpointermove={(event) => event.pointerType === 'mouse' && showHud()}
 >
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
   <!-- touch-action pan-y: the browser may scroll the page up and down, but
        a sideways swipe is ours (a page turn). With pan in every direction
        it took a swipe for the start of a pan and cancelled it. -->

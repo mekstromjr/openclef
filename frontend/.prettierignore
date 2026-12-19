@@ -1,0 +1,7 @@
+.svelte-kit/
+build/
+node_modules/
+static/pdfjs/
+static/midi/
+package-lock.json
+src/routes/docs/**/*.md

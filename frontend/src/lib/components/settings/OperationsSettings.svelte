@@ -23,7 +23,6 @@
 
   const when = (iso: string) =>
     new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-  const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 
   onMount(load);
   onDestroy(() => clearTimeout(poll));

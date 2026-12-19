@@ -1,5 +1,5 @@
 /** Uploading PDFs, parts, tracks and backup archives, with progress. */
-import { ApiError, api } from './client';
+import { ApiError } from './client';
 import type { Part, PartType, Track } from './library';
 
 export interface UploadMetadata {
