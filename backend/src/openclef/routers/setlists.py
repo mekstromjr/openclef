@@ -40,19 +40,6 @@ from openclef.models.library import Arrangement, Part
 from openclef.models.setlist import Setlist, SetlistItem
 from openclef.models.sharing import Group, GroupMember, SetlistShare
 from openclef.models.user import TOMBSTONE_USERNAME, User
-from openclef.services.setlists import (
-    append_entry,
-    can_contribute,
-    can_manage,
-    commit_entries,
-    is_shared,
-    load_for_change,
-    load_setlist,
-    save_order,
-    touch,
-)
-from openclef.services.access_reasons import setlist_access
-from openclef.services.notifications import NotificationKind, group_members, notify
 from openclef.schemas import (
     AccessInfo,
     GroupRef,
@@ -74,6 +61,19 @@ from openclef.services.access import (
     visible_arrangements,
     visible_parts,
     visible_setlists,
+)
+from openclef.services.access_reasons import setlist_access
+from openclef.services.notifications import NotificationKind, group_members, notify
+from openclef.services.setlists import (
+    append_entry,
+    can_contribute,
+    can_manage,
+    commit_entries,
+    is_shared,
+    load_for_change,
+    load_setlist,
+    save_order,
+    touch,
 )
 
 router = APIRouter(prefix="/api/v1/setlists", tags=["setlists"])
