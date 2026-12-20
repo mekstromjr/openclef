@@ -5,6 +5,12 @@ into `main`; the numbers refer to the project's own tracker. Versions
 follow semantic versioning; before 1.0, a minor release may change things
 that worked before.
 
+## v0.48.0 (2026-12-19)
+
+- Review batch 7: formatters, linters, CHANGELOG, SECURITY.md (!86)
+- API: one error shape, no storage keys in part responses (!87)
+- Viewer: render pipeline, standby pool and compositing out of PdfViewer (!88)
+
 ## v0.47.0 (2026-12-19)
 
 - Review batch 5: comment, dead-code and docs sweep (!81)
