@@ -5,6 +5,10 @@ into `main`; the numbers refer to the project's own tracker. Versions
 follow semantic versioning; before 1.0, a minor release may change things
 that worked before.
 
+## v0.48.1 (2026-12-19)
+
+- Viewer: an accidental page zoom no longer traps you (!90)
+
 ## v0.48.0 (2026-12-19)
 
 - Review batch 7: formatters, linters, CHANGELOG, SECURITY.md (!86)
