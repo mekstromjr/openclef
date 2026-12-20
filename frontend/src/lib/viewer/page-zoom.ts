@@ -25,8 +25,8 @@ export function scoreTouch(zoomed: boolean, fingersOwnPage: boolean): string {
   return zoomed ? 'auto' : 'pan-y';
 }
 
-/** Where to draw a control at its normal size inside the visible part of
- * a zoomed page: top right of the visual viewport, scaled back down. */
+/** Where to draw the hint at its normal size inside the visible part of a
+ * zoomed page: top right of the visual viewport, scaled back down. */
 export function visibleCorner(
   viewport: { offsetLeft: number; offsetTop: number; width: number; scale: number },
   margin = 12
@@ -36,14 +36,4 @@ export function visibleCorner(
     top: viewport.offsetTop + margin / viewport.scale,
     scale: 1 / viewport.scale
   };
-}
-
-/** The viewport meta with zooming capped at 1, which makes Safari return
- * to normal size; the original is put back right after. */
-export function cappedViewport(content: string): string {
-  const kept = content
-    .split(',')
-    .map((part) => part.trim())
-    .filter((part) => part && !part.startsWith('maximum-scale'));
-  return [...kept, 'maximum-scale=1'].join(', ');
 }

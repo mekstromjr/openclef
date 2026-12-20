@@ -91,7 +91,7 @@
   import MusicTools from './MusicTools.svelte';
   import { tools, viewerMounted, viewerUnmounted } from '$lib/tools/tools.svelte';
   import ViewerHud from './ViewerHud.svelte';
-  import ZoomReset from './ZoomReset.svelte';
+  import ZoomHint from './ZoomHint.svelte';
   import { followZoom, zoom } from '$lib/viewer/page-zoom.svelte';
   import { scoreTouch, viewerTouch } from '$lib/viewer/page-zoom';
   import ViewerMenu from './ViewerMenu.svelte';
@@ -1061,5 +1061,5 @@
 
   {#if overlay}{@render overlay()}{/if}
 
-  <ZoomReset />
+  <ZoomHint />
 </div>

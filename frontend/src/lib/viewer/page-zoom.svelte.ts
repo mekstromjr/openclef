@@ -1,9 +1,13 @@
 /**
  * Follows the page's zoom (visualViewport) while a viewer is on screen
  * (openclef#109). `zoom.zoomed` is what the viewer reads; `zoom.viewport`
- * is where the visible part of the page is, for the reset button.
+ * is where the visible part of the page is, for the hint.
+ *
+ * A page can't undo the browser's zoom: Safari ignores a viewport
+ * maximum-scale for that (checked in iPad Simulator Safari), so the way back
+ * is a pinch, which the viewer lets through while zoomed.
  */
-import { cappedViewport, zoomedIn } from './page-zoom';
+import { zoomedIn } from './page-zoom';
 
 export const zoom = $state<{
   zoomed: boolean;
@@ -29,17 +33,4 @@ export function followZoom(): () => void {
     v.removeEventListener('scroll', read);
     zoom.zoomed = false;
   };
-}
-
-/** Back to normal size: cap the zoom for a moment, then restore the page's
- * own viewport settings so pinching works again outside the viewer. */
-export function resetZoom() {
-  const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
-  if (!meta) return;
-  const original = meta.content;
-  meta.content = cappedViewport(original);
-  setTimeout(() => {
-    meta.content = original;
-    read();
-  }, 300);
 }
