@@ -91,6 +91,9 @@
   import MusicTools from './MusicTools.svelte';
   import { tools, viewerMounted, viewerUnmounted } from '$lib/tools/tools.svelte';
   import ViewerHud from './ViewerHud.svelte';
+  import ZoomHint from './ZoomHint.svelte';
+  import { followZoom, zoom } from '$lib/viewer/page-zoom.svelte';
+  import { scoreTouch, viewerTouch } from '$lib/viewer/page-zoom';
   import ViewerMenu from './ViewerMenu.svelte';
 
   let {
@@ -191,6 +194,9 @@
   let toolsOpen = $state(false);
   viewerMounted();
   onDestroy(viewerUnmounted);
+  // The browser's page zoom (openclef#109): while zoomed in, the viewer
+  // steps aside so a pinch or double-tap can bring the page back.
+  onDestroy(followZoom());
   // Download with notes (openclef#67).
   let exportOpen = $state(false);
   /** Covering the window, app navigation included (not browser fullscreen). */
@@ -683,7 +689,8 @@
 
   function onPointerUp(event: PointerEvent) {
     const gesture = gestures.up(event);
-    if (!gesture || fingersOwnPage || status !== 'ready') return;
+    // Zoomed in, taps and swipes are the browser's: panning, zooming out.
+    if (!gesture || fingersOwnPage || status !== 'ready' || zoom.zoomed) return;
     const kind = gestureKind(gesture);
     if (kind === 'next' || kind === 'previous') {
       void (kind === 'next' ? next() : previous());
@@ -868,16 +875,19 @@
 <div
   class="viewer bg-clef-charcoal select-none {filled ? 'fixed inset-0 z-50' : 'relative h-full w-full'}"
   aria-label="Score viewer"
+  style="touch-action: {viewerTouch(zoom.zoomed)}"
   onpointermove={(event) => event.pointerType === 'mouse' && showHud()}
 >
   <!-- touch-action pan-y: the browser may scroll the page up and down, but
        a sideways swipe is ours (a page turn). With pan in every direction
-       it took a swipe for the start of a pan and cancelled it. -->
+       it took a swipe for the start of a pan and cancelled it. The viewer
+       around it refuses zoom; while the page is zoomed anyway, both allow
+       everything, so a pinch can zoom back out (openclef#109). -->
   <div
     bind:this={container}
     onpointerdowncapture={onPointerDown}
     class="absolute inset-0 flex items-center justify-center overflow-hidden cursor-pointer"
-    style="touch-action: {fingersOwnPage ? 'none' : 'pan-y'}"
+    style="touch-action: {scoreTouch(zoom.zoomed, fingersOwnPage)}"
   >
     <!-- The filter covers the page and its notes alike. -->
     <div
@@ -1050,4 +1060,6 @@
   <MusicTools open={toolsOpen} onOpen={() => (toolsOpen = true)} onClose={() => (toolsOpen = false)} {piece} {partId} />
 
   {#if overlay}{@render overlay()}{/if}
+
+  <ZoomHint />
 </div>

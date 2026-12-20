@@ -26,6 +26,7 @@
   import { draws, fingersDraw, overlayListens } from '$lib/viewer/pencil';
   import { darkColor } from '$lib/viewer/dark-page';
   import { pencil, stylusDrew } from '$lib/viewer/pencil.svelte';
+  import { zoom } from '$lib/viewer/page-zoom.svelte';
 
   let {
     annotator,
@@ -135,7 +136,9 @@
   class="absolute inset-0 h-full w-full {listens ? 'pointer-events-auto' : 'pointer-events-none'} {fingersDraw(ink)
     ? 'cursor-crosshair'
     : ''}"
-  style="touch-action: {listens ? 'none' : 'pan-y'};{listens ? ' -webkit-touch-callout: none;' : ''}"
+  style="touch-action: {listens ? 'none' : zoom.zoomed ? 'auto' : 'pan-y'};{listens
+    ? ' -webkit-touch-callout: none;'
+    : ''}"
   onpointerdown={onPointerDown}
   onpointermove={onPointerMove}
   onpointerup={onPointerUp}
