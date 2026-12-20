@@ -1,5 +1,5 @@
 /** Uploading PDFs, parts, tracks and backup archives, with progress. */
-import { ApiError } from './client';
+import { ApiError, errorBody } from './client';
 import type { Part, PartType, Track } from './library';
 
 export interface UploadMetadata {
@@ -38,7 +38,10 @@ function postMultipart<T>(url: string, form: FormData, onProgress?: (fraction: n
         /* non-JSON error body */
       }
       if (xhr.status >= 200 && xhr.status < 300) resolve(payload as T);
-      else reject(new ApiError(xhr.status, (payload as { detail?: unknown })?.detail ?? xhr.statusText));
+      else
+        reject(
+          new ApiError(xhr.status, (payload as { detail?: unknown })?.detail ?? xhr.statusText, errorBody(payload))
+        );
     };
     xhr.onerror = () => reject(new ApiError(0, 'network_error'));
     xhr.send(form);

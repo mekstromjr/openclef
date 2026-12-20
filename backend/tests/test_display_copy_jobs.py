@@ -18,6 +18,7 @@ from openclef.workers.backfill_display import queue_undecided
 from openclef.workers.tasks import generate_display_copy
 from tests.factories import purge_after_retention
 from tests.pdf_fixtures import make_pdf, make_scan_pdf
+from tests.storage_keys import with_keys
 
 PASSWORD = "hunter2hunter2"
 
@@ -124,7 +125,7 @@ async def test_images_left_full_size_are_recorded(app_kit, monkeypatch):
 
 
 async def test_a_decided_part_is_left(app_kit):
-    part = (await _admin_upload(app_kit, make_scan_pdf(1200)))["part"]
+    part = await with_keys(app_kit, (await _admin_upload(app_kit, make_scan_pdf(1200)))["part"])
     async with app_kit.sessionmaker() as s:
         await s.execute(
             update(Part)

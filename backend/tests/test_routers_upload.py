@@ -15,6 +15,7 @@ from openclef.models.user import User
 from openclef.workers import broker
 from tests.factories import purge_after_retention
 from tests.pdf_fixtures import make_pdf
+from tests.storage_keys import with_keys
 
 PASSWORD = "hunter2hunter2"
 
@@ -79,6 +80,9 @@ async def test_single_part_upload_uses_pdf_metadata(app_kit):
     assert part["file_size_bytes"] == len(pdf)
     assert part["part_type"] == "Full Score"
     assert part["label"] == "Full Score"
+    # Where it is stored stays the server's business (openclef#105).
+    assert "storage_key" not in part and "thumbnail_storage_key" not in part
+    part = await with_keys(app_kit, part)
     assert part["thumbnail_storage_key"] is None
     assert part["storage_key"] == f"scores/{arrangement['id']}/{part['id']}.pdf"
     assert body["enrichment_job_id"] is None
@@ -210,7 +214,7 @@ async def test_add_part_to_missing_arrangement_is_404(app_kit):
 async def test_a_deleted_part_waits_then_its_row_and_file_go(app_kit):
     await _signed_in(app_kit)
     body = (await _upload(app_kit, make_pdf())).json()
-    arrangement_id, part = body["arrangement"]["id"], body["part"]
+    arrangement_id, part = body["arrangement"]["id"], await with_keys(app_kit, body["part"])
     r = await app_kit.client.delete(f"/api/v1/arrangements/{arrangement_id}/parts/{part['id']}")
     assert r.status_code == 204
     async with app_kit.sessionmaker() as s:
@@ -240,13 +244,14 @@ async def test_any_member_deletes_a_part(app_kit):
     assert second.status_code == 201, second.text
     await _seed_user(app_kit, "other")
     await _seed_user(app_kit, "boss", UserRole.ADMIN)
+    keys = [(await with_keys(app_kit, p))["storage_key"] for p in (body["part"], second.json())]
     for remover, part in (("other", body["part"]), ("boss", second.json())):
         await _login(app_kit, remover)
         r = await app_kit.client.delete(f"/api/v1/arrangements/{arrangement_id}/parts/{part['id']}")
         assert r.status_code == 204, (remover, r.text)
     await purge_after_retention(app_kit)
-    for part in (body["part"], second.json()):
-        assert not await app_kit.storage.exists(part["storage_key"])
+    for key in keys:
+        assert not await app_kit.storage.exists(key)
     r = await app_kit.client.delete(
         f"/api/v1/arrangements/{arrangement_id}/parts/{body['part']['id']}"
     )

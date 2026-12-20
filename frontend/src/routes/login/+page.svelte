@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { ApiError, api, ssoErrorMessage, startSso, type OidcConfig } from '$lib/api';
+  import { ApiError, api, retryAfter, ssoErrorMessage, startSso, type OidcConfig } from '$lib/api';
   import { finishSignOut, login } from '$lib/stores/auth.svelte';
   import { safeNext } from '$lib/navigation/next';
 
@@ -37,8 +37,7 @@
     } catch (e) {
       if (e instanceof ApiError) {
         if (e.status === 429) {
-          const detail = e.detail as { retry_after_seconds?: number };
-          error = `Too many attempts. Try again in ${detail.retry_after_seconds ?? 60}s.`;
+          error = `Too many attempts. Try again in ${retryAfter(e)}s.`;
         } else if (e.status === 401) {
           error = 'Invalid username or password.';
         } else {

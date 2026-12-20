@@ -198,7 +198,8 @@ async def test_restore_refuses_a_library_and_changes_nothing(app_kit):
     ] is False
     r = await _post(app_kit, "/api/v1/admin/restore", archive)
     assert r.status_code == 409
-    assert r.json()["detail"]["code"] == "not_empty"
+    assert r.json()["detail"] == "not_empty"
+    assert r.json()["message"]  # the reason for people, beside the code
     assert await _snapshot(app_kit) == before
 
 
@@ -265,7 +266,7 @@ async def test_setup_restore_needs_an_install_with_no_accounts(app_kit):
         "can_restore": False,
     }
     r = await _post(app_kit, "/api/v1/setup/restore", _archive())
-    assert r.status_code == 409 and r.json()["detail"]["code"] == "setup_already_complete"
+    assert r.status_code == 409 and r.json()["detail"] == "setup_already_complete"
 
 
 async def test_settings_restore_is_for_admins(app_kit):
@@ -279,7 +280,7 @@ async def test_a_second_account_blocks_a_settings_restore(app_kit):
     await _user(app_kit, "family")
     await _login(app_kit, "boss")
     r = await _post(app_kit, "/api/v1/admin/restore", _archive(), dry_run=True)
-    assert r.status_code == 409 and r.json()["detail"] == {"code": "not_empty", "message": "users"}
+    assert r.status_code == 409 and r.json() == {"detail": "not_empty", "message": "users"}
 
 
 # --- Checking the archive -----------------------------------------------------------
@@ -308,7 +309,7 @@ async def test_a_second_account_blocks_a_settings_restore(app_kit):
 async def test_archives_this_build_cant_restore_are_refused(app_kit, archive, code):
     r = await _post(app_kit, "/api/v1/setup/restore", archive, dry_run=True)
     assert r.status_code == 422
-    assert r.json()["detail"]["code"] == code
+    assert r.json()["detail"] == code
 
 
 async def test_an_archive_missing_a_member_is_refused(app_kit, tmp_path):
@@ -318,7 +319,7 @@ async def test_an_archive_missing_a_member_is_refused(app_kit, tmp_path):
         info.size = 2
         tar.addfile(info, io.BytesIO(b"{}"))
     r = await _post(app_kit, "/api/v1/setup/restore", buffer.getvalue(), dry_run=True)
-    assert r.status_code == 422 and r.json()["detail"]["code"] == "not_a_backup"
+    assert r.status_code == 422 and r.json()["detail"] == "not_a_backup"
 
 
 def test_only_the_two_members_are_read(tmp_path):
@@ -586,7 +587,7 @@ async def test_a_compressed_archive_is_refused(app_kit):
     import gzip
 
     r = await _post(app_kit, "/api/v1/setup/restore", gzip.compress(_archive()), dry_run=True)
-    assert r.status_code == 422 and r.json()["detail"]["code"] == "not_a_backup"
+    assert r.status_code == 422 and r.json()["detail"] == "not_a_backup"
 
 
 async def test_a_manifest_naming_an_invalid_file_is_refused(app_kit):
@@ -600,7 +601,7 @@ async def test_a_manifest_naming_an_invalid_file_is_refused(app_kit):
     }
     r = await _post(app_kit, "/api/v1/setup/restore", _archive(manifest), dry_run=True)
     assert r.status_code == 422, r.text
-    assert r.json()["detail"]["code"] == "not_a_backup"
+    assert r.json()["detail"] == "not_a_backup"
 
 
 async def test_the_archive_is_read_off_the_event_loop(app_kit, monkeypatch):

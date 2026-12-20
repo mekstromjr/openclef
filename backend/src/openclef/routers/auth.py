@@ -35,6 +35,7 @@ from openclef.db import get_session
 from openclef.models.user import User
 from openclef.routers._deps import set_session_cookie
 from openclef.schemas import LoginRequest, UserRead
+from openclef.services.errors import Refused
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 
@@ -48,13 +49,11 @@ async def login(
 ):
     rate = await check_and_consume(redis, "login", body.username.lower())
     if not rate.allowed:
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail={
-                "error": "rate_limited",
-                "retry_after_seconds": rate.retry_after_seconds,
-            },
+        raise Refused(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "rate_limited",
             headers={"Retry-After": str(rate.retry_after_seconds)},
+            retry_after_seconds=rate.retry_after_seconds,
         )
 
     user = (

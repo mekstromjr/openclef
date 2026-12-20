@@ -119,7 +119,7 @@ app.add_middleware(UploadSizeLimit, max_bytes=settings.max_upload_mb * 1024 * 10
 @app.exception_handler(Refused)
 async def refused(_request, exc: Refused) -> JSONResponse:
     """A service turned the request down: answered like an HTTPException."""
-    return JSONResponse({"detail": exc.code}, status_code=exc.status)
+    return JSONResponse(exc.body(), status_code=exc.status, headers=exc.headers)
 
 
 app.include_router(auth_router.router)
