@@ -57,15 +57,17 @@
   import { keepAwake, type WakeState } from '$lib/viewer/wake-lock';
   import { pageTurn } from '$lib/viewer/page-keys';
   import { pedal } from '$lib/viewer/pedal.svelte';
-  import { sameShape, type PageShape } from '$lib/viewer/half-turn';
+  import { sameShape } from '$lib/viewer/half-turn';
   import { halfTurns } from '$lib/viewer/half-turns.svelte';
-  import { fitSpread, nextPair, pairStart, pairing, partner, previousPair } from '$lib/viewer/two-page';
+  import { nextPair, pairStart, pairing, partner, previousPair } from '$lib/viewer/two-page';
   import { twoPages } from '$lib/viewer/two-pages.svelte';
   import { keptPages, shouldPrepare, toClose, type Neighbours } from '$lib/viewer/standby';
   import { PageGestures, gestureKind, penDraws, undoPage } from '$lib/viewer/pencil';
   import { pencil } from '$lib/viewer/pencil.svelte';
-  import { HALF, chooseSplit, type Gap, type Split } from '$lib/viewer/split-line';
-  import { darken, findGaps } from '$lib/viewer/page-pixels';
+  import { HALF, chooseSplit, type Split } from '$lib/viewer/split-line';
+  import { paintPage, paintPair } from '$lib/viewer/compositor';
+  import { PageRenderer } from '$lib/viewer/page-renderer';
+  import { StandbyPool, type Standby } from '$lib/viewer/standby-pool';
   import { currentLook } from '$lib/viewer/score-theme.svelte';
   import { Annotator } from '$lib/annotations/annotator.svelte';
   import type { PageSize } from '$lib/annotations/strokes';
@@ -282,31 +284,21 @@
     void annotator.flush();
   }
 
-  const cache = new Map<number, HTMLCanvasElement>();
-  let cacheKey = '';
-  let renderQueue: Promise<void> = Promise.resolve();
+  // Pages drawn off screen, one at a time, for the document on screen.
+  const renderer = new PageRenderer({
+    current: () => doc,
+    look: () => look,
+    paired: () => paired,
+    page: () => page,
+    pageCount: () => pageCount,
+    scaleFor: (width, height, pairedAs) => targetSize(width, height, pairedAs).scale,
+    key: (pairedAs) => keyFor(pairedAs)
+  });
 
-  /** A piece held open beside the one on screen (openclef#90): its
-   * document, your flow for it, and the pages drawn for where it opens,
-   * at the size, look and layout in `key`. */
-  interface Standby {
-    url: string;
-    doc: PDFDocumentProxy;
-    flow: SavedFlow;
-    pages: Map<number, HTMLCanvasElement>;
-    shapes: Map<number, PageShape>;
-    key: string;
-  }
-  const standby = new Map<string, Standby>();
-  let preparing: string | null = null;
+  /** Pieces either side in a setlist, held open ahead (openclef#90). */
+  const standby = new StandbyPool();
   /** The url the document on screen was opened from. */
   let openedUrl: string | null = null;
-
-  function closeStandby(url: string) {
-    const held = standby.get(url);
-    standby.delete(url);
-    void held?.doc.loadingTask.destroy();
-  }
 
   /** The document on screen is being replaced: keep it open (with the
    * pages on screen) if it is now a piece either side, else close it.
@@ -318,21 +310,21 @@
     if (leaving && url && !standby.has(url) && toClose([url], around).length === 0) {
       const pages = new Map<number, HTMLCanvasElement>();
       for (const number of keptPages(page, split || pairRight !== null, pageCount)) {
-        const drawn = cache.get(number);
+        const drawn = renderer.cache.get(number);
         if (drawn) pages.set(number, drawn);
       }
-      standby.set(url, {
+      standby.keep({
         url,
         doc: leaving,
         flow: { segments: flowSegments, enabled: flowOn },
         pages,
-        shapes: new Map(shapes),
-        key: cacheKey
+        shapes: new Map(renderer.shapes),
+        key: renderer.cacheKey
       });
     } else {
       void leaving?.loadingTask.destroy();
     }
-    for (const gone of toClose(standby.keys(), around)) closeStandby(gone);
+    for (const gone of toClose(standby.urls(), around)) standby.close(gone);
     doc = null;
   }
 
@@ -347,8 +339,8 @@
    * Runs after the piece on screen has shown its page. */
   async function prepareNext(token: number) {
     const next = untrack(() => neighbours?.next);
-    if (!shouldPrepare(next, standby.keys(), preparing, openedUrl)) return;
-    preparing = next.url;
+    if (!shouldPrepare(next, standby.urls(), standby.preparing, openedUrl)) return;
+    standby.preparing = next.url;
     let loaded: PDFDocumentProxy | null = null;
     try {
       const lib = await loadPdfjs();
@@ -377,7 +369,7 @@
         shapes: new Map(),
         key: keyFor(pairedAs)
       };
-      standby.set(next.url, entry);
+      standby.keep(entry);
       const source = loaded;
       loaded = null;
       if (next.drawAhead === false) return;
@@ -386,12 +378,9 @@
         ? [pairStart(first), partner(pairStart(first), source.numPages)].filter((n): n is number => !!n)
         : [first];
       for (const number of pages) {
-        const job = renderQueue.then(() => drawPage(source, number, pairedAs, () => standby.get(next.url) === entry));
-        renderQueue = job.then(
-          () => undefined,
-          () => undefined
+        const { canvas: drawn, base } = await renderer.enqueue(() =>
+          renderer.draw(source, number, pairedAs, () => standby.get(next.url) === entry)
         );
-        const { canvas: drawn, base } = await job;
         if (standby.get(next.url) !== entry) return;
         entry.pages.set(number, drawn);
         entry.shapes.set(number, { width: base.width, height: base.height });
@@ -400,15 +389,11 @@
       // Not ready ahead: it opens the usual way when reached.
     } finally {
       void loaded?.loadingTask.destroy();
-      if (preparing === next.url) preparing = null;
+      if (standby.preparing === next.url) standby.preparing = null;
     }
   }
   let loadToken = 0;
-  /** Page sizes in PDF units, for deciding whether two pages can split. */
-  const shapes = new Map<number, PageShape>();
   let showToken = 0;
-  /** Gaps between lines of music on each rendered page, found once. */
-  const gapsOf = new WeakMap<HTMLCanvasElement, Gap[]>();
 
   // Only `url` opens a document: whatever open() reads before its first
   // await (the page on screen, the flow, the screen size) must not.
@@ -421,7 +406,7 @@
     annotator.close();
     loadToken++;
     void doc?.loadingTask.destroy();
-    for (const url of [...standby.keys()]) closeStandby(url);
+    standby.closeAll();
   });
 
   async function open(source: string) {
@@ -429,14 +414,12 @@
     // Take the piece out of standby before retiring the one on screen:
     // retiring closes what isn't either side, and this one is about to be
     // on screen, not beside it.
-    const ready = standby.get(source);
-    standby.delete(source);
+    const ready = standby.take(source);
     retire();
     openedUrl = source;
     status = 'loading';
     painted = false;
-    cache.clear();
-    shapes.clear();
+    renderer.reset();
     page = 1;
     step = 0;
     split = false;
@@ -461,7 +444,7 @@
       doc = loaded;
       // Clear again: a render for the previous document may have finished
       // since open() started (renderPage won't cache it, but be certain).
-      cache.clear();
+      renderer.cache.clear();
       pageCount = loaded.numPages;
       const flow = await flowLoading;
       flowSegments = flow.segments;
@@ -483,12 +466,12 @@
     pageCount = ready.doc.numPages;
     flowSegments = ready.flow.segments;
     flowOn = ready.flow.enabled !== false;
-    for (const [number, shape] of ready.shapes) shapes.set(number, shape);
+    for (const [number, shape] of ready.shapes) renderer.shapes.set(number, shape);
     // Drawn for this size, look and layout: use them. Otherwise drawn again.
     const key = keyFor(pairsFor(ready.flow, pageCount));
     if (ready.key === key) {
-      cacheKey = key;
-      for (const [number, drawn] of ready.pages) cache.set(number, drawn);
+      renderer.cacheKey = key;
+      for (const [number, drawn] of ready.pages) renderer.cache.set(number, drawn);
     }
     status = 'ready';
     showHeading();
@@ -506,7 +489,7 @@
   async function settle(token: number, shown: PDFDocumentProxy) {
     void prepareNext(token);
     for (let number = 1; number <= shown.numPages && token === loadToken; number++) {
-      await measure(number).catch(() => {});
+      await renderer.measure(number).catch(() => {});
     }
   }
 
@@ -555,7 +538,7 @@
     const shown = show(order[step] ?? 1, asSplit);
     // A jump's destination isn't page + 1: render it ahead too.
     const upcoming = order[step + 1];
-    if (upcoming && upcoming !== order[step] + 1) void renderPage(upcoming).catch(() => {});
+    if (upcoming && upcoming !== order[step] + 1) void renderer.render(upcoming).catch(() => {});
     return shown;
   }
 
@@ -568,82 +551,14 @@
     return { scale: fit * (window.devicePixelRatio || 1), cssWidth: width * fit, cssHeight: height * fit };
   }
 
-  function renderPage(number: number): Promise<HTMLCanvasElement> {
-    const cached = cache.get(number);
-    if (cached) return Promise.resolve(cached);
-    // Serialise renders: one at a time keeps memory flat on tablets.
-    const job = renderQueue.then(async () => {
-      if (!doc) throw new Error('no document');
-      // The viewer outlives a document (a setlist swaps `url`), so a render
-      // can finish after the next piece has opened. Remember which document
-      // this page belongs to, and never cache it under another one.
-      const source = doc;
-      const drawnAs = look;
-      const pairedAs = paired;
-      const { canvas: offscreen, base } = await drawPage(source, number, pairedAs, () => doc === source);
-      if (doc !== source) return offscreen;
-      // Switched theme meanwhile: the page shown is drawn again.
-      if (look !== drawnAs || paired !== pairedAs) return offscreen;
-      shapes.set(number, { width: base.width, height: base.height });
-      cache.set(number, offscreen);
-      // Keep only pages near the current one.
-      for (const key of cache.keys()) if (Math.abs(key - page) > 3) cache.delete(key);
-      return offscreen;
-    });
-    renderQueue = job.then(
-      () => undefined,
-      () => undefined
-    );
-    return job;
-  }
-
-  /** Draw one page of `source` off screen at the viewer's size and look,
-   * as one page or one of a pair. Gaps are found and the page darkened
-   * only while `current()` says it is still wanted. */
-  async function drawPage(source: PDFDocumentProxy, number: number, pairedAs: boolean, current: () => boolean) {
-    const drawnAs = look;
-    const pdfPage = await source.getPage(number);
-    const base = pdfPage.getViewport({ scale: 1 });
-    const { scale } = targetSize(base.width, base.height, pairedAs);
-    const viewport = pdfPage.getViewport({ scale });
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.floor(viewport.width);
-    canvas.height = Math.floor(viewport.height);
-    await pdfPage.render({ canvas, viewport }).promise;
-    if (current()) {
-      // Here, off the turn: a turn only reads the result. Gaps first: the
-      // scan reads dark pixels as ink.
-      const gaps = findGaps(canvas, base.height);
-      if (gaps) gapsOf.set(canvas, gaps);
-      if (drawnAs === 'dark') darken(canvas);
-    }
-    return { canvas, base };
-  }
-
-  /** Learn a page's size without rendering it (cheap: no drawing). */
-  async function measure(number: number) {
-    const source = doc;
-    if (!source || shapes.has(number) || number < 1 || number > pageCount) return;
-    const base = (await source.getPage(number)).getViewport({ scale: 1 });
-    if (doc === source) shapes.set(number, { width: base.width, height: base.height });
-  }
-
   /** `number` and the page after it can share the screen. A page not yet
    * measured can't: the turn is whole rather than late. */
-  const canSplit = (number: number) => sameShape(shapes.get(number), shapes.get(number + 1));
+  const canSplit = (number: number) => sameShape(renderer.shapes.get(number), renderer.shapes.get(number + 1));
 
   /** Pages render at the viewer's size, look and layout: drop them when
    * any of those changed. */
   function keyFor(pairedAs: boolean) {
     return `${container.clientWidth}x${container.clientHeight}:${look}:${pairedAs ? 'pairs' : 'single'}`;
-  }
-
-  function sizeCache() {
-    const key = keyFor(paired);
-    if (key !== cacheKey) {
-      cache.clear();
-      cacheKey = key;
-    }
   }
 
   /** Show the pair holding page `number`, side by side at one height. */
@@ -654,30 +569,26 @@
     page = first;
     split = false;
     splitAt = HALF;
-    sizeCache();
-    const [left, right] = await Promise.all([renderPage(first), second ? renderPage(second) : null]);
+    renderer.fit();
+    const [left, right] = await Promise.all([renderer.render(first), second ? renderer.render(second) : null]);
     if (token !== showToken || doc !== shown) return;
-    const sizes = [first, ...(second ? [second] : [])].map((number) => shapes.get(number));
+    const sizes = [first, ...(second ? [second] : [])].map((number) => renderer.shapes.get(number));
     if (sizes.some((size) => !size)) return;
     const [leftSize, rightSize] = sizes as PageSize[];
-    const box = container.getBoundingClientRect();
-    const spread = fitSpread(sizes as PageSize[], box.width, box.height);
-    const ratio = window.devicePixelRatio || 1;
-    const widths = spread.widths.map((width) => Math.round(width * ratio));
-    const height = Math.round(spread.height * ratio);
-    canvas.width = widths.reduce((sum, width) => sum + width, 0);
-    canvas.height = height;
-    canvas.style.width = `${spread.widths.reduce((sum, width) => sum + width, 0)}px`;
-    canvas.style.height = `${spread.height}px`;
-    const context = canvas.getContext('2d');
-    context?.drawImage(left, 0, 0, widths[0], height);
-    if (right) context?.drawImage(right, widths[0], 0, widths[1], height);
+    const leftShare = paintPair(
+      canvas,
+      left,
+      right,
+      sizes as PageSize[],
+      container.getBoundingClientRect(),
+      window.devicePixelRatio || 1
+    );
     painted = true;
     pageSize = leftSize;
-    pair = { left: leftSize, right: rightSize ?? null, leftShare: widths[0] / canvas.width };
+    pair = { left: leftSize, right: rightSize ?? null, leftShare };
     // Render ahead: the next pair first, then the previous one.
     for (const ahead of [first + 2, first + 3, first - 2, first - 1]) {
-      if (ahead >= 1 && ahead <= pageCount) void renderPage(ahead).catch(() => {});
+      if (ahead >= 1 && ahead <= pageCount) void renderer.render(ahead).catch(() => {});
     }
   }
 
@@ -699,56 +610,32 @@
     if (target !== page) void annotator.flush();
     page = target;
     split = splitting;
-    sizeCache();
+    renderer.fit();
     // Know the neighbours' sizes before the next press asks.
-    void measure(target + 1).catch(() => {});
-    void measure(target - 1).catch(() => {});
-    if (splitting) void measure(target + 2).catch(() => {});
-    const [rendered, above] = await Promise.all([renderPage(target), splitting ? renderPage(target + 1) : null]);
+    void renderer.measure(target + 1).catch(() => {});
+    void renderer.measure(target - 1).catch(() => {});
+    if (splitting) void renderer.measure(target + 2).catch(() => {});
+    const [rendered, above] = await Promise.all([
+      renderer.render(target),
+      splitting ? renderer.render(target + 1) : null
+    ]);
     if (token !== showToken || doc !== shown) return;
     const pdfPage = await shown.getPage(target);
     if (token !== showToken || doc !== shown) return;
     const base = pdfPage.getViewport({ scale: 1 });
     const { cssWidth, cssHeight } = targetSize(base.width, base.height);
     pageSize = { width: base.width, height: base.height };
-    shapes.set(target, pageSize);
-    canvas.width = rendered.width;
-    canvas.height = rendered.height;
-    canvas.style.width = `${cssWidth}px`;
-    canvas.style.height = `${cssHeight}px`;
-    const context = canvas.getContext('2d');
-    context?.drawImage(rendered, 0, 0);
-    if (above) {
-      // The next page's top over this one, down to a gap between lines of
-      // music; this page shows from its own next gap, with blank paper in
-      // between. Same shape, so fractions of the height line up (to within
-      // a pixel; the top is scaled to fit exactly).
-      splitAt = chooseSplit(gapsOf.get(above) ?? null, gapsOf.get(rendered) ?? null, base.height);
-      const topRows = Math.round(rendered.height * splitAt.top);
-      const fromRows = Math.round(rendered.height * splitAt.from);
-      if (context && fromRows > topRows) {
-        context.fillStyle = look === 'dark' ? '#000' : '#fff';
-        context.fillRect(0, topRows, rendered.width, fromRows - topRows);
-      }
-      context?.drawImage(
-        above,
-        0,
-        0,
-        above.width,
-        Math.round(above.height * splitAt.top),
-        0,
-        0,
-        rendered.width,
-        topRows
-      );
-    } else {
-      splitAt = HALF;
-    }
+    renderer.shapes.set(target, pageSize);
+    // A half turn splits in a gap between lines of music (openclef#70).
+    splitAt = above
+      ? chooseSplit(renderer.gapsOf.get(above) ?? null, renderer.gapsOf.get(rendered) ?? null, base.height)
+      : HALF;
+    paintPage(canvas, rendered, { width: cssWidth, height: cssHeight }, above, splitAt, look);
     painted = true;
     // Render ahead: next first (the common direction), then previous.
-    if (target < pageCount) void renderPage(target + 1).catch(() => {});
-    if (splitting && target + 1 < pageCount) void renderPage(target + 2).catch(() => {});
-    if (target > 1) void renderPage(target - 1).catch(() => {});
+    if (target < pageCount) void renderer.render(target + 1).catch(() => {});
+    if (splitting && target + 1 < pageCount) void renderer.render(target + 2).catch(() => {});
+    if (target > 1) void renderer.render(target - 1).catch(() => {});
   }
 
   /** Half turns, unless fingers draw: their strokes go on whole pages. */
