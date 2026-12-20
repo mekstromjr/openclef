@@ -17,6 +17,7 @@ from starlette.concurrency import run_in_threadpool
 import openclef
 from openclef.config import get_settings
 from openclef.schemas import RestoreCheck
+from openclef.services.errors import Refused
 from openclef.services.restore import RestoreRefused, restore_upload
 from openclef.storage import Storage
 
@@ -81,9 +82,8 @@ async def run_restore(
                 detail=refused.detail,
                 dry_run=dry_run,
             )
-            raise HTTPException(
-                status_code=_REFUSED_STATUS.get(refused.code, 422),
-                detail={"code": refused.code, "message": refused.detail},
+            raise Refused(
+                _REFUSED_STATUS.get(refused.code, 422), refused.code, message=refused.detail
             ) from None
     if not dry_run:
         # The tables were recreated: pooled connections hold statements

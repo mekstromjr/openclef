@@ -19,6 +19,7 @@ from tests.factories import purge_after_retention
 from tests.pdf_fixtures import make_scan_pdf
 from tests.routes import api_routes
 from tests.sharing import share_setlist
+from tests.storage_keys import with_keys
 from tests.test_routers_setlists import BASE, _login, _piece, _setlist, _user
 
 LIST = "/api/v1/recently-deleted"
@@ -278,7 +279,7 @@ async def test_a_part_is_purged_after_the_retention_with_files_made_after_its_de
         f"/api/v1/arrangements/{piece}/parts",
         files={"file": ("scan.pdf", make_scan_pdf(1200), "application/pdf")},
     )
-    scan = r.json()
+    scan = await with_keys(app_kit, r.json())
     await app_kit.client.delete(f"/api/v1/arrangements/{piece}/parts/{scan['id']}")
     await generate_display_copy(uuid.UUID(scan["id"]))
     copy = f"display/{scan['id']}.pdf"

@@ -112,7 +112,6 @@ export interface Part {
   instrument: string | null;
   page_count: number;
   file_size_bytes: number;
-  thumbnail_storage_key: string | null;
   /** Null once that account is deleted. */
   uploaded_by: string | null;
   created_at: string;

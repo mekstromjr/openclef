@@ -133,10 +133,11 @@ async def test_login_rate_limited_after_n_failures(app_kit, monkeypatch):
         json={"username": "dave", "password": "WRONG"},
     )
     assert r.status_code == 429
-    detail = r.json()["detail"]
-    assert detail["error"] == "rate_limited"
-    assert detail["retry_after_seconds"] > 0
-    assert "Retry-After" in r.headers
+    # One error shape (openclef#105): a string code, extras beside it.
+    body = r.json()
+    assert body["detail"] == "rate_limited"
+    assert body["retry_after_seconds"] > 0
+    assert r.headers["Retry-After"] == str(body["retry_after_seconds"])
 
 
 async def test_successful_login_clears_rate_limit(app_kit, monkeypatch):

@@ -1,4 +1,5 @@
 /** Accounts, sign-in and first-run setup. */
+import type { ApiError } from './client';
 export type UserRole = 'admin' | 'user';
 
 export interface User {
@@ -54,4 +55,13 @@ export interface SetupStatus {
   users_exist: boolean;
   /** A brand-new install may be filled from a backup (openclef#45). */
   can_restore?: boolean;
+}
+
+/** Seconds until a rate-limited sign-in may try again: beside the code in
+ * the error body, or inside `detail` from a server before openclef#105. */
+export function retryAfter(error: ApiError): number {
+  const fromBody = error.body?.retry_after_seconds;
+  if (typeof fromBody === 'number') return fromBody;
+  const old = (error.detail as { retry_after_seconds?: unknown } | null)?.retry_after_seconds;
+  return typeof old === 'number' ? old : 60;
 }

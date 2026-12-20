@@ -126,8 +126,7 @@ class PartRead(BaseModel):
     instrument: str | None
     page_count: int
     file_size_bytes: int
-    storage_key: str
-    thumbnail_storage_key: str | None
+    # Where the files are stored stays the server's business (openclef#105).
     file_hash_sha256: str | None
     # Null once the account that uploaded it is deleted (openclef#85).
     uploaded_by: uuid.UUID | None

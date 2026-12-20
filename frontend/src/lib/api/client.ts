@@ -4,17 +4,29 @@
  * Tiny fetch wrapper that always sends cookies (so the session cookie
  * propagates) and JSON-encodes bodies. All API calls go through here.
  *
- * Throws ApiError on non-2xx responses; the message is the parsed
- * `detail` field if the server returned JSON, otherwise statusText.
+ * Throws ApiError on non-2xx responses. Every API error is
+ * `{"detail": "<code>", ...}` (openclef#105): `detail` is the code, and
+ * anything more (`retry_after_seconds`, a `message`) is in `body`.
+ * Request validation errors carry FastAPI's list in `detail` instead.
  */
 export class ApiError extends Error {
   status: number;
   detail: unknown;
-  constructor(status: number, detail: unknown) {
+  /** The whole JSON error body, or null when there was none. */
+  body: Record<string, unknown> | null;
+  constructor(status: number, detail: unknown, body: Record<string, unknown> | null = null) {
     super(typeof detail === 'string' ? detail : `HTTP ${status}`);
     this.status = status;
     this.detail = detail;
+    this.body = body;
   }
+}
+
+/** The error body as an object, if it was one. */
+export function errorBody(payload: unknown): Record<string, unknown> | null {
+  return payload && typeof payload === 'object' && !Array.isArray(payload)
+    ? (payload as Record<string, unknown>)
+    : null;
 }
 
 export interface RequestOptions {
@@ -41,7 +53,7 @@ async function request<T>(method: string, path: string, body?: unknown, options:
   }
   if (!r.ok) {
     const detail = (payload as { detail?: unknown })?.detail ?? r.statusText;
-    throw new ApiError(r.status, detail);
+    throw new ApiError(r.status, detail, errorBody(payload));
   }
   return payload as T;
 }

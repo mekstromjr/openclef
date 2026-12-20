@@ -14,6 +14,7 @@ from openclef.models.setlist import Setlist, SetlistItem
 from openclef.models.user import User
 from tests.factories import purge_after_retention
 from tests.pdf_fixtures import make_pdf
+from tests.storage_keys import with_keys
 
 PASSWORD = "hunter2hunter2"
 
@@ -159,7 +160,7 @@ async def test_delete_by_an_admin_hides_the_piece_until_the_purge(app_kit):
     body = await _upload(app_kit)
     await _user(app_kit, "boss", UserRole.ADMIN)
     await _login(app_kit, "boss")
-    arrangement_id, part = body["arrangement"]["id"], body["part"]
+    arrangement_id, part = body["arrangement"]["id"], await with_keys(app_kit, body["part"])
     r = await app_kit.client.delete(f"/api/v1/arrangements/{arrangement_id}")
     assert r.status_code == 204
     assert (await app_kit.client.get(f"/api/v1/arrangements/{arrangement_id}")).status_code == 404
