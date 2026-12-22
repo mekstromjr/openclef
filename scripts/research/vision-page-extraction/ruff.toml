@@ -1,0 +1,16 @@
+# Ruff settings for these scripts, mirroring backend/pyproject.toml.
+#
+# They live here because the repo has no root config and this directory is not
+# under backend/, so without this file `ruff check` and `ruff format` resolve to
+# their defaults (88 columns) depending on which directory you run them from.
+# Same rules as the backend, so a script here reads like the app's own code.
+line-length = 100
+target-version = "py312"
+
+[lint]
+# The defaults (pyflakes and the E4/E7/E9 errors) plus import order,
+# pyupgrade, bugbear, simplify, comprehensions, returns and ruff's own.
+extend-select = ["I", "UP", "B", "SIM", "C4", "RET", "RUF"]
+# En dashes, curly quotes and the like are written on purpose in strings,
+# comments and docstrings.
+ignore = ["RUF001", "RUF002", "RUF003"]
